@@ -1,0 +1,1122 @@
+<!DOCTYPE html>
+<html data-page-node-id="AyMZmq6k9qP40ZRVd1LVl7" lang="zh-CN">
+<head data-page-node-id="80ufvzfGkwHrko9lPETBHo">
+<meta data-page-node-id="FplrJaQBPl1z23vYicdSE9" charset="UTF-8">
+<meta data-page-node-id="P1OrOwRmNqR3gX2K74bFV3" content="width=device-width, initial-scale=1.0" name="viewport">
+<title data-page-node-id="6Kx47cuTY0YHgxmD2nSGd5" data-pnid-children="2NryXx9Rr5LDkGTDIkiGy4">策擎 · 咨询公司运营策划业务平台（DSH / FDE 工作台原型）</title>
+<style data-page-node-id="QUIS4a1FVTxASWNBh1FAZT" data-pnid-children="G0fqggajPYVuTnEReS6VDm">
+:root{
+  --bg:#f3f6fb; --panel:#ffffff; --panel2:#fafbfe; --side:#0d1729; --side2:#16233b;
+  --line:#e3e9f2; --line2:#eef2f8; --text:#1b2739; --muted:#6c7c93; --faint:#98a6ba;
+  --primary:#2f6bff; --primary-soft:#eaf1ff; --ok:#0f9d78; --ok-soft:#e6f7f1;
+  --warn:#e08b0b; --warn-soft:#fff5e2; --danger:#e04a50; --danger-soft:#fdecee;
+  --purple:#7756e8; --purple-soft:#f0ecff; --chip:#f1f4fa; --shadow:0 1px 3px rgba(20,40,80,.06),0 8px 24px rgba(20,40,80,.04);
+}
+body.dark{
+  --bg:#0b1220; --panel:#131e2e; --panel2:#172335; --side:#080f1c; --side2:#111d31;
+  --line:#26344a; --line2:#1e2b3f; --text:#e6edf8; --muted:#93a3ba; --faint:#6e7f97;
+  --primary:#5b8bff; --primary-soft:#1c2e52; --ok:#2fbf95; --ok-soft:#123a30;
+  --warn:#f0a83a; --warn-soft:#3a2c12; --danger:#f2767c; --danger-soft:#3b1e23;
+  --purple:#a08cf5; --purple-soft:#282243; --chip:#1b293c; --shadow:0 1px 3px rgba(0,0,0,.25),0 8px 24px rgba(0,0,0,.18);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--text);font:13px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit;outline:none}
+button{cursor:pointer;border:none;background:none}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:var(--line);border-radius:8px}
+::-webkit-scrollbar-track{background:transparent}
+
+#app{height:100vh;display:flex;flex-direction:column}
+/* ---------- topbar ---------- */
+.topbar{height:56px;flex:0 0 56px;background:var(--side);color:#e8eefb;display:flex;align-items:center;gap:18px;padding:0 18px;z-index:20}
+.brand{display:flex;align-items:center;gap:10px;min-width:210px}
+.brand .mark{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#3b7bff,#7a5af8);display:grid;place-items:center;font-weight:800;font-size:15px;color:#fff;letter-spacing:-1px}
+.brand b{font-size:15px;letter-spacing:.5px}
+.brand small{display:block;font-size:10px;color:#8ea2c4;font-weight:400;letter-spacing:.3px}
+.tb-sep{width:1px;height:24px;background:#2a3a55}
+.tb-select{background:#182740;border:1px solid #2c3e5e;border-radius:6px;color:#dbe6f8;padding:6px 10px;font-size:12px;display:flex;align-items:center;gap:8px}
+.tb-select select{background:transparent;border:none;color:#dbe6f8;font-size:12px;max-width:230px}
+.tb-select select option{background:#16233b}
+.mode-switch{display:flex;align-items:center;gap:8px;background:#182740;border:1px solid #2c3e5e;border-radius:20px;padding:3px 4px 3px 10px;font-size:11px}
+.mode-switch .dot{width:7px;height:7px;border-radius:50%;background:var(--warn);box-shadow:0 0 0 3px rgba(224,139,11,.18)}
+.mode-switch.auto .dot{background:var(--ok);box-shadow:0 0 0 3px rgba(15,157,120,.18)}
+.mode-switch button{font-size:11px;color:#9db0ce;background:transparent;padding:3px 9px;border-radius:14px}
+.mode-switch button.on{background:#2f6bff;color:#fff}
+.tb-right{margin-left:auto;display:flex;align-items:center;gap:14px}
+.tb-search{display:flex;align-items:center;gap:7px;background:#182740;border:1px solid #2c3e5e;border-radius:6px;padding:6px 10px;width:210px}
+.tb-search input{background:transparent;border:none;color:#e8eefb;font-size:12px;width:100%}
+.tb-search input::placeholder{color:#7388a8}
+.tb-icon{color:#a9bbd6;font-size:15px;padding:5px;border-radius:6px}
+.tb-icon:hover{background:#22334f;color:#fff}
+.identity{display:flex;align-items:center;gap:8px;font-size:11px;color:#a9bbd6}
+.identity .avatar{width:26px;height:26px;border-radius:50%;background:#243a5e;display:grid;place-items:center;font-size:11px;color:#cfe0ff;border:1px solid #3a5380}
+.identity b{color:#e8eefb;display:block;font-size:11px;font-weight:600}
+/* ---------- layout ---------- */
+.layout{flex:1;display:flex;min-height:0}
+.sidebar{width:212px;flex:0 0 212px;background:var(--side);color:#9fb2cf;display:flex;flex-direction:column;overflow-y:auto;padding:12px 10px 14px}
+.nav-group{font-size:10px;letter-spacing:1.4px;color:#5d7194;padding:14px 10px 6px;font-weight:600}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:7px;font-size:12.5px;color:#a8bad4;cursor:pointer;margin-bottom:2px;transition:.15s;position:relative}
+.nav-item:hover{background:#1a2a44;color:#e8eefb}
+.nav-item.on{background:linear-gradient(90deg,#22427d,#1b3057);color:#fff;box-shadow:inset 2px 0 0 #4d8bff}
+.nav-item .ico{width:17px;text-align:center;font-size:14px;opacity:.9}
+.nav-item .badge{margin-left:auto;background:#e04a50;color:#fff;font-size:10px;border-radius:9px;padding:0 6px;line-height:16px;font-weight:600}
+.nav-item .badge.gray{background:#2b3d59;color:#9fb2cf}
+.side-foot{margin-top:auto;border-top:1px solid #22334d;padding:12px 8px 2px}
+.side-foot .t{font-size:10px;color:#5d7194;letter-spacing:1px;margin-bottom:8px}
+.side-alert{display:flex;gap:8px;align-items:flex-start;font-size:11px;color:#c9d6ea;background:#1a2a44;border-radius:6px;padding:8px;margin-bottom:6px;line-height:1.5}
+.side-alert i{color:var(--warn);font-style:normal}
+/* ---------- main ---------- */
+.main{flex:1;min-width:0;overflow-y:auto;padding:18px 20px 40px}
+.page-head{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:16px;gap:16px}
+.page-head h1{font-size:19px;font-weight:700;letter-spacing:.2px;display:flex;align-items:center;gap:9px}
+.page-head .sub{font-size:12px;color:var(--muted);margin-top:3px}
+.page-head .actions{display:flex;gap:8px;flex-shrink:0}
+.btn{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:6px;padding:7px 13px;font-size:12px;display:inline-flex;align-items:center;gap:6px;box-shadow:var(--shadow)}
+.btn:hover{border-color:var(--primary);color:var(--primary)}
+.btn.primary{background:var(--primary);color:#fff;border-color:var(--primary)}
+.btn.primary:hover{filter:brightness(1.08);color:#fff}
+.btn.ghost{background:transparent;box-shadow:none}
+.btn.sm{padding:4px 10px;font-size:11px}
+.btn.danger{color:var(--danger);border-color:#f3c9cc}
+.btn.ok{color:var(--ok);border-color:#bfe8da}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow)}
+.card-h{display:flex;align-items:center;justify-content:space-between;padding:13px 15px;border-bottom:1px solid var(--line2)}
+.card-h b{font-size:13px;font-weight:650}
+.card-h .hint{font-size:11px;color:var(--muted);font-weight:400}
+.card-b{padding:15px}
+.grid{display:grid;gap:14px}
+.kpis{grid-template-columns:repeat(6,1fr);margin-bottom:16px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:12px 13px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.kpi .lab{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:5px}
+.kpi .val{font-size:23px;font-weight:700;letter-spacing:-.5px;margin-top:5px;line-height:1.2}
+.kpi .val small{font-size:11px;font-weight:500;color:var(--muted);margin-left:3px}
+.kpi .delta{font-size:10.5px;margin-top:4px;color:var(--muted)}
+.kpi .delta.up{color:var(--ok)} .kpi .delta.down{color:var(--danger)}
+.kpi .bar{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--primary);opacity:.75}
+.g2{grid-template-columns:1.35fr 1fr}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g4{grid-template-columns:repeat(4,1fr)}
+.mb14{margin-bottom:14px}
+/* tags */
+.tag{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;padding:2px 8px;border-radius:20px;background:var(--chip);color:var(--muted);white-space:nowrap;line-height:1.7}
+.tag.blue{background:var(--primary-soft);color:var(--primary)}
+.tag.ok{background:var(--ok-soft);color:var(--ok)}
+.tag.warn{background:var(--warn-soft);color:var(--warn)}
+.tag.danger{background:var(--danger-soft);color:var(--danger)}
+.tag.purple{background:var(--purple-soft);color:var(--purple)}
+.dot{width:6px;height:6px;border-radius:50%;display:inline-block;flex-shrink:0}
+.dot.ok{background:var(--ok)} .dot.warn{background:var(--warn)} .dot.danger{background:var(--danger)} .dot.blue{background:var(--primary)} .dot.gray{background:var(--faint)}
+/* tables */
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{text-align:left;font-weight:600;color:var(--muted);font-size:11px;padding:9px 10px;border-bottom:1px solid var(--line);background:var(--panel2);white-space:nowrap}
+td{padding:10px;border-bottom:1px solid var(--line2);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr.clickable{cursor:pointer}
+tr.clickable:hover td{background:var(--primary-soft)}
+tr.sel td{background:var(--primary-soft)}
+.t-title{font-weight:600;color:var(--text);font-size:12.5px;display:block;margin-bottom:2px}
+.t-meta{font-size:10.5px;color:var(--faint)}
+.mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11px;color:var(--muted)}
+/* flow */
+.flow{display:flex;align-items:stretch;gap:0;overflow:hidden}
+.flow-node{flex:1;min-width:0;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:11px 12px;position:relative;transition:.25s}
+.flow-node .n-h{font-size:11.5px;font-weight:650;display:flex;align-items:center;gap:6px;margin-bottom:5px}
+.flow-node .n-s{font-size:10.5px;color:var(--muted);line-height:1.5;min-height:31px}
+.flow-node .n-c{font-size:10px;color:var(--faint);margin-top:6px}
+.flow-node.lit{background:var(--primary-soft);border-color:var(--primary);box-shadow:0 0 0 3px rgba(47,107,255,.1)}
+.flow-arrow{display:grid;place-items:center;color:var(--faint);font-size:15px;width:22px;flex:0 0 22px}
+.flow-split{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.flow-mini{font-size:10px;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:5px 7px;display:flex;justify-content:space-between}
+/* alerts */
+.alert-row{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line2)}
+.alert-row:last-child{border-bottom:none}
+.alert-row .ic{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;flex-shrink:0;font-size:13px}
+.alert-row .tx{flex:1;min-width:0}
+.alert-row .tx b{font-size:12px;font-weight:600;display:block}
+.alert-row .tx p{font-size:11px;color:var(--muted);margin-top:2px}
+.alert-row .tm{font-size:10.5px;color:var(--faint);white-space:nowrap}
+/* progress */
+.prog{height:5px;background:var(--chip);border-radius:5px;overflow:hidden;min-width:60px}
+.prog i{display:block;height:100%;background:var(--primary);border-radius:5px}
+.prog i.warn{background:var(--warn)} .prog i.danger{background:var(--danger)} .prog i.ok{background:var(--ok)}
+/* timeline */
+.tl{position:relative;padding-left:20px}
+.tl:before{content:"";position:absolute;left:5px;top:4px;bottom:4px;width:1.5px;background:var(--line)}
+.tl-item{position:relative;padding:0 0 14px 0}
+.tl-item:before{content:"";position:absolute;left:-18.5px;top:5px;width:8px;height:8px;border-radius:50%;background:var(--panel);border:2px solid var(--primary)}
+.tl-item.ok:before{border-color:var(--ok)} .tl-item.warn:before{border-color:var(--warn)}
+.tl-item b{font-size:12px;font-weight:600}
+.tl-item p{font-size:11px;color:var(--muted);margin-top:1px}
+.tl-item .t{font-size:10px;color:var(--faint)}
+/* worker card */
+.worker{border:1px solid var(--line);border-radius:9px;padding:12px;background:var(--panel)}
+.worker .w-h{display:flex;align-items:center;gap:9px;margin-bottom:9px}
+.worker .w-ico{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;font-size:15px;background:var(--primary-soft);color:var(--primary)}
+.worker .w-n{font-size:12.5px;font-weight:650}
+.worker .w-s{font-size:10.5px;color:var(--muted)}
+.worker .w-stats{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);border-top:1px solid var(--line2);padding-top:9px;margin-top:4px}
+.worker .w-stats b{display:block;font-size:14px;color:var(--text);font-weight:700}
+/* skill card */
+.skill{border:1px solid var(--line);border-radius:9px;padding:12px;background:var(--panel);display:flex;flex-direction:column;gap:8px}
+.skill.off{opacity:.55}
+.skill .s-h{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.skill .s-n{font-size:12.5px;font-weight:650}
+.skill .s-d{font-size:11px;color:var(--muted);line-height:1.5;min-height:33px}
+.switch{width:34px;height:19px;border-radius:12px;background:var(--line);position:relative;flex-shrink:0;transition:.2s}
+.switch:after{content:"";position:absolute;top:2px;left:2px;width:15px;height:15px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.switch.on{background:var(--primary)}
+.switch.on:after{left:17px}
+.code{background:#0e1a2c;color:#b9d2f5;border-radius:7px;padding:11px 13px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11px;line-height:1.7;white-space:pre-wrap;overflow-x:auto}
+.code .k{color:#7fb0ff}.code .v{color:#a8e6c0}.code .c{color:#5c7191}
+/* funnel */
+.funnel{display:flex;flex-direction:column;gap:7px;align-items:center;padding:6px 0}
+.funnel .f-row{height:38px;border-radius:6px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;color:#fff;font-size:11.5px;font-weight:600;transition:.2s}
+.funnel .f-row span:last-child{font-weight:700}
+/* kanban */
+.kanban{display:grid;grid-template-columns:repeat(6,minmax(170px,1fr));gap:10px;overflow-x:auto;padding-bottom:6px}
+.kcol{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:9px;min-height:180px}
+.kcol .k-h{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:650;margin-bottom:9px;padding:0 2px;color:var(--muted)}
+.kcol .k-h .cnt{background:var(--chip);border-radius:9px;padding:0 6px;font-size:10px}
+.kcard{background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:9px;margin-bottom:7px;cursor:pointer;box-shadow:var(--shadow);font-size:11.5px}
+.kcard:hover{border-color:var(--primary)}
+.kcard.sel{border-color:var(--primary);box-shadow:0 0 0 2px var(--primary-soft)}
+.kcard b{display:block;font-size:11.5px;font-weight:600;line-height:1.45;margin-bottom:6px}
+.kcard .k-m{display:flex;justify-content:space-between;align-items:center;font-size:10px;color:var(--faint)}
+/* detail */
+.detail-hero{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}
+.detail-hero h2{font-size:16px;font-weight:700;line-height:1.45;margin-bottom:7px}
+.detail-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}
+.dg{background:var(--panel2);border:1px solid var(--line2);border-radius:7px;padding:9px 11px}
+.dg .l{font-size:10.5px;color:var(--muted)}
+.dg .v{font-size:12.5px;font-weight:600;margin-top:3px}
+.artifact{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:7px;padding:9px 11px;margin-bottom:7px;background:var(--panel2)}
+.artifact .ai{width:28px;height:28px;border-radius:6px;display:grid;place-items:center;font-size:13px;background:var(--purple-soft);color:var(--purple)}
+.artifact .an{flex:1;font-size:12px;font-weight:600}
+.artifact .am{font-size:10.5px;color:var(--muted)}
+/* trust panel */
+.trust{width:306px;flex:0 0 306px;border-left:1px solid var(--line);background:var(--panel);overflow-y:auto;padding:16px 15px 40px}
+.trust .th{font-size:12px;font-weight:700;display:flex;align-items:center;gap:7px;margin-bottom:4px}
+.trust .ts{font-size:10.5px;color:var(--muted);margin-bottom:14px}
+.tsec{margin-bottom:16px}
+.tsec .st{font-size:10.5px;font-weight:650;color:var(--muted);letter-spacing:.5px;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.tsec .st:before{content:"";width:3px;height:11px;border-radius:2px;background:var(--primary)}
+.advice{background:var(--primary-soft);border:1px solid #d5e3ff;border-radius:8px;padding:11px;font-size:11.5px;line-height:1.7;color:var(--text)}
+body.dark .advice{border-color:#2b4272}
+.advice b{color:var(--primary)}
+.cite{display:flex;gap:8px;padding:8px 0;border-bottom:1px solid var(--line2);font-size:11px}
+.cite:last-child{border-bottom:none}
+.cite .ci{width:20px;height:20px;border-radius:5px;background:var(--chip);display:grid;place-items:center;font-size:10px;color:var(--muted);flex-shrink:0}
+.cite .ct{flex:1;line-height:1.5}
+.cite .ct b{font-weight:600;display:block;font-size:11px}
+.cite .ct span{color:var(--faint);font-size:10px}
+.risk-list{display:flex;flex-wrap:wrap;gap:6px}
+.mandate{background:var(--panel2);border:1px dashed var(--line);border-radius:8px;padding:10px;font-size:11px}
+.mandate .mr{display:flex;justify-content:space-between;padding:3px 0;color:var(--muted)}
+.mandate .mr b{color:var(--text);font-weight:600}
+.approve-row{display:flex;gap:7px}
+.approve-row .btn{flex:1;justify-content:center;padding:8px 4px;font-size:11.5px}
+.notice{font-size:10.5px;color:var(--muted);background:var(--warn-soft);border-radius:7px;padding:9px 10px;line-height:1.6;margin-top:10px}
+/* chart */
+.chart{width:100%;height:130px}
+.legend{display:flex;gap:14px;font-size:10.5px;color:var(--muted);margin-top:6px;flex-wrap:wrap}
+.legend i{width:8px;height:8px;border-radius:2px;display:inline-block;margin-right:4px}
+.stat-line{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--line2);font-size:11.5px}
+.stat-line:last-child{border-bottom:none}
+.stat-line b{font-size:13px}
+/* blueprint */
+.layer{display:flex;gap:12px;border:1px solid var(--line);border-radius:9px;padding:12px;margin-bottom:9px;background:var(--panel)}
+.layer .ln{width:44px;height:44px;border-radius:9px;display:grid;place-items:center;font-weight:800;font-size:14px;color:#fff;flex-shrink:0}
+.layer h4{font-size:12.5px;margin-bottom:3px}
+.layer p{font-size:11px;color:var(--muted);line-height:1.6}
+.principle{display:flex;gap:9px;padding:8px 0;border-bottom:1px solid var(--line2);font-size:11.5px}
+.principle:last-child{border-bottom:none}
+.principle .pn{width:20px;height:20px;border-radius:50%;background:var(--primary-soft);color:var(--primary);display:grid;place-items:center;font-size:10px;font-weight:700;flex-shrink:0}
+.phase{display:flex;gap:12px;margin-bottom:12px}
+.phase .pdot{display:flex;flex-direction:column;align-items:center;flex-shrink:0}
+.phase .pdot i{width:11px;height:11px;border-radius:50%;background:var(--primary);border:3px solid var(--primary-soft)}
+.phase .pdot em{flex:1;width:2px;background:var(--line);margin-top:4px}
+.phase:last-child .pdot em{display:none}
+.phase .pb{flex:1;padding-bottom:4px}
+.phase .pb b{font-size:12.5px}
+.phase .pb span{font-size:10.5px;color:var(--primary);margin-left:7px}
+.phase .pb p{font-size:11px;color:var(--muted);margin-top:3px;line-height:1.6}
+.map-tbl td{font-size:11.5px;line-height:1.55}
+.map-tbl td:first-child{font-weight:600;color:var(--primary);white-space:nowrap}
+.map-tbl td:nth-child(2){font-weight:600}
+/* misc */
+.empty{text-align:center;color:var(--faint);padding:30px;font-size:12px}
+.hr{height:1px;background:var(--line2);margin:14px 0}
+.pill-tabs{display:flex;gap:5px;margin-bottom:13px;flex-wrap:wrap}
+.pill-tabs button{font-size:11.5px;padding:5px 12px;border-radius:20px;background:var(--chip);color:var(--muted)}
+.pill-tabs button.on{background:var(--primary);color:#fff}
+.split-line{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted);margin:10px 0}
+.split-line:before,.split-line:after{content:"";flex:1;height:1px;background:var(--line2)}
+/* toast/modal */
+#toast{position:fixed;right:22px;bottom:22px;z-index:99;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+.toast{background:#12203a;color:#e8f0ff;border:1px solid #2b4270;border-radius:8px;padding:11px 15px;font-size:12px;box-shadow:0 10px 30px rgba(0,0,0,.25);animation:tin .25s ease;max-width:340px}
+.toast.ok{border-color:#1d7a5c} .toast.warn{border-color:#9a6810} .toast.err{border-color:#a33b40}
+@keyframes tin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+#modal{position:fixed;inset:0;background:rgba(8,16,30,.55);z-index:98;display:none;align-items:center;justify-content:center;padding:20px}
+#modal.show{display:flex}
+.modal-box{background:var(--panel);border-radius:12px;width:460px;max-width:100%;box-shadow:0 20px 60px rgba(0,0,0,.3);overflow:hidden}
+.modal-h{padding:15px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.modal-h b{font-size:14px}
+.modal-b{padding:18px}
+.modal-f{padding:13px 18px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px}
+.field{margin-bottom:13px}
+.field label{display:block;font-size:11px;color:var(--muted);margin-bottom:5px;font-weight:600}
+.field input,.field select,.field textarea{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-size:12px}
+.field textarea{resize:vertical;min-height:62px}
+@media(max-width:1280px){.kpis{grid-template-columns:repeat(3,1fr)}.trust{width:270px;flex-basis:270px}.g4{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:980px){.trust{display:none}.sidebar{width:64px;flex-basis:64px}.nav-item span:not(.ico){display:none}.nav-group,.side-foot{display:none}.brand{min-width:auto}.brand small{display:none}}
+/* ===== 3D 运行态观察窗：横切层，容器在 #main 之外，不参与全量重绘 ===== */
+#btnCq3d{font-size:15px}
+#btnCq3d.live{background:var(--primary);color:#fff;border-color:var(--primary)}
+#cq3dOverlay{position:fixed;inset:0;z-index:180;display:none;flex-direction:column;background:var(--bg)}
+#cq3dOverlay.show{display:flex}
+.cq3d-bar{height:42px;flex:0 0 42px;display:flex;align-items:center;gap:12px;padding:0 14px;
+  background:var(--panel);border-bottom:1px solid var(--line);font-size:11.5px;color:var(--muted)}
+.cq3d-bar b{font-size:12.5px;color:var(--text)}
+.cq3d-bar .ro{color:var(--ok);border:1px solid var(--ok);border-radius:5px;padding:1px 6px;font-size:10px}
+.cq3d-bar .ctx{color:var(--primary);background:var(--primary-soft);border-radius:5px;padding:2px 8px}
+.cq3d-bar .grow{flex:1}
+#cq3dFrame{flex:1;width:100%;border:0;background:var(--bg)}
+</style>
+</head>
+<body data-page-node-id="H4u3IfxrBqHGK6ryQzkK2m">
+<div data-page-node-id="Z9weUL9AIZa1oTYdM5aFKi" id="app">
+  <header data-page-node-id="nDrfcbLhOdmToifuVOLF4M" class="topbar">
+    <div data-page-node-id="92JBzXJKFypUA5TkWWSURJ" class="brand"><div data-page-node-id="0FvQGR9r14yuu8aRIWafkt" class="mark"><!--pnid:RK5zf2QowkYLWowATbV9VY-->策</div><div data-page-node-id="IlOztVdFcfLBhTvBpAguD9"><b data-page-node-id="XT5Ozd26yOrHLmeFb6cZkO"><!--pnid:nJjezYtz3bZoInpSryztxz-->策擎 CQ·Workbench</b><small data-page-node-id="dMYZnI8fRC3L9MbAloCXer"><!--pnid:uhOVvMuoV4snfLlUbe9Nfu-->咨询公司运营策划业务平台 · DSH / FDE 工作台</small></div></div>
+    <div data-page-node-id="NuF7qHNUYLvebApzpUh37k" class="tb-sep"></div>
+    <div data-page-node-id="l64weyU1quCEUxJW5X9954" class="tb-select"><span data-page-node-id="MH724m0PqiGy9M5qxOv0KM" style="color:#7f96ba"><!--pnid:ypZWtcJvucYwXMlxwzT3El-->工作区</span><select data-page-node-id="GkRFoDWiIDFql678uVbfi3" id="wsSel"></select></div>
+    <div data-page-node-id="1xgPbt32nR4wJIb5qf5CvY" class="mode-switch" id="modeSw"><span data-page-node-id="nDyYzWUUgV968cqA38oYe3" class="dot"></span><span data-page-node-id="KBDFz0dl9FxjBGM7Pg38dJ" id="modeTxt"><!--pnid:7eO4tkx47y0GD2IkDBjTmu-->observe · 只建议</span><button data-page-node-id="WQtK1kEceHICGkMQeHy5nm" class="on" data-action="mode" data-v="observe"><!--pnid:s2zMyyfmcEn6iAjH0bcPMy-->观察</button><button data-page-node-id="d162KEmn1r2U7yEyo9NNzy" data-action="mode" data-v="auto"><!--pnid:v1MWy7OQ1AAnrvDd1vMdAB-->自动</button></div>
+    <div data-page-node-id="l9KO5SyKTmcoqIjaJZGdSN" class="tb-right">
+      <div data-page-node-id="XTC6w8WpPMUq8Lxi1xfn6x" class="tb-search"><span data-page-node-id="1AZE7fz83i8udBoonKcWsp" style="color:#7f96ba"><!--pnid:vWd8OEVZ549nlAVHcqfEli-->⌕</span><input data-page-node-id="9uoCICg55DtdBLCCno52l2" id="q" placeholder="搜索工单 / 技能包 / 客户…"></div>
+      <button class="tb-icon" id="btnCq3d" data-action="cq3d" title="3D 运行态观察窗（只读投影）">◈</button>
+      <button data-page-node-id="THQWZoc8ltif4CjWubegQ8" class="tb-icon" data-action="theme" title="切换明暗"><!--pnid:YmDxlR6fDCt5Ku9I4uWQzX-->◐</button>
+      <div data-page-node-id="G6DLvYV976KB5VLeLveXd0" class="identity"><div data-page-node-id="jeGn6zKrqmfTIwgCHNLbWq" class="avatar"><!--pnid:RHgu3eOzcsL2Bz0PgWLc0Z-->机</div><div data-page-node-id="0bZNmnZMxC7NJWSBU3pTWR"><b data-page-node-id="zpI3261Eeb4zSnM9iYS9V6"><!--pnid:YslDE1k7h6f7b90cQyu1ZE-->机器人身份 · cq-agent</b><!--pnid:fP4eAotEWzg9cGyFEEJQ4K-->企微已授信 / 非私人 token</div></div>
+    </div>
+  </header>
+  <div data-page-node-id="tbEv4RpoSk0uIFLcPv3fk7" class="layout">
+    <aside data-page-node-id="rx3xtx1uxijY8Qcmd1GuSh" class="sidebar" id="nav"></aside>
+    <main data-page-node-id="Ormi4Sn7o6ECzfwGrnUuDl" class="main" id="main"></main>
+    <aside data-page-node-id="9nqTupKe6fP8nmYfZzLrsv" class="trust" id="trust"></aside>
+  </div>
+</div>
+<div data-page-node-id="en5F3fg6Imu0y3duOeSdnF" id="toast"></div>
+<div data-page-node-id="jrD2OLhoItSN8b6VgpY02g" id="modal"></div>
+
+<!-- 运行态观察窗：与 #main/#trust 平级，render() 只切显示，永不销毁 WebGL 上下文 -->
+<div id="cq3dOverlay">
+  <div class="cq3d-bar">
+    <b>◈ 运行态观察窗</b>
+    <span class="ro">只读投影</span>
+    <span>同一份业务事实的过程视角 · 不写入任何业务状态</span>
+    <span class="ctx" id="cq3dCtx"></span>
+    <span class="grow"></span>
+    <button class="btn sm" data-action="cq3d-close">✕ 关闭观察窗</button>
+  </div>
+  <!-- 懒挂载：首次打开才装载，保证 WebGL 在可见尺寸下初始化；之后只切显示、实例复用 -->
+  <iframe id="cq3dFrame" title="策擎 3D 运行态"></iframe>
+</div>
+
+<script data-page-node-id="FBSkGl2hyfkImvBGafeCZn" data-pnid-children="tQ5uNTnO0R8r4qgaWMXEwh">
+/* ==================== 模拟数据 ==================== */
+const WS = {
+  'ws-mz':'梅州 · 文旅集团「十五五」规划专项',
+  'ws-cs':'潮汕 · 某制造企业数字化转型',
+  'ws-ny':'粤东 · 农业农村局高标准农田遥感监测',
+  'ws-in':'内部 · 运营与知识沉淀'
+};
+const STAGES = ['Draft','Evaluated','Assigned','Running','Review','Delivered'];
+const STAGE_CN = {Draft:'草稿',Evaluated:'已研判',Assigned:'已派工',Running:'执行中',Review:'待内审',Delivered:'已交付',Archived:'已归档',Rejected:'已驳回',Blocked:'阻塞'};
+const RISK = {高:'danger',中:'warn',低:'ok'};
+
+let TICKETS = [
+  {id:'T-2026-043',title:'「十五五」文旅产业规划 第3章 产业对标分析',ws:'ws-mz',type:'方案单',stage:'Review',worker:'政策研究域',risk:'高',due:'11-06',approver:'钟广锐',mandate:'M-043',prog:82,owner:'cq-agent',thread:'3',
+   brief:'补齐 2025 年梅州文旅投资口径，与第 2 章指标表保持一致；对标对象由 4 家收敛为 3 家，剔除数据不可比样本。',
+   artifacts:[{n:'第3章_产业对标分析_v3.docx',m:'草稿 · 18.4 KB · 引用 6 处'},{n:'对标机构数据核对表.xlsx',m:'待复核 · 3 处口径差异'},{n:'章节引用关系图.json',m:'链式召回 · 摘要+ID'}],
+   timeline:[{t:'11-05 09:12',b:'Worker 提交内审',p:'政策研究域完成 v3 草稿，触发 Review',c:'ok'},{t:'11-04 16:40',b:'链式召回补充上下文',p:'按 ID 逐跳取回访谈纪要 INT-018 与政策条文 P-2025-77',c:''},{t:'11-03 10:05',b:'Ticket 创建',p:'Router 慢路径研判：客户群新消息归属本工单',c:''}]},
+  {id:'T-2026-041',title:'高标准农田遥感监测项目 可研报告 财务测算',ws:'ws-ny',type:'可研单',stage:'Running',worker:'GIS遥感域',risk:'高',due:'11-08',approver:'钟广锐',mandate:'M-041',prog:56,owner:'cq-agent',thread:'2',brief:'测算模型参数需与外置 YAML 的基准单价保持一致，禁止直接写死。',artifacts:[{n:'投资估算表_v2.xlsx',m:'生成中 · 需批准后方可对外'}],timeline:[{t:'11-05 08:30',b:'财务测算技能启动',p:'读取 OGE 脚本工具插件',c:''},{t:'11-02 14:00',b:'Ticket 创建',p:'Fast Path：可研模板命中',c:''}]},
+  {id:'T-2026-039',title:'制造企业数字化转型诊断 访谈纪要结构化',ws:'ws-cs',type:'诊断单',stage:'Delivered',worker:'数字业务域',risk:'低',due:'11-01',approver:'项目合伙人',mandate:'M-039',prog:100,owner:'cq-agent',thread:'5',brief:'已交付并回灌案例库。',artifacts:[{n:'访谈纪要_结构化.md',m:'已交付 · 引语索引 24 条'}],timeline:[{t:'11-01 17:20',b:'已交付',p:'Channel：企微群（≤100 词）+ 邮件正式版',c:'ok'}]},
+  {id:'T-2026-038',title:'招标公告解析：2026 年梅州市国土空间规划编制服务',ws:'ws-in',type:'线索单',stage:'Evaluated',worker:'标书与采购域',risk:'中',due:'11-07',approver:'钟广锐',mandate:'M-038',prog:30,owner:'cq-agent',thread:'1',brief:'资格自查表已生成，等待 Eval/Policy 判断是否立项。',artifacts:[{n:'资格自查表.md',m:'自动生成 · 待人工确认'}],timeline:[{t:'11-05 07:10',b:'Fast Path 建单',p:'招标网关键词命中：梅州 + 国土空间规划',c:''}]},
+  {id:'T-2026-036',title:'标书合规自检（某局信息化采购）',ws:'ws-ny',type:'标书单',stage:'Review',worker:'标书与采购域',risk:'高',due:'11-06',approver:'钟广锐',mandate:'M-036',prog:91,owner:'cq-agent',thread:'4',brief:'距投标截止不足 36 小时，合规自检有 2 项待签字。',artifacts:[{n:'逐条合规清单.pdf',m:'2 项需签字 · 高风险'},{n:'投标文件_终稿.docx',m:'锁定中 · 未授权对外发送'}],timeline:[{t:'11-05 20:02',b:'状态告警触发',p:'Trigger：距投标截止 < 36h 且工单未内审',c:'warn'},{t:'11-04 11:00',b:'合规自检完成',p:'bid-expert 技能包输出',c:''}]},
+  {id:'T-2026-034',title:'客户经营周报 W45',ws:'ws-in',type:'周报单',stage:'Delivered',worker:'经营复盘域',risk:'低',due:'11-03',approver:'—',mandate:'M-034',prog:100,owner:'cq-agent',thread:'6',brief:'格式由外置 YAML 定义，业务方自行调整，未发版。',artifacts:[{n:'客户经营周报_W45.md',m:'已交付 · observe 模式自动'}],timeline:[{t:'11-03 09:00',b:'定时 Trigger 触发',p:'cron 每周一 09:00',c:'ok'}]},
+  {id:'T-2026-032',title:'政策条文比对：低空经济地方支持政策',ws:'ws-mz',type:'研究单',stage:'Running',worker:'政策研究域',risk:'高',due:'11-09',approver:'钟广锐',mandate:'M-032',prog:44,owner:'cq-agent',thread:'3',brief:'政策库换版，需重新核对引用条文，禁止沿用旧版本摘要。',artifacts:[{n:'条文比对卡片_草稿.md',m:'含 3 处版本冲突'}],timeline:[{t:'11-05 10:15',b:'状态告警触发',p:'Trigger：政策文件 P-2026-14 换版，影响 2 张在办工单',c:'warn'}]},
+  {id:'T-2026-030',title:'「十五五」产业规划提纲生成',ws:'ws-mz',type:'方案单',stage:'Assigned',worker:'产业规划域',risk:'中',due:'11-12',approver:'项目合伙人',mandate:'M-030',prog:12,owner:'cq-agent',thread:'3',brief:'等待调研资料回齐后启动。',artifacts:[],timeline:[{t:'11-04 15:30',b:'派工完成',p:'Assignment → 产业规划域 Worker',c:''}]},
+  {id:'T-2026-028',title:'案例沉淀：OGE 遥感课程案例集 v2',ws:'ws-in',type:'复盘单',stage:'Running',worker:'教学与案例域',risk:'低',due:'11-15',approver:'—',mandate:'M-028',prog:38,owner:'cq-agent',thread:'6',brief:'复盘结论回灌案例库，供后续投标复用。',artifacts:[{n:'案例卡_OGE_v2.md',m:'草稿'}],timeline:[{t:'11-02 09:40',b:'复盘技能启动',p:'达成度分析工具接入',c:''}]},
+  {id:'T-2026-025',title:'诊断汇报 PPT 图表生成',ws:'ws-cs',type:'交付单',stage:'Delivered',worker:'数字业务域',risk:'低',due:'10-30',approver:'项目合伙人',mandate:'M-025',prog:100,owner:'cq-agent',thread:'5',brief:'已交付。',artifacts:[{n:'诊断汇报_v4.pptx',m:'已交付'}],timeline:[{t:'10-30 18:00',b:'已交付',p:'Channel：邮件',c:'ok'}]},
+  {id:'T-2026-021',title:'达成度分析（2026 秋）',ws:'ws-in',type:'复盘单',stage:'Archived',worker:'经营复盘域',risk:'低',due:'10-22',approver:'—',mandate:'M-021',prog:100,owner:'cq-agent',thread:'6',brief:'已归档。',artifacts:[{n:'达成度报告_2026秋.xlsx',m:'已归档'}],timeline:[]},
+  {id:'T-2026-018',title:'竞品对标：区域咨询机构服务能力',ws:'ws-cs',type:'研究单',stage:'Blocked',worker:'数字业务域',risk:'中',due:'11-05',approver:'钟广锐',mandate:'M-018',prog:63,owner:'cq-agent',thread:'5',brief:'Watchdog 判定连续 3 天无实质进展，已介入并通知人工。',artifacts:[{n:'对标框架_草稿.md',m:'停滞'}],timeline:[{t:'11-05 08:00',b:'Watchdog 介入',p:'业务无进展告警：3 天无产物更新',c:'warn'},{t:'11-01 10:00',b:'方向偏离标记',p:'偏离整体目标，等待人工重定向',c:''}]}
+];
+
+const ALERTS = [
+  {i:'⏰',c:'danger',b:'距投标截止 < 36h，T-2026-036 尚未内审',p:'状态类 Trigger · 标书与采购域 · 需立即签字',t:'20:02'},
+  {i:'📄',c:'warn',b:'政策文件 P-2026-14 换版，影响 2 张在办工单',p:'感知：连接器订阅到政策库状态变化',t:'10:15'},
+  {i:'🔇',c:'warn',b:'客户「潮汕某制造企业」14 天未互动',p:'状态类 Trigger · 客户经营策略建议跟进',t:'09:30'},
+  {i:'📌',c:'warn',b:'「高标准农田」里程碑 M2 逾期 3 天',p:'状态类 Trigger · 关联 T-2026-041',t:'09:05'},
+  {i:'💰',c:'danger',b:'发票 INV-2026-088 超期 12 天未回款',p:'财务系统状态订阅 · 经营复盘域',t:'08:40'},
+  {i:'🐕',c:'danger',b:'Watchdog：T-2026-018 连续 3 天无实质进展',p:'业务侧异常，非进程故障 · 已介入',t:'08:00'}
+];
+
+const WORKERS = [
+  {n:'政策研究域',i:'⚖',s:'在线 · 2 在办',t:2,th:4,m:'强模 + 轻模混用',tk:'38.2k'},
+  {n:'标书与采购域',i:'📑',s:'忙碌 · 2 在办',t:2,th:3,m:'强模（合规）',tk:'51.7k'},
+  {n:'产业规划域',i:'🗺',s:'在线 · 1 在办',t:1,th:2,m:'强模',tk:'12.4k'},
+  {n:'GIS 遥感域',i:'🛰',s:'在线 · 1 在办',t:1,th:2,m:'轻模 + 工具',tk:'19.8k'},
+  {n:'数字业务域',i:'🔧',s:'在线 · 1 阻塞',t:1,th:5,m:'强模',tk:'27.1k'},
+  {n:'教学与案例域',i:'📚',s:'在线 · 1 在办',t:1,th:3,m:'轻模',tk:'8.6k'},
+  {n:'经营复盘域',i:'📈',s:'空闲 · 0 在办',t:0,th:6,m:'轻模',tk:'4.2k'},
+  {n:'知识运营域',i:'🗂',s:'在线 · 常驻',t:0,th:8,m:'轻模（检索）',tk:'6.9k'}
+];
+
+let SKILLS = [
+  {n:'招标公告解析',g:'获客',d:'从招标网事件抽取资格条件、评分办法与截止时间，生成线索单。',r:'低',ap:false,on:true,yaml:'source: 招标网\nkeywords: [梅州, 国土空间规划, 数字化转型]\nauto_create_ticket: true'},
+  {n:'政策机会扫描',g:'获客',d:'订阅政策库状态变化，输出政策变动简报并标记受影响的在办工单。',r:'低',ap:false,on:true,yaml:'subscribe: [policy_update, policy_replace]\nimpact_scan: true'},
+  {n:'客户需求结构化',g:'诊断',d:'把访谈与群聊消息整理为需求矩阵与待确认问题清单。',r:'中',ap:false,on:true,yaml:'output: 需求矩阵\nconfirm_required: true'},
+  {n:'竞品 / 对标分析',g:'诊断',d:'生成对标机构能力表，自动标注数据不可比样本。',r:'中',ap:false,on:true,yaml:'exclude_incomparable: true\nmax_peers: 3'},
+  {n:'政策检索与条文比对',g:'研究',d:'带出处条文卡片；版本冲突必须显式标出，禁止沿用旧摘要。',r:'高',ap:true,on:true,yaml:'citation_required: true\nversion_check: strict\nfallback: reject'},
+  {n:'访谈纪要结构化',g:'研究',d:'要点抽取 + 引语索引，供链式召回按 ID 逐跳取回。',r:'中',ap:false,on:true,yaml:'index_by: quote_id\ncompress: false'},
+  {n:'可研报告编制',g:'生产',d:'按模板生成章节草稿，财务参数一律读外置配置。',r:'高',ap:true,on:true,yaml:'template: 可研_v3\nparams_from: config/feasibility.yaml'},
+  {n:'标书合规自检',g:'生产',d:'逐条比对招标要求，输出合规清单与缺项告警（对接 bid-expert）。',r:'高',ap:true,on:true,yaml:'checklist: 招标合规_v2\nzero_tolerance: [资质, 签章, 报价]'},
+  {n:'产业规划提纲生成',g:'生产',d:'生成规划提纲与指标框架，术语表由业务方维护。',r:'中',ap:true,on:true,yaml:'glossary: config/terms.yaml\nindicator_set: 十五五_默认'},
+  {n:'财务测算表',g:'生产',d:'测算模型，基准单价不写死在代码里。',r:'高',ap:true,on:true,yaml:'base_price_ref: config/price_2026.yaml\nround: 2'},
+  {n:'图表 / PPT 生成',g:'生产',d:'交付物排版，输出需批准后进入 Channel。',r:'低',ap:true,on:true,yaml:'theme: 咨询标准版\nchannel: [邮件, 控制台]'},
+  {n:'客户经营周报',g:'经营',d:'格式、周期、收件人全部外置，业务人员可自改。',r:'低',ap:false,on:true,yaml:'cron: "0 9 * * 1"\nformat: config/weekly.yaml'},
+  {n:'工时与成本归集',g:'经营',d:'归集 Token、人工工时与任务时长，喂给成本看板。',r:'中',ap:false,on:true,yaml:'dimensions: [workspace, ticket, skill]'},
+  {n:'案例沉淀 / 达成度分析',g:'复盘',d:'复盘结论回灌案例库，对接达成度分析工具。',r:'低',ap:false,on:false,yaml:'target: 案例库_v2\nmethod: 权重分配法B'}
+];
+
+let AUDIT = [
+  {t:'11-05 20:14',a:'cq-agent',e:'生成内审建议',o:'T-2026-043',r:'observe · 只读',c:'ok'},
+  {t:'11-05 20:02',a:'Trigger/状态',e:'投标截止告警',o:'T-2026-036',r:'自动建事件',c:'warn'},
+  {t:'11-05 10:15',a:'连接器/政策库',e:'文件换版订阅通知',o:'T-2026-032',r:'自动建事件',c:'warn'},
+  {t:'11-05 09:12',a:'政策研究域',e:'提交 v3 草稿待审',o:'T-2026-043',r:'写操作 · 待批准',c:'ok'},
+  {t:'11-05 08:00',a:'Watchdog',e:'业务无进展介入',o:'T-2026-018',r:'自动',c:'warn'},
+  {t:'11-04 16:40',a:'cq-agent',e:'链式召回取回上下文',o:'T-2026-043',r:'只读 · 按 ID',c:'ok'},
+  {t:'11-04 11:00',a:'bid-expert',e:'输出合规清单',o:'T-2026-036',r:'写操作 · 已批准',c:'ok'},
+  {t:'11-03 09:00',a:'cron',e:'周报生成并交付',o:'T-2026-034',r:'auto · 已授权',c:'ok'}
+];
+
+const TRUST = {
+  'T-2026-043':{
+    advice:'建议<b>补齐 2025 年梅州文旅投资口径</b>，与第 2 章指标表保持一致；第 3 章对标对象由 4 家收敛为 3 家，剔除 1 家数据不可比样本。政策条文 P-2025-77 存在换版记录，<b>引用需人工复核后方可定稿</b>。',
+    cites:[{i:'1',b:'政策条文 P-2025-77',s:'政策库 · 版本 v2（存在 v3 换版记录）'},{i:'2',b:'访谈纪要 INT-018',s:'Workspace: 梅州文旅专项 · 引语索引'},{i:'3',b:'案例卡 CASE-2025-09',s:'内部案例库 · 同类规划对标'}],
+    risks:['政策引用需复核','数据口径不一致','对外发送未授权'],
+    mandate:{read:'ws-mz 全量资料 / 政策库 / 案例库',write:'仅草稿目录 / 禁止生产库',channel:'仅内部控制台',budget:'80,000 tokens',expiry:'2026-11-12',approver:'钟广锐'}
+  },
+  'T-2026-036':{
+    advice:'距投标截止 <b>不足 36 小时</b>。合规自检发现 <b>2 项需人工签字</b>：① 资质文件有效期复核；② 报价页签章。建议先完成签字再解锁终稿，<b>禁止在 auto 模式下自动对外发送</b>。',
+    cites:[{i:'1',b:'招标文件 第4章 评分办法',s:'招标网 · 2026 版'},{i:'2',b:'逐条合规清单.pdf',s:'bid-expert 输出 · 2 项缺项'},{i:'3',b:'企业资质包',s:'内部资料库 · 有效期待核'}],
+    risks:['投标截止临近','对外发送未授权','签章缺项'],
+    mandate:{read:'ws-ny 投标资料 / 资质库',write:'仅草稿目录 / 终稿锁定',channel:'禁止对外',budget:'60,000 tokens',approver:'钟广锐'}
+  },
+  'T-2026-038':{
+    advice:'Fast Path 已建线索单。Eval / Policy 复核：<b>预算与毛利达标，但缺少「国土空间规划」对口专家备案</b>。建议补登记专家后再决定立项，避免接单后交付能力不足。',
+    cites:[{i:'1',b:'招标公告 2026-XX',s:'招标网 · 关键词命中'},{i:'2',b:'资格自查表.md',s:'自动生成 · 待人工确认'}],
+    risks:['专家资源待确认'],
+    mandate:{read:'公开招标公告',write:'仅线索目录',channel:'仅内部控制台',approver:'钟广锐'}
+  }
+};
+const DEFAULT_TRUST = {
+  advice:'该工单当前无待审建议。Router 已按<b>上下文边界</b>绑定所属 Workspace，Skill 参数读取外置 YAML；如需生成建议，可切换到 observe 模式下的「生成建议」操作。',
+  cites:[{i:'1',b:'工单元数据',s:'Ticket 状态机 · 持久化'},{i:'2',b:'Workspace 边界规则',s:'跨客户检索默认禁止'}],
+  risks:['无高风险项'],
+  mandate:{read:'所属 Workspace 内',write:'仅草稿目录',channel:'仅内部控制台',budget:'按技能包配额',expiry:'7 天',approver:'项目负责人'}
+};
+
+const NAV = [
+  {g:'办公入口',items:[['overview','◉','派单台','3'],['pipeline','⌄','商机与立项',''],['tickets','▤','业务工单','']]},
+  {g:'生产与能力',items:[['production','⚙','策划生产',''],['skills','◈','技能包市场',''],['workers','⛁','数字员工','']]},
+  {g:'上下文与治理',items:[['knowledge','◫','知识与边界',''],['governance','⛨','治理与审计',''],['observability','◷','成本与观测','']]},
+  {g:'设计',items:[['blueprint','◇','设计蓝图','']]}
+];
+
+/* ==================== 状态 ==================== */
+const S = {module:'overview',ws:'ws-mz',mode:'observe',theme:'light',ticket:'T-2026-043',q:'',tab:'全部',dispatchStep:-1};
+
+/* ==================== 工具 ==================== */
+const $ = s=>document.querySelector(s);
+const esc = s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const stageTag = st=>`<span class="tag ${st==='Delivered'||st==='Archived'?'ok':st==='Review'?'warn':st==='Blocked'||st==='Rejected'?'danger':'blue'}"><span class="dot ${st==='Review'?'warn':st==='Blocked'||st==='Rejected'?'danger':st==='Delivered'||st==='Archived'?'ok':'blue'}"></span>${STAGE_CN[st]||st}</span>`;
+const riskTag = r=>`<span class="tag ${RISK[r]}">${r}风险</span>`;
+function toast(msg,type='ok'){
+  const d=document.createElement('div');d.className='toast '+type;d.innerHTML=msg;
+  $('#toast').appendChild(d);setTimeout(()=>{d.style.opacity='0';d.style.transform='translateY(6px)';setTimeout(()=>d.remove(),260)},3000);
+}
+function head(title,sub,actions=''){
+  return `<div class="page-head"><div><h1>${title}</h1><div class="sub">${sub}</div></div><div class="actions">${actions}</div></div>`;
+}
+function card(title,hint,body,extra=''){
+  return `<div class="card ${extra}"><div class="card-h"><b>${title}</b><span class="hint">${hint}</span></div><div class="card-b">${body}</div></div>`;
+}
+function getTicket(id){return TICKETS.find(t=>t.id===id)}
+function curTrust(){
+  const d=DEFAULT_TRUST,c=TRUST[S.ticket];
+  return c?Object.assign({},d,c,{mandate:Object.assign({},d.mandate,c.mandate||{})}):d;
+}
+
+/* ==================== 导航 ==================== */
+function renderNav(){
+  $('#wsSel').innerHTML=Object.entries(WS).map(([k,v])=>`<option value="${k}" ${k===S.ws?'selected':''}>${v}</option>`).join('');
+  let h='';
+  NAV.forEach(g=>{
+    h+=`<div class="nav-group">${g.g}</div>`;
+    g.items.forEach(([k,ico,label,badge])=>{
+      h+=`<div class="nav-item ${S.module===k?'on':''}" data-nav="${k}"><span class="ico">${ico}</span><span>${label}</span>${badge?`<span class="badge ${badge==='3'?'':'gray'}">${badge}</span>`:''}</div>`;
+    });
+  });
+  h+=`<div class="side-foot"><div class="t">今日待我签字</div>
+    <div class="side-alert"><i>!</i><div>T-2026-043 产业对标分析<br><span style="color:#7f96ba">政策引用需复核</span></div></div>
+    <div class="side-alert"><i>!</i><div>T-2026-036 标书合规自检<br><span style="color:#7f96ba">距截止 &lt; 36h</span></div></div>
+    <div class="side-alert"><i>!</i><div>T-2026-018 竞品对标<br><span style="color:#7f96ba">Watchdog 已介入</span></div></div>
+  </div>`;
+  $('#nav').innerHTML=h;
+}
+
+/* ==================== 各模块 ==================== */
+function vOverview(){
+  const active=TICKETS.filter(t=>!['Delivered','Archived'].includes(t.stage)).length;
+  const review=TICKETS.filter(t=>t.stage==='Review').length;
+  const kpis=[
+    ['活跃工单',active,'张','较昨日 +2','up','var(--primary)'],
+    ['今日派单','17','张','Fast 12 / Slow 5','','var(--primary)'],
+    ['待我审批',review,'张','2 张高风险','down','var(--danger)'],
+    ['今日 Token','169','k','¥ 12.4 估算','','var(--purple)'],
+    ['人工接管率','14.2','%','目标 < 20%','up','var(--ok)'],
+    ['Watchdog 告警','2','条','业务侧 1 / 系统侧 1','down','var(--warn)']
+  ].map(k=>`<div class="kpi"><div class="lab">${k[0]}</div><div class="val">${k[1]}<small>${k[2]}</small></div><div class="delta ${k[4]}">${k[3]}</div><div class="bar" style="background:${k[5]}"></div></div>`).join('');
+
+  const nodes=[
+    {h:'① Source / Trigger',s:'群聊 · 招标网 · 政策库 · 日历 · 财务状态',c:'事件源 + 状态订阅'},
+    {h:'② Router 分流',s:'Fast Path 规则匹配 / Slow Path 语义研判',c:'只决策，不执行'},
+    {h:'③ Ticket + Mandate',s:'给工作身份与边界，绑定 Workspace 上下文',c:'事件关系 + 工作约定'},
+    {h:'④ Worker 隔离域',s:'每单独立沙箱 + 独立会话，技能包外置',c:'Agent as a Service'},
+    {h:'⑤ Channel 回话',s:'企微 ≤100 词 / 邮件正式 / 控制台完整',c:'结果送回人群'}
+  ];
+  const flow=nodes.map((n,i)=>`${i?'<div class="flow-arrow">›</div>':''}<div class="flow-node ${S.dispatchStep===i?'lit':''}" id="fn${i}"><div class="n-h">${n.h}</div><div class="n-s">${n.s}</div><div class="n-c">${n.c}</div></div>`).join('');
+
+  const alertHtml=ALERTS.map(a=>`<div class="alert-row"><div class="ic" style="background:var(--${a.c}-soft);color:var(--${a.c})">${a.i}</div><div class="tx"><b>${a.b}</b><p>${a.p}</p></div><div class="tm">${a.t}</div></div>`).join('');
+
+  const workerRows=WORKERS.slice(0,5).map(w=>`<div class="stat-line"><span><span class="dot ${w.s.includes('阻塞')?'danger':'ok'}"></span> ${w.n}</span><span style="color:var(--muted)">${w.t} 在办 · ${w.tk} tokens</span></div>`).join('');
+
+  const recent=TICKETS.slice(0,5).map(t=>`<div class="alert-row" style="cursor:pointer" data-ticket="${t.id}"><div class="ic" style="background:var(--primary-soft);color:var(--primary)">▤</div><div class="tx"><b>${t.title}</b><p>${t.id} · ${t.worker} · ${STAGE_CN[t.stage]}</p></div><div class="tm">${t.due}</div></div>`).join('');
+
+  return head('派单台 · 办公入口','Router 控制面 / Worker 数据面 · 人只做三件事：提需求、审边界、验结果',
+      `<button class="btn" data-action="dispatch">▶ 演示一次派单</button><button class="btn primary" data-action="new-ticket">+ 新建工单</button>`)
+  +`<div class="grid kpis">${kpis}</div>`
+  +`<div class="mb14">${card('Router 派单链路','Source → Ticket → Worker → Channel · 点击「演示一次派单」逐节点查看',
+       `<div class="flow">${flow}</div><div class="split-line">本次演示事件：客户群消息「第 3 章对标能不能再收一收」</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><span class="tag blue">Fast Path · 12 条/今日</span><span class="tag purple">Slow Path · 5 条/今日</span><span class="tag ok">订阅直通 · 38 条/今日</span><span class="tag warn">慢路径仅对模糊事件调 LLM</span><span class="tag">上下文边界：ws-mz</span></div>`)}</div>`
+  +`<div class="grid g2 mb14">
+     ${card('状态告警 · 感知优先于消息','连接器同时是传感器：到期 / 逾期 / 换版 / 静默',alertHtml)}
+     ${card('数字员工运行态','Worker 隔离域 · 计算与状态分离',workerRows+`<div class="hr"></div><div style="font-size:11px;color:var(--muted)">身份由平台发放（企微机器人 / machine account），不借私人 token。模型按任务混用：简单检索轻模，复杂推理强模。</div>`)}
+   </div>`
+  +card('近期工单事件','点击任意行可联动右侧信任栏',recent);
+}
+
+function vPipeline(){
+  const fun=[
+    ['线索事件',128,'#2f6bff'],['已研判 Eval',86,'#4b7bff'],['立项通过',41,'#6b8dff'],['报价 / 合同',23,'#8aa2ff'],['在执行',14,'#a8baff']
+  ].map((f,i)=>`<div class="f-row" style="width:${100-i*13}%;background:${f[2]}"><span>${f[0]}</span><span>${f[1]}</span></div>`).join('');
+
+  const leads=[
+    ['T-2026-038','2026 年梅州市国土空间规划编制服务','招标网','11-05','Evaluated','中'],
+    ['L-2026-117','某县低空经济产业发展规划咨询','政策库换版扫描','11-04','Evaluated','高'],
+    ['L-2026-114','潮汕食品企业 AI 质检产线可行性诊断','客户转介绍','11-03','Assigned','中'],
+    ['L-2026-108','梅州小型水库监测平台运维方案','老客户续约','11-01','Rejected','低'],
+    ['L-2026-102','某高校实景三维课程共建','公众号留言','10-28','Archived','低']
+  ].map(l=>`<tr class="clickable" data-ticket="T-2026-038"><td class="mono">${l[0]}</td><td><span class="t-title">${l[1]}</span><span class="t-meta">${l[2]} · ${l[3]}</span></td><td>${stageTag(l[4])}</td><td>${riskTag(l[5])}</td></tr>`).join('');
+
+  const policy=`<div class="code"><span class="c"># Eval / Policy：接单判断的尺子（外置，业务方可改）</span>
+<span class="k">accept_if</span>:
+  budget_min: <span class="v">50000</span>
+  gross_margin_min: <span class="v">0.35</span>
+  expert_match: <span class="v">required</span>
+  conflict_check: <span class="v">true</span>
+<span class="k">reject_if</span>:
+  - 无对口专家
+  - 交付周期 &lt; 5 工作日
+  - 客户资料未授权（Mandate 缺失）
+<span class="k">route</span>: 线索单 → 诊断单 → 立项审批</div>`;
+
+  return head('商机与立项','事件 → Eval 接单判断 → Policy 尺子 → Ticket 身份',
+    `<button class="btn" data-action="new-ticket">+ 登记线索</button>`)
+  +`<div class="grid g2 mb14">
+     ${card('线索漏斗（近 90 天）','Source 把外部世界翻译成事件',`<div class="funnel">${fun}</div><div style="font-size:11px;color:var(--muted);margin-top:10px;text-align:center">转化率 10.9% · 平均研判时长 1.4 天</div>`)}
+     ${card('Eval / Policy 规则','规则可读可改，不由模型自由裁量',policy)}
+   </div>`
+  +card('线索与立项台账','点击行查看工单详情与信任栏',`<table><thead><tr><th>编号</th><th>线索 / 来源</th><th>阶段</th><th>风险</th></tr></thead><tbody>${leads}</tbody></table>`);
+}
+
+function vTickets(){
+  const q=S.q.toLowerCase();
+  const list=TICKETS.filter(t=>!q||t.id.toLowerCase().includes(q)||t.title.toLowerCase().includes(q));
+  const cols=STAGES.map(st=>{
+    const items=list.filter(t=>t.stage===st);
+    return `<div class="kcol"><div class="k-h"><span>${STAGE_CN[st]}</span><span class="cnt">${items.length}</span></div>
+      ${items.map(t=>`<div class="kcard ${S.ticket===t.id?'sel':''}" data-ticket="${t.id}"><b>${t.title}</b><div class="k-m"><span class="mono">${t.id}</span>${riskTag(t.risk)}</div><div class="k-m" style="margin-top:6px"><span>${t.worker}</span><span>${t.prog}%</span></div><div class="prog" style="margin-top:6px"><i class="${t.prog<40?'warn':t.prog>=100?'ok':''}" style="width:${t.prog}%"></i></div></div>`).join('')||'<div class="empty" style="padding:14px;font-size:11px">—</div>'}</div>`;
+  }).join('');
+  const extra=list.filter(t=>!STAGES.includes(t.stage)).map(t=>`<span class="tag ${t.stage==='Blocked'?'danger':'ok'}" style="margin-right:6px">${t.id} · ${STAGE_CN[t.stage]}</span>`).join('');
+
+  return head('业务工单（Ticket 生命周期）','Ticket 是持久化状态机，不是聊天记录 · 重启后数据还在，换人能接着做',
+      `<button class="btn primary" data-action="new-ticket">+ 新建工单</button>`)
+  +`<div class="kanban mb14">${cols}</div>`
+  +(extra?`<div class="card mb14"><div class="card-b" style="font-size:11px">归档 / 阻塞：${extra}</div></div>`:'')
+  +vDetail();
+}
+
+function vDetail(){
+  const t=getTicket(S.ticket)||TICKETS[0];
+  const dg=[['工单编号',t.id],['类型 / 阶段',t.type+' · '+STAGE_CN[t.stage]],['执行域',t.worker],['审批人',t.approver],['所属工作区',WS[t.ws]],['关联 Thread',t.thread+' 条订阅'],['授权书',t.mandate],['截止日期','2026-'+t.due]]
+    .map(x=>`<div class="dg"><div class="l">${x[0]}</div><div class="v">${x[1]}</div></div>`).join('');
+  const arts=t.artifacts.length?t.artifacts.map(a=>`<div class="artifact"><div class="ai">▣</div><div style="flex:1"><div class="an">${a.n}</div><div class="am">${a.m}</div></div><span class="tag blue">产物</span></div>`).join(''):'<div class="empty">暂无产物</div>';
+  const tl=t.timeline.length?`<div class="tl">${t.timeline.map(x=>`<div class="tl-item ${x.c}"><b>${x.b}</b><p>${x.p}</p><div class="t">${x.t}</div></div>`).join('')}</div>`:'<div class="empty">暂无事件</div>';
+  return `<div class="grid g2">
+    ${card('工单详情 · '+t.id,'点击看板卡片可切换',
+      `<div class="detail-hero"><div><h2>${t.title}</h2><div style="display:flex;gap:6px;flex-wrap:wrap">${stageTag(t.stage)}${riskTag(t.risk)}<span class="tag">进度 ${t.prog}%</span></div></div></div>
+       <div class="detail-grid">${dg}</div>
+       <div class="split-line">交付物 Artifact</div>${arts}
+       <div class="split-line">执行时间线</div>${tl}`)}
+    ${card('链式召回 · 引用关系图','上下文窗口当 Cache：先内联摘要 + ID，需要细节再逐跳取',
+      `<div class="code">Ticket <span class="k">${t.id}</span>
+ ├─ Thread#<span class="v">${t.thread}</span>  <span class="c"># 订阅直通，不经 Router</span>
+ ├─ INT-018        <span class="c"># 访谈纪要（摘要已内联）</span>
+ ├─ P-2025-77      <span class="c"># 政策条文（存在换版）</span>
+ ├─ CASE-2025-09   <span class="c"># 案例卡</span>
+ └─ Mandate <span class="k">${t.mandate}</span> <span class="c"># 不可变授权书</span>
+
+<span class="c">浪费上下文窗口，就是浪费模型的智能。</span></div>
+       <div class="hr"></div><div style="font-size:11px;color:var(--muted);line-height:1.7">同一客户群的消息按订阅关系直接投递到 Worker，不再每条都让 Router 重新判断；只有尚未被订阅的新消息才走 Slow Path 研判。</div>`)}
+  </div>`;
+}
+
+function vProduction(){
+  const chain=[
+    ['① 资料归集','Source / Plugin','政策库、访谈纪要、案例库、招标网','只读'],
+    ['② 上下文装配','链式召回','摘要 + ID 内联，按需逐跳取','只读'],
+    ['③ 技能编排','Skill / YAML','政策比对 → 提纲 → 测算 → 图表','受 Mandate 约束'],
+    ['④ 草稿生成','Worker 沙箱','隔离目录 + 独立会话，产物落 Artifact','草稿目录'],
+    ['⑤ 人工内审','Review','引用可见、风险标签、批准 / 驳回','签字权在人'],
+    ['⑥ 交付回话','Channel','企微 ≤100 词 / 邮件 / 控制台','发布需授权']
+  ].map((c,i)=>`<tr><td class="mono">${c[0]}</td><td><b>${c[1]}</b></td><td style="color:var(--muted)">${c[2]}</td><td><span class="tag ${i>=4?'warn':'blue'}">${c[3]}</span></td></tr>`).join('');
+
+  const runs=[
+    ['T-2026-043','政策检索与条文比对 → 产业规划提纲生成','政策研究域','Running','82%'],
+    ['T-2026-041','财务测算表 → 可研报告编制','GIS 遥感域','Running','56%'],
+    ['T-2026-036','标书合规自检','标书与采购域','Review','91%'],
+    ['T-2026-032','政策检索与条文比对','政策研究域','Running','44%'],
+    ['T-2026-034','客户经营周报 → 图表 / PPT 生成','经营复盘域','Delivered','100%']
+  ].map(r=>`<tr class="clickable" data-ticket="${r[0]}"><td class="mono">${r[0]}</td><td><span class="t-title">${r[1]}</span></td><td>${r[2]}</td><td>${stageTag(r[3])}</td><td><div style="display:flex;align-items:center;gap:7px"><div class="prog" style="width:60px"><i style="width:${r[4]}"></i></div><span class="mono">${r[4]}</span></div></td></tr>`).join('');
+
+  return head('策划生产','Worker 隔离执行 · 技能包外置 · 写操作默认需批准',
+    `<span class="tag ${S.mode==='observe'?'warn':'ok'}">${S.mode==='observe'?'observe 模式：只出建议与草稿':'auto 模式：仅已授权的低风险写操作'}</span>`)
+  +`<div class="grid g2 mb14">
+     ${card('交付物生产线','六段链路 · 执行可自动化，授权与验收不自动化',`<table><thead><tr><th>阶段</th><th>组件</th><th>动作</th><th>权限</th></tr></thead><tbody>${chain}</tbody></table>`)}
+     ${card('生产约束','为什么咨询业必须保留签字权',
+      `<div class="principle"><div class="pn">1</div><div>方案、标书、可研出错，法律与职业责任在<b>签字人</b>，不在模型。Mandate + 全量留痕是合规要求，不是可选项。</div></div>
+       <div class="principle"><div class="pn">2</div><div>政策条文与数据口径的错误，不像代码那样能被编译器发现，所以<b>引用来源强制可见</b>。</div></div>
+       <div class="principle"><div class="pn">3</div><div>原文章追求 Human out of the loop；本平台采用「<b>执行可自动化，授权与验收不自动化</b>」，是行业约束下的边界重划。</div></div>
+       <div class="principle"><div class="pn">4</div><div>observe / auto 开关只影响<b>读与草稿</b>，不影响发布与对外发送。</div></div>`)}
+   </div>`
+  +card('在执行的生产任务','点击行联动工单详情与信任栏',`<table><thead><tr><th>工单</th><th>技能包调用链</th><th>执行域</th><th>阶段</th><th>进度</th></tr></thead><tbody>${runs}</tbody></table>`);
+}
+
+function vSkills(){
+  const groups=['全部','获客','诊断','研究','生产','经营','复盘'];
+  const tabs=groups.map(g=>`<button data-action="tab" data-v="${g}" class="${S.tab===g?'on':''}">${g}</button>`).join('');
+  const q=S.q.toLowerCase();
+  const list=SKILLS.filter(s=>(S.tab==='全部'||s.g===S.tab)&&(!q||s.n.toLowerCase().includes(q)||s.d.toLowerCase().includes(q)));
+  const cards=list.map((s,i)=>`<div class="skill ${s.on?'':'off'}">
+    <div class="s-h"><div><div class="s-n">${s.n}</div><div style="margin-top:4px;display:flex;gap:5px">${riskTag(s.r)}<span class="tag">${s.g}</span></div></div><div class="switch ${s.on?'on':''}" data-action="toggle-skill" data-v="${s.n}"></div></div>
+    <div class="s-d">${s.d}</div>
+    <div style="display:flex;justify-content:space-between;align-items:center;font-size:10.5px;color:var(--muted)"><span>${s.ap?'<span class="tag warn">写操作需批准</span>':'<span class="tag ok">只读 / 自动</span>'}</span><button class="btn ghost sm" data-action="yaml" data-v="${esc(s.n)}">查看 YAML</button></div>
+  </div>`).join('')||'<div class="empty">没有匹配的技能包</div>';
+  const on=SKILLS.filter(s=>s.on).length;
+  return head('技能包市场','参数一律外置 YAML，业务人员自改，不找你发版',
+    `<span class="tag blue">${on} / ${SKILLS.length} 已启用</span><button class="btn" data-action="new-ticket">+ 注册技能包</button>`)
+  +`<div class="pill-tabs">${tabs}</div>`
+  +`<div class="card mb14"><div class="card-b" style="display:flex;gap:10px;align-items:center;font-size:11.5px;color:var(--muted)"><span class="tag purple">设计原则</span>Skill 参数外置：周报格式、审批阈值、行业术语放配置，不写死在代码里。业务人员改 YAML，不发版。</div></div>`
+  +`<div class="grid g4">${cards}</div>`;
+}
+
+function vWorkers(){
+  const cards=WORKERS.map(w=>`<div class="worker"><div class="w-h"><div class="w-ico">${w.i}</div><div><div class="w-n">${w.n}</div><div class="w-s"><span class="dot ${w.s.includes('阻塞')?'danger':w.s.includes('空闲')?'gray':'ok'}"></span> ${w.s}</div></div></div>
+    <div style="font-size:10.5px;color:var(--muted);line-height:1.6">模型：${w.m}<br>身份：平台发放的机器账号 · 不借私人 token</div>
+    <div class="w-stats"><div><b>${w.t}</b>在办工单</div><div><b>${w.th}</b>订阅 Thread</div><div><b>${w.tk}</b>今日 tokens</div></div></div>`).join('');
+  return head('数字员工（Worker 隔离域）','Agent as a Service · 计算与状态分离 · 每 Ticket 一个隔离沙箱 + 独立会话')
+  +`<div class="card mb14"><div class="card-b" style="font-size:11.5px;color:var(--muted);line-height:1.8">
+    常驻实例（Agent in the Sandbox）有个死结：<b style="color:var(--text)">实例不可替代</b>——它挂了任务跟着挂，它慢了任务跟着慢。把执行 Loop 做成无状态、状态放进数据库之后，Worker 就只是可调度、可替换的执行服务：今天这个模型，明天换更强的，对上层透明。<br>
+    端云协同：<b style="color:var(--text)">Sandbox as the Agent Tool</b>，环境不必跟着计算一起上云，通过端侧轻量 daemon 按需接入真实环境（本地凭据、私有网络、未提交资料）。</div></div>`
+  +`<div class="grid g4">${cards}</div>`
+  +`<div class="grid g2" style="margin-top:14px">
+     ${card('订阅直通关系','多对多：一个 Worker 可订阅多条 Thread，一条 Thread 可被多个 Worker 订阅',
+      `<table><thead><tr><th>Thread</th><th>来源</th><th>订阅 Worker</th><th>是否经 Router</th></tr></thead><tbody>
+       <tr><td>梅州文旅专项群</td><td>企微群</td><td>政策研究域 / 产业规划域</td><td><span class="tag ok">否 · 直接投递</span></td></tr>
+       <tr><td>潮汕制造诊断群</td><td>企微群</td><td>数字业务域</td><td><span class="tag ok">否 · 直接投递</span></td></tr>
+       <tr><td>高标准农田项目群</td><td>企微群</td><td>GIS 遥感域 / 标书与采购域</td><td><span class="tag ok">否 · 直接投递</span></td></tr>
+       <tr><td>新客户询价邮件</td><td>邮件</td><td>未订阅</td><td><span class="tag warn">是 · Slow Path 研判</span></td></tr>
+       </tbody></table>`)}
+     ${card('Watchdog 巡检','主系统之外的独立控制回路',
+      `<div class="alert-row"><div class="ic" style="background:var(--danger-soft);color:var(--danger)">🐕</div><div class="tx"><b>业务侧：T-2026-018 连续 3 天无实质进展</b><p>传统存活探测发现不了「任务长时间无实质进展」</p></div></div>
+       <div class="alert-row"><div class="ic" style="background:var(--warn-soft);color:var(--warn)">↻</div><div class="tx"><b>系统侧：政策库连接器 1 次超时</b><p>持续复查至恢复，已自愈</p></div></div>
+       <div class="hr"></div><div style="font-size:11px;color:var(--muted)">定时消息驱动独立 Session 巡检，既查接口报错与状态恢复失败，也由模型判断任务有没有实质进展、方向有没有偏离整体目标。</div>`)}
+   </div>`;
+}
+
+function vKnowledge(){
+  const tree=Object.entries(WS).map(([k,v])=>`<div class="alert-row"><div class="ic" style="background:var(--primary-soft);color:var(--primary)">◫</div><div class="tx"><b>${v}</b><p>${k} · 独立 Context 边界 · RAG 索引隔离</p></div><span class="tag blue">${TICKETS.filter(t=>t.ws===k).length} 工单</span></div>`).join('');
+  return head('知识库与上下文边界','Router 可行的前提不是它多聪明，而是它能看到的上下文有边界')
+  +`<div class="grid g2 mb14">
+     ${card('Workspace 边界','按客户群 / 项目 / 文件夹切 Context，跨客户检索默认禁止',tree+
+      `<div class="notice">删错文件、派错单的根源往往不是模型能力不够，而是所有历史、所有项目、所有渠道糊在一起。边界一旦可控，「谁能访问、在哪个项目里访问」就能用代码规则写死，回归 workflow 思路。</div>`)}
+     ${card('上下文机制','边界决定看哪一片，链式召回决定看多深',
+      `<div class="principle"><div class="pn">1</div><div><b>Fast Path</b>：白名单 / 规则匹配，代码级过滤，不交模型猜。</div></div>
+       <div class="principle"><div class="pn">2</div><div><b>Slow Path</b>：仅对模糊事件调 LLM 做语义研判。</div></div>
+       <div class="principle"><div class="pn">3</div><div><b>链式召回</b>：系统摘要所有对象都有 ID，构成引用关系图；先内联摘要 + ID，需要细节再顺 ID 逐跳取。</div></div>
+       <div class="principle"><div class="pn">4</div><div><b>状态持久化</b>：Ticket 状态机落在数据库，重启后数据还在，换个人能接着做。</div></div>
+       <div class="hr"></div><div class="code"><span class="c"># 边界规则（示意）</span>
+<span class="k">workspace</span>: ws-mz
+  <span class="k">allow_read</span>: [政策库, 案例库, ws-mz/*]
+  <span class="k">deny_cross_ws</span>: <span class="v">true</span>
+  <span class="k">fast_path</span>: [周报, 招标公告, 定时巡检]
+  <span class="k">slow_path</span>: [模糊需求, 跨项目指代]</div>`)}
+   </div>`
+  +card('连接器清单','工具 + 传感器：订阅状态、变化与边界条件',
+   `<table><thead><tr><th>连接器</th><th>类型</th><th>可调用（工具）</th><th>可订阅（传感器）</th><th>身份</th></tr></thead><tbody>
+    <tr><td>企业微信 / 群聊</td><td>Channel + Source</td><td><span class="tag ok">发消息</span></td><td><span class="tag ok">群消息 / 成员变更</span></td><td>企微机器人</td></tr>
+    <tr><td>招标网</td><td>Source</td><td><span class="tag">检索</span></td><td><span class="tag ok">新公告 / 截止临近</span></td><td>平台账号</td></tr>
+    <tr><td>政策库</td><td>RAG + Source</td><td><span class="tag">条文检索</span></td><td><span class="tag ok">换版 / 废止</span></td><td>平台账号</td></tr>
+    <tr><td>财务 / 回款</td><td>Source</td><td><span class="tag">只读</span></td><td><span class="tag ok">发票超期 / 到账</span></td><td>只读服务号</td></tr>
+    <tr><td>OA / 日历 / CRM</td><td>Source + Channel</td><td><span class="tag">建日程</span></td><td><span class="tag ok">里程碑 / 客户静默</span></td><td>machine account</td></tr>
+    <tr><td>OGE / GIS 脚本工具</td><td>Plugin (MCP)</td><td><span class="tag ok">分析调用</span></td><td><span class="tag">—</span></td><td>本地 daemon</td></tr>
+    </tbody></table>`);
+}
+
+function vGovernance(){
+  const m=curTrust().mandate;
+  const mandate=`<div class="mandate">
+    <div style="font-weight:700;margin-bottom:7px;font-size:12px">Mandate · ${getTicket(S.ticket)?.mandate||'M-043'} <span class="tag danger" style="margin-left:6px">不可变</span></div>
+    ${Object.entries({'可读范围':m.read,'可写范围':m.write,'回话渠道':m.channel,'Token 预算':m.budget,'到期时间':m.expiry,'审批人':m.approver}).map(([k,v])=>`<div class="mr"><span>${k}</span><b>${v}</b></div>`).join('')}
+    <div class="mr"><span>哈希</span><b class="mono">sha256:7f3a…c91e</b></div>
+  </div>`;
+  const rows=AUDIT.map(a=>`<tr><td class="mono">${a.t}</td><td>${a.a}</td><td>${a.e}</td><td class="mono">${a.o}</td><td>${a.r}</td><td><span class="tag ${a.c==='warn'?'warn':'ok'}">${a.c==='warn'?'需关注':'已留痕'}</span></td></tr>`).join('');
+  return head('治理与审计','FDE 必须补的「企业件」：身份 / 授权 / 留痕 / 观测 / 灰度',
+    `<span class="tag ${S.mode==='observe'?'warn':'ok'}">当前：${S.mode} 模式</span>`)
+  +`<div class="grid g2 mb14">
+     ${card('Mandate 不可变授权书','给工作边界，不是给提示词约束',mandate+`<div class="notice">授权书一旦签发不可变；越权调用由宿主拒绝，不依赖模型自觉。「工作约定」与「事件关系」必须同时保存，缺前者重复开单，缺后者越权改写。</div>`)}
+     ${card('灰度与人在回路','先 observe 跑一周，再决定开不开 auto',
+      `<div class="stat-line"><span>写操作默认</span><b style="color:var(--warn)">需批准</b></div>
+       <div class="stat-line"><span>危险命令</span><b style="color:var(--danger)">命中即拒</b></div>
+       <div class="stat-line"><span>审批超时</span><b>自动撤销</b></div>
+       <div class="stat-line"><span>人工修改</span><b>同样留痕，可回滚</b></div>
+       <div class="stat-line"><span>机器身份</span><b>企微机器人 / machine account</b></div>
+       <div class="hr"></div>
+       <div style="font-size:11.5px;margin-bottom:8px;color:var(--muted)">灰度开关（只影响读与草稿）</div>
+       <div style="display:flex;gap:8px"><button class="btn ${S.mode==='observe'?'primary':''}" data-action="mode" data-v="observe">observe · 只建议</button><button class="btn ${S.mode==='auto'?'primary':''}" data-action="mode" data-v="auto">auto · 已授权写操作</button></div>
+       <div class="notice">切换 auto 不会放开「发布与对外发送」——咨询业务的职业责任要求签字权始终在人。</div>`)}
+   </div>`
+  +card('审计日志 AuditEvent','每次调用留痕，人工修改也记录，可回滚',`<table><thead><tr><th>时间</th><th>主体</th><th>事件</th><th>对象</th><th>性质</th><th>状态</th></tr></thead><tbody>${rows}</tbody></table>`);
+}
+
+function vObservability(){
+  const bars=[42,58,51,73,66,88,69];
+  const days=['10-30','10-31','11-01','11-02','11-03','11-04','11-05'];
+  const max=100;
+  const svg=`<svg class="chart" viewBox="0 0 420 130" preserveAspectRatio="none">
+    <line x1="0" y1="30" x2="420" y2="30" stroke="var(--line)" stroke-dasharray="3 4"/>
+    <line x1="0" y1="65" x2="420" y2="65" stroke="var(--line)" stroke-dasharray="3 4"/>
+    <line x1="0" y1="100" x2="420" y2="100" stroke="var(--line)" stroke-dasharray="3 4"/>
+    ${bars.map((b,i)=>{const x=18+i*58;const h=b/ max*88;return `<rect x="${x}" y="${100-h}" width="26" height="${h}" rx="4" fill="var(--primary)" opacity="${0.45+i*0.07}"/><text x="${x+13}" y="118" text-anchor="middle" font-size="9" fill="var(--faint)">${days[i]}</text><text x="${x+13}" y="${95-h}" text-anchor="middle" font-size="9" fill="var(--muted)">${b}k</text>`}).join('')}
+  </svg>`;
+  const line=`<svg class="chart" viewBox="0 0 420 130" preserveAspectRatio="none">
+    <line x1="0" y1="40" x2="420" y2="40" stroke="var(--line)" stroke-dasharray="3 4"/>
+    <line x1="0" y1="80" x2="420" y2="80" stroke="var(--line)" stroke-dasharray="3 4"/>
+    <polyline points="18,86 76,78 134,88 192,66 250,72 308,54 366,60" fill="none" stroke="var(--ok)" stroke-width="2.5"/>
+    <polyline points="18,104 76,98 134,100 192,94 250,96 308,90 366,92" fill="none" stroke="var(--warn)" stroke-width="2" stroke-dasharray="4 3"/>
+    ${[18,76,134,192,250,308,366].map((x,i)=>`<circle cx="${x}" cy="${[86,78,88,66,72,54,60][i]}" r="3.5" fill="var(--ok)"/>`).join('')}
+  </svg>`;
+  return head('成本与观测','Token 成本 / 任务时长 / 失败率 / 人工接管率 · 灰度判据的数据来源')
+  +`<div class="grid kpis" style="grid-template-columns:repeat(4,1fr)">
+     <div class="kpi"><div class="lab">今日 Token</div><div class="val">169<small>k</small></div><div class="delta">¥ 12.4 估算 · 较昨日 -8%</div><div class="bar"></div></div>
+     <div class="kpi"><div class="lab">平均任务时长</div><div class="val">2.7<small>h</small></div><div class="delta up">较基线 -31%</div><div class="bar" style="background:var(--ok)"></div></div>
+     <div class="kpi"><div class="lab">失败率</div><div class="val">3.1<small>%</small></div><div class="delta up">目标 &lt; 5%</div><div class="bar" style="background:var(--ok)"></div></div>
+     <div class="kpi"><div class="lab">人工接管率</div><div class="val">14.2<small>%</small></div><div class="delta up">MVP 判据 &lt; 20%</div><div class="bar" style="background:var(--purple)"></div></div>
+   </div>`
+  +`<div class="grid g2 mb14">
+     ${card('近 7 日 Token 消耗','按 Workspace / Ticket / Skill 三维度归集',svg+`<div class="legend"><span><i style="background:var(--primary)"></i>每日消耗（k tokens）</span></div>`)}
+     ${card('质量趋势','实线：任务完成率 / 虚线：人工接管率',line+`<div class="legend"><span><i style="background:var(--ok)"></i>完成率</span><span><i style="background:var(--warn)"></i>接管率</span></div>`)}
+   </div>`
+  +card('按执行域成本拆解','模型混用：简单检索轻模，复杂推理强模',
+   `<table><thead><tr><th>Worker 域</th><th>在办</th><th>今日 tokens</th><th>占比</th><th>主用模型</th><th>成本估算</th></tr></thead><tbody>
+    ${WORKERS.map(w=>`<tr><td><b>${w.n}</b></td><td>${w.t}</td><td class="mono">${w.tk}</td><td><div style="display:flex;align-items:center;gap:7px"><div class="prog" style="width:70px"><i style="width:${Math.min(100,parseFloat(w.tk)/52*100)}%"></i></div></div></td><td>${w.m}</td><td>¥ ${(parseFloat(w.tk)*0.074).toFixed(2)}</td></tr>`).join('')}
+    </tbody></table>`);
+}
+
+function vBlueprint(){
+  const map=[
+    ['Router（控制面）','派单台 / 办公入口首页','判断「是不是事、归哪个客户域、开不开单」，不执行'],
+    ['Fast / Slow Path','规则引擎 + 语义研判','招标关键词直接建单；客户一句「再想想」才调 LLM'],
+    ['Thread / 边界','Workspace（客户群 / 项目群）','跨客户检索默认禁止，避免口径串台'],
+    ['链式召回','交付物引用图','摘要 + ID 内联，按需逐跳取回访谈纪要与政策条文'],
+    ['Eval / Policy','接单判断 + 立项尺子','预算 &lt; 5 万、毛利 &lt; 35%、无对口专家 → 不接单'],
+    ['Ticket','业务工单状态机','诊断单 / 方案单 / 标书单 / 可研单 / 复盘单'],
+    ['Mandate','不可变授权书','可读什么、可写什么、能发谁、Token 上限、到期时间'],
+    ['Subscription','项目群订阅直通','群内新消息不经 Router，按订阅关系直达 Worker'],
+    ['Worker','数字员工隔离域','政策研究 / 标书采购 / 产业规划 / GIS 遥感等 8 域'],
+    ['Channel','多信道回话','企微 ≤100 词、邮件正式版、控制台完整版'],
+    ['Watchdog','巡检哨兵','既查接口报错，也查「3 天无实质进展 / 方向偏离」'],
+    ['身份 / 感知 / 界面','机器账号 + 状态订阅 + 三区信任界面','原文章指出 Agent 缺的三样东西，恰是本平台的企业件']
+  ].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td style="color:var(--muted)">${r[2]}</td></tr>`).join('');
+
+  const layers=[
+    ['L1','入口层 · 办公前台','#2f6bff','单入口 + 多信道同源接入；三区信任界面：左待办、中业务实况、右 AI 建议 + 引用 + 风险 + 审批。<b>不做炫技聊天框，不做全公司万能入口。</b>'],
+    ['L2','控制层 · Router 改造','#7756e8','轻量模型跑路由，快慢路径分流；上下文边界绑定 Workspace，不全局瞎猜。'],
+    ['L3','执行层 · Worker + 技能包','#0f9d78','每 Ticket 一个隔离沙箱目录 + 独立会话；Skill 外置 YAML，Plugin 走 MCP；模型按任务混用。'],
+    ['L4','治理层 · 企业件','#e08b0b','机器身份、Mandate、审计留痕、成本观测、observe→auto 灰度。DSH 原型没给的，FDE 必须自己补。'],
+    ['∑','横切 · 状态层与感知层','#e04a50','Ticket 是持久化状态机而非聊天记录；连接器同时是传感器，订阅到期、逾期、换版、静默等<b>状态变化</b>。']
+  ].map(l=>`<div class="layer"><div class="ln" style="background:${l[2]}">${l[0]}</div><div><h4>${l[1]}</h4><p>${l[3]}</p></div></div>`).join('');
+
+  const principles=[
+    '上下文必须有边界：按客户群 / 项目 / 文件夹切 Context，别把全公司聊天记录喂给 Router。',
+    'Skill 参数外置：周报格式、审批阈值、行业术语放配置，业务人员改 YAML，不找你发版。',
+    '能一个 Worker 干完别拆三个：过度编排会提高任务失败率，只有真并行才开多 Ticket。',
+    '界面是信任界面：三区布局让人 3 秒判断「信不信」，价值在状态可视 + 可干预。',
+    '人在回路：写操作默认需批准，危险命令命中即拒，超时自动撤销，AI 只出建议。',
+    '（补）感知优先于消息：状态类触发器是一等公民，连接器须可订阅状态与边界条件。',
+    '（补）身份由平台发放：不借私人 token；能力上限取决于有多少系统认这个身份。'
+  ].map((p,i)=>`<div class="principle"><div class="pn">${i+1}</div><div>${p}</div></div>`).join('');
+
+  const phases=[
+    ['MVP','2–4 周','单业务域（标书 + 客户经营周报）；跑通 Router / Worker / Ticket；接 1 个群 + 1 个只读数据源；全程 observe。<br><b>判据</b>：30 张历史工单回放派单准确率 ≥ 85%；写操作 100% 留痕可回滚；引用来源可见率 100%。'],
+    ['生产版','1–2 月','内部技能包市场、SSO / RBAC、审计日志、成本看板、Watchdog；灰度 1–2 个业务组。<br><b>判据</b>：人工接管率 &lt; 20%；单工单平均时长下降 ≥ 30%；通过一次客户方数据安全审查。'],
+    ['规模化','季度级','按岗位分发工作台、业务方自助配 YAML、对客私有化交付。<br><b>判据</b>：至少一个客户能独立维护自己的技能包；FDE 退到教练位，交付不再依赖原开发者。']
+  ].map(p=>`<div class="phase"><div class="pdot"><i></i><em></em></div><div class="pb"><b>${p[0]}</b><span>${p[1]}</span><p>${p[2]}</p></div></div>`).join('');
+
+  return head('设计蓝图','从 DSH 研发协同原型 → 咨询业务运营操作系统 · 本页即配套设计方案的可视化摘要')
+  +`<div class="card mb14"><div class="card-b" style="font-size:12.5px;line-height:1.85">
+    咨询公司最稀缺的不是「写方案的能力」，而是<b>状态感知</b>（招标截止、里程碑逾期、回款异常、客户静默、政策换版）与<b>上下文复用</b>（同一客户群里沉淀半年的口径与承诺）。DSH 的 Ticket / Thread / Mandate / 订阅直通管的正是这两件事——这才是把它搬进咨询业务的理由。<br>
+    <span style="color:var(--primary);font-weight:600">定位 C · 双态工作台</span>：对内是运营系统，对外是 FDE 交付物；同一套 Ticket + 技能包 + 授权书，换个 Workspace 就是给客户交付的定制工作台。卖的不是一份报告，是一套客户自己能养的运行系统。</div></div>`
+  +`<div class="grid g2 mb14">
+     ${card('四层最小可交付架构','+ 两层横切',layers)}
+     ${card('设计原则（5 + 2）','五条沿用，两条场景化补充',principles)}
+   </div>`
+  +`<div class="grid g2 mb14">
+     ${card('DSH → 平台映射','结构描述 vs 设计推论，已在方案中严格区分','<table class="map-tbl"><thead><tr><th>DSH 概念</th><th>平台对应</th><th>咨询业务实例</th></tr></thead><tbody>'+map+'</tbody></table>')}
+     ${card('三期落地路线','每期结束必须停下复盘，未达判据不进下一期',phases+
+      `<div class="notice">风险：DSH 是「设计探索」原型，非生产框架；咨询业务的职业责任要求签字权在人；客户数据须私有化、不出域；首期不宜覆盖全公司入口。模型能力会趋同，真正沉淀在身份 / 生态、私有案例库与技能包参数里。</div>`)}
+   </div>`
+  +card('依据材料与待核实项','批判性注记',
+    `<table><thead><tr><th>类别</th><th>内容</th><th>性质</th></tr></thead><tbody>
+      <tr><td>依据</td><td>腾讯元宝分享对话《DSH 定制工作台可行性》（2026-11-05，DeepSeek V3，引用 12 篇资料）</td><td>一手材料</td></tr>
+      <tr><td>依据</td><td>陈焕新《一文拆解 DeepSeek Harness 新架构》（腾讯云开发者，2026-11-05）</td><td>一手材料 · 架构结构描述</td></tr>
+      <tr><td>推论</td><td>本平台的业务映射、技能包清单、Ticket 状态机、验收判据</td><td><span class="tag warn">需 MVP 验证</span></td></tr>
+      <tr><td>待核实</td><td>分享回答称「DSH 为 MIT 可商用原型」，原文章未提协议与仓库地址</td><td><span class="tag danger">勿写进对外承诺</span></td></tr>
+      <tr><td>待核实</td><td>RBAC / 审计 / 多租户是否原生、IM 100 词限制是否可配置</td><td><span class="tag danger">需实测</span></td></tr>
+     </tbody></table>
+     <div class="split-line">明确停止点</div>
+     <div style="font-size:11.5px;color:var(--muted);line-height:1.8">本交付止于「架构设计 + 可交互原型」，不含真实 DSH 部署、真实企微 / 招标网接入、模型联调。原型内全部为模拟数据与前端逻辑。<br>后续可选：<b>A</b> 改成可跑的轻量后端（Node + JSON，无 Docker）；<b>B</b> 只取 MVP 一期做真实接入验证；<b>C</b> 压成对客提案 / 沙龙 PPT。</div>`);
+}
+
+/* ==================== 信任栏 ==================== */
+function vTrust(){
+  if(NOTE_MODULES.includes(S.module))return vTrustNote();
+  const t=getTicket(S.ticket)||TICKETS[0];
+  const c=curTrust();
+  const cites=c.cites.map(x=>`<div class="cite"><div class="ci">${x.i}</div><div class="ct"><b>${x.b}</b><span>${x.s}</span></div></div>`).join('');
+  const risks=c.risks.map(r=>`<span class="tag ${r.includes('无')?'ok':r.includes('未授权')||r.includes('需复核')?'danger':'warn'}">${r}</span>`).join('');
+  const m=c.mandate;
+  return `<div class="th"><span class="dot blue"></span>信任面板 · 审边界 / 验结果</div>
+   <div class="ts">当前工单 <b class="mono" style="color:var(--primary)">${t.id}</b> · ${STAGE_CN[t.stage]} · ${t.worker}</div>
+   <div class="tsec"><div class="st">AI 建议</div><div class="advice">${c.advice}</div></div>
+   <div class="tsec"><div class="st">引用来源（强制可见）</div>${cites}</div>
+   <div class="tsec"><div class="st">风险标签</div><div class="risk-list">${risks}</div></div>
+   <div class="tsec"><div class="st">依据 Mandate</div><div class="mandate">
+     <div class="mr"><span>可读</span><b style="font-size:10.5px;text-align:right">${m.read}</b></div>
+     <div class="mr"><span>可写</span><b style="font-size:10.5px;text-align:right">${m.write}</b></div>
+     <div class="mr"><span>渠道</span><b style="font-size:10.5px;text-align:right">${m.channel}</b></div>
+     <div class="mr"><span>审批人</span><b>${m.approver}</b></div>
+   </div></div>
+   <div class="tsec"><div class="st">人工审批 · 签字权在人</div>
+     <div class="approve-row">
+       <button class="btn ok" data-action="approve">✓ 批准</button>
+       <button class="btn danger" data-action="reject">✕ 驳回</button>
+       <button class="btn" data-action="manual">转人工</button>
+     </div>
+     <div class="notice">${S.mode==='observe'?'当前 observe 模式：AI 只出建议与草稿，任何写操作都需你批准。':'当前 auto 模式：仅已授权的低风险写操作自动执行；发布与对外发送仍需批准。'}</div>
+   </div>
+   <div class="tsec"><div class="st">3 秒判断「信不信」</div>
+     <div style="font-size:11px;color:var(--muted);line-height:1.7">三区布局：左=待办、中=业务实况、右=AI 建议 + 引用来源 + 风险标签。界面不是炫技，是信任界面；人只做提需求、审边界、验结果三件事。</div>
+   </div>`;
+}
+
+/* 非工单类页面：右栏切换为对应的设计注记，保持「信任界面」的一致性 */
+const NOTE_MODULES=['blueprint','skills','workers','knowledge','observability'];
+function vTrustNote(){
+  const N={
+    blueprint:{t:'设计校验 · 别把推论当事实',s:'本页是架构设计的可视化摘要，不是 DSH 原生文档',sec:[
+      ['结构描述（事实）','Router / Worker 双层、Fast / Slow Path、链式召回、订阅直通、Watchdog，以及 Source → Channel 十类对象，来自原文章与官方设计探索。'],
+      ['设计推论（需验证）','本平台的业务映射、14 个技能包、Ticket 状态机与三期验收判据，是本次设计判断，需 MVP 历史工单回放验证。'],
+      ['待核实','DSH 开源协议（分享回答称 MIT，原文未提仓库与协议）；RBAC / 审计 / 多租户是否原生；IM 100 词限制是否可配置。'],
+      ['明确停止点','交付止于「架构设计 + 可交互原型」，不含真实部署、企微 / 招标网接入、模型联调。'],
+      ['后续路径','A 轻量后端（Node + JSON，无 Docker） / B 只做 MVP 一期真实接入验证 / C 压成对客提案或沙龙 PPT。']
+    ]},
+    skills:{t:'技能包治理 · 参数外置',s:'业务人员改 YAML，不找你发版',sec:[
+      ['当前状态',`${SKILLS.filter(s=>s.on).length} / ${SKILLS.length} 已启用，${SKILLS.filter(s=>s.ap).length} 个技能含写操作、默认需人工批准。`],
+      ['外置参数','周报格式、审批阈值、行业术语、基准单价一律放配置；模型不负责记忆业务口径。'],
+      ['高风险技能','政策检索与条文比对、可研编制、标书合规自检、财务测算，要求引用来源强制可见。'],
+      ['对接既有资产','policy-consultation-report、bid-expert、案例集、达成度分析注册为 Skill；OGE / GIS 脚本注册为 Plugin。平台只做编排、授权与留痕，不重写能力。']
+    ]},
+    workers:{t:'Worker 隔离 · 无状态执行',s:'Agent as a Service，不是常驻实例',sec:[
+      ['计算与状态分离','执行 Loop 做成无状态、状态放进数据库；Worker 变成可调度、可替换的执行服务，今天这个模型明天换更强的，对上层透明。'],
+      ['订阅直通','多对多订阅；同一 Thread 下的消息由程序直接送到 Worker，不再绕回 Router，只有未订阅的新消息才需研判。'],
+      ['端云协同','Sandbox as the Agent Tool：环境不必跟着计算上云，通过端侧轻量 daemon 按需接入本地凭据与私有网络（BYOM）。'],
+      ['Watchdog','独立巡检回路既查接口报错，也查「任务长时间无实质进展 / 方向偏离」这类业务侧故障。']
+    ]},
+    knowledge:{t:'上下文边界 · Router 可行的前提',s:'边界决定看哪一片，链式召回决定看多深',sec:[
+      ['边界优先','删错文件、派错单的根源往往不是模型能力不够，而是所有历史、项目、渠道糊在一起。按客户群 / 项目 / 文件夹切 Context。'],
+      ['Fast / Slow Path','边界可控时「谁能访问、在哪个项目里访问」可用代码规则写死；只有模糊事件才交给 LLM 语义研判。'],
+      ['链式召回','系统摘要所有对象都有 ID，构成引用关系图；先内联摘要 + ID，需要细节再顺 ID 逐跳取。'],
+      ['状态持久化','Ticket 是持久化状态机而非聊天记录，重启后数据还在，换个人能接着做。']
+    ]},
+    observability:{t:'观测判据 · 灰度的数据依据',s:'先 observe 跑一周，再决定开不开 auto',sec:[
+      ['MVP 判据','30 张历史工单回放派单准确率 ≥ 85%；写操作 100% 留痕且可回滚；引用来源可见率 100%。'],
+      ['生产版判据','人工接管率 &lt; 20%；单工单平均时长下降 ≥ 30%；通过一次客户方数据安全审查。'],
+      ['成本口径','按 Workspace / Ticket / Skill 三维度归集 Token、人工工时与任务时长。'],
+      ['不自动化的部分','发布与对外发送始终需批准——咨询业务的职业责任要求签字权在人。']
+    ]}
+  };
+  const n=N[S.module]||N.blueprint;
+  const secs=n.sec.map(x=>`<div class="tsec"><div class="st">${x[0]}</div><div style="font-size:11.5px;line-height:1.75;color:var(--muted)">${x[1]}</div></div>`).join('');
+  return `<div class="th"><span class="dot blue"></span>${n.t}</div><div class="ts">${n.s}</div>${secs}
+    <div class="tsec"><div class="st">信任界面的一致性</div><div style="font-size:11px;color:var(--muted);line-height:1.7">右栏随模块切换：工单页给「建议 + 引用 + 风险 + 审批」，设计页给「依据 + 推论 + 待核实 + 停止点」。让人始终 3 秒判断信不信。</div></div>`;
+}
+
+/* ==================== 渲染 ==================== */
+const VIEWS={overview:vOverview,pipeline:vPipeline,tickets:vTickets,production:vProduction,skills:vSkills,workers:vWorkers,knowledge:vKnowledge,governance:vGovernance,observability:vObservability,blueprint:vBlueprint};
+function render(){
+  document.body.className=S.theme==='dark'?'dark':'';
+  renderNav();
+  $('#main').innerHTML=(VIEWS[S.module]||vOverview)();
+  $('#trust').innerHTML=vTrust();
+  const sw=$('#modeSw');sw.classList.toggle('auto',S.mode==='auto');
+  $('#modeTxt').textContent=S.mode==='observe'?'observe · 只建议':'auto · 已授权写操作';
+  sw.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.mode));
+  if($('#q').value!==S.q)$('#q').value=S.q;
+  $('#main').scrollTop=0;
+  /* 全量重绘完成后做一次事实差分，自动广播领域事件；业务函数无需感知 3D */
+  if(window.__CQ_PUB__)window.__CQ_PUB__();
+}
+
+/* ==================== 交互（事件委托） ==================== */
+document.addEventListener('click',e=>{
+  const nav=e.target.closest('[data-nav]');
+  if(nav){S.module=nav.dataset.nav;S.dispatchStep=-1;render();return;}
+  const tk=e.target.closest('[data-ticket]');
+  if(tk){S.ticket=tk.dataset.ticket;if(['overview','pipeline','production'].includes(S.module)){/* 保持当前页，仅联动 */}render();return;}
+  const el=e.target.closest('[data-action]');
+  if(!el)return;
+  const a=el.dataset.action,v=el.dataset.v;
+  if(a==='mode'){
+    if(v===S.mode)return;
+    S.mode=v;
+    toast(v==='auto'?'已切换 <b>auto</b>：仅已授权的低风险写操作自动执行；发布与对外发送仍需批准。':'已切换 <b>observe</b>：AI 只出建议与草稿。',v==='auto'?'warn':'ok');
+    AUDIT.unshift({t:'11-05 21:0'+Math.floor(Math.random()*9),a:'人工 · 钟广锐',e:'切换运行模式 → '+v,o:'全局',r:'配置变更 · 已留痕',c:'warn'});
+    render();return;
+  }
+  if(a==='theme'){S.theme=S.theme==='dark'?'light':'dark';render();return;}
+  if(a==='tab'){S.tab=v;render();return;}
+  if(a==='toggle-skill'){
+    const s=SKILLS.find(x=>x.n===v);if(!s)return;s.on=!s.on;
+    toast(`技能包「${v}」已${s.on?'启用':'停用'} · 参数仍保留在外置 YAML`,s.on?'ok':'warn');render();return;
+  }
+  if(a==='yaml'){
+    const s=SKILLS.find(x=>x.n===v);if(!s)return;
+    openModal(`技能包参数 · ${s.n}`,`<div style="font-size:11.5px;color:var(--muted);margin-bottom:10px">业务人员直接修改此文件即可生效，无需发版。</div><div class="code">${esc(s.yaml)}</div>`,`<button class="btn" data-action="close-modal">关闭</button>`);return;
+  }
+  if(a==='new-ticket'){openNewTicket();return;}
+  if(a==='close-modal'){$('#modal').classList.remove('show');return;}
+  if(a==='submit-ticket'){submitTicket();return;}
+  if(a==='approve'||a==='reject'||a==='manual'){
+    const t=getTicket(S.ticket);
+    if(a==='approve'){t.stage='Delivered';t.prog=100;toast(`✓ 已批准 <b>${t.id}</b> · 写入审计日志，可回滚`,'ok');AUDIT.unshift({t:'11-05 21:1'+Math.floor(Math.random()*9),a:'人工 · 钟广锐',e:'批准交付',o:t.id,r:'写操作 · 已批准 · 签字留痕',c:'ok'});}
+    if(a==='reject'){t.stage='Running';t.prog=Math.max(10,t.prog-15);toast(`✕ 已驳回 <b>${t.id}</b> · 退回执行中并附意见`,'err');AUDIT.unshift({t:'11-05 21:1'+Math.floor(Math.random()*9),a:'人工 · 钟广锐',e:'驳回内审',o:t.id,r:'写操作 · 已驳回 · 已留痕',c:'warn'});}
+    if(a==='manual'){toast(`已转人工接管 <b>${t.id}</b> · 计入人工接管率`,'warn');AUDIT.unshift({t:'11-05 21:1'+Math.floor(Math.random()*9),a:'人工 · 钟广锐',e:'转人工接管',o:t.id,r:'人工介入 · 已留痕',c:'warn'});}
+    render();return;
+  }
+  if(a==='cq3d'){window.__CQ3D__.toggle();return;}
+  if(a==='cq3d-close'){window.__CQ3D__.hide();return;}
+  if(a==='dispatch'){runDispatch();return;}
+});
+$('#q').addEventListener('input',e=>{S.q=e.target.value;render();});
+$('#wsSel').addEventListener('change',e=>{
+  S.ws=e.target.value;
+  toast(`上下文边界已切换为 <b>${WS[S.ws]}</b><br>跨 Workspace 检索默认禁止`,'ok');
+  AUDIT.unshift({t:'11-05 21:2'+Math.floor(Math.random()*9),a:'人工 · 钟广锐',e:'切换 Workspace 上下文边界',o:S.ws,r:'配置变更 · 已留痕',c:'ok'});
+  render();
+});
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')$('#modal').classList.remove('show')});
+
+function openModal(title,body,footer){
+  $('#modal').innerHTML=`<div class="modal-box"><div class="modal-h"><b>${title}</b><button class="tb-icon" style="color:var(--muted)" data-action="close-modal">✕</button></div><div class="modal-b">${body}</div><div class="modal-f">${footer}</div></div>`;
+  $('#modal').classList.add('show');
+}
+function openNewTicket(){
+  openModal('新建业务工单（Ticket）',
+   `<div class="field"><label>工单标题</label><input id="f-title" placeholder="例：某县低空经济产业发展规划 第2章"></div>
+    <div class="field"><label>所属 Workspace（上下文边界）</label><select id="f-ws">${Object.entries(WS).map(([k,v])=>`<option value="${k}" ${k===S.ws?'selected':''}>${v}</option>`).join('')}</select></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div class="field"><label>工单类型</label><select id="f-type"><option>方案单</option><option>诊断单</option><option>研究单</option><option>标书单</option><option>可研单</option><option>复盘单</option><option>线索单</option></select></div>
+      <div class="field"><label>执行域（Worker）</label><select id="f-worker">${WORKERS.map(w=>`<option>${w.n}</option>`).join('')}</select></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div class="field"><label>风险等级</label><select id="f-risk"><option>低</option><option selected>中</option><option>高</option></select></div>
+      <div class="field"><label>截止日期</label><input id="f-due" value="11-20"></div>
+    </div>
+    <div class="field"><label>需求简述</label><textarea id="f-brief" placeholder="一句话说明边界与验收口径"></textarea></div>
+    <div class="notice">创建后进入 <b>Draft → Evaluated</b>，由 Eval / Policy 判断是否派工；系统自动签发不可变 Mandate 并绑定 Workspace 边界。</div>`,
+   `<button class="btn" data-action="close-modal">取消</button><button class="btn primary" data-action="submit-ticket">创建工单</button>`);
+}
+function submitTicket(){
+  const title=$('#f-title').value.trim();
+  if(!title){toast('请填写工单标题','err');return;}
+  const id='T-2026-'+(50+TICKETS.length);
+  TICKETS.unshift({id,title,ws:$('#f-ws').value,type:$('#f-type').value,stage:'Draft',worker:$('#f-worker').value,risk:$('#f-risk').value,due:$('#f-due').value,approver:'钟广锐',mandate:'M-'+id.slice(-3),prog:0,owner:'cq-agent',thread:'1',
+    brief:$('#f-brief').value||'待补充验收口径。',artifacts:[],timeline:[{t:'11-05 21:30',b:'Ticket 创建',p:'人工登记 → Draft，等待 Eval / Policy 研判',c:''}]});
+  AUDIT.unshift({t:'11-05 21:30',a:'人工 · 钟广锐',e:'创建工单 + 签发 Mandate',o:id,r:'写操作 · 已留痕',c:'ok'});
+  S.ticket=id;S.module='tickets';$('#modal').classList.remove('show');
+  toast(`✓ 工单 <b>${id}</b> 已创建并绑定 Workspace 边界`,'ok');render();
+}
+function runDispatch(){
+  if(S.dispatchStep>=0)return;
+  S.dispatchStep=0;render();
+  window.__CQ_EMIT__&&window.__CQ_EMIT__('dispatch:step',{i:0,total:5});  /* 启动帧 */
+  let i=0;
+  const timer=setInterval(()=>{
+    i++;
+    if(i>=5){clearInterval(timer);
+      S.dispatchStep=-1;
+      const id='T-2026-'+(60+TICKETS.length);
+      TICKETS.unshift({id,title:'「十五五」规划 第3章 对标对象收敛（客户群新消息）',ws:'ws-mz',type:'方案单',stage:'Assigned',worker:'政策研究域',risk:'中',due:'11-07',approver:'钟广锐',mandate:'M-'+id.slice(-3),prog:5,owner:'cq-agent',thread:'3',
+        brief:'客户群消息「第 3 章对标能不能再收一收」→ Slow Path 语义研判 → 命中已订阅 Thread，按订阅关系直达 Worker。',artifacts:[],timeline:[{t:'11-05 21:35',b:'订阅直通投递 Worker',p:'Thread#3 已有订阅关系，不经 Router 重复判断',c:'ok'},{t:'11-05 21:34',b:'Slow Path 研判',p:'模糊事件，语义识别归属 T-2026-043 关联线索',c:''}]});
+      AUDIT.unshift({t:'11-05 21:35',a:'Router / 订阅直通',e:'派单完成 → 生成工单',o:id,r:'自动 · 已留痕',c:'ok'});
+      S.ticket=id;render();
+      window.__CQ_EMIT__&&window.__CQ_EMIT__('dispatch:done',{id:id});
+      toast(`✓ 派单完成：新工单 <b>${id}</b> 已直达政策研究域 Worker<br>Fast Path 未命中 → Slow Path 语义研判 → 订阅直通投递`,'ok');
+    }else{S.dispatchStep=i;const nodes=document.querySelectorAll('.flow-node');nodes.forEach((n,j)=>n.classList.toggle('lit',j===i));
+      window.__CQ_EMIT__&&window.__CQ_EMIT__('dispatch:step',{i:i,total:5});}
+  },620);
+}
+
+/* ==================== 运行态桥：事实层 → 事件层 → 只读投影 ==================== */
+/* 三条约束：
+   1) 业务函数不感知 3D，领域事件由 render() 后的快照差分自动产生；
+   2) 3D 只读 window.__CQ__.snapshot()，绝不回写业务状态（唯一例外是 UI 选中态）；
+   3) WebGL 实例单例复用，overlay 只切显示，不随 innerHTML 重建。            */
+const CQBridge=(function(){
+  const subs=[];
+  const norm=s=>String(s||'').replace(/\s/g,'');
+  const wname=n=>{const w=WORKERS.find(x=>norm(x.n)===norm(n));return w?w.n:n};
+  function snapshot(){
+    return {
+      v:1,ts:Date.now(),
+      ws:S.ws,wsName:WS[S.ws],mode:S.mode,theme:S.theme,module:S.module,
+      ticket:S.ticket,dispatchStep:S.dispatchStep,
+      stages:STAGES.slice(),stageCN:Object.assign({},STAGE_CN),
+      tickets:TICKETS.map(t=>({id:t.id,title:t.title,ws:t.ws,stage:t.stage,
+        worker:wname(t.worker),risk:t.risk,prog:t.prog,due:t.due,brief:t.brief||''})),
+      workers:WORKERS.map(w=>({n:w.n,
+        s:w.s.includes('阻塞')?'阻塞':w.s.includes('忙碌')?'忙碌':w.s.includes('空闲')?'空闲':w.s.includes('常驻')?'常驻':'在线',
+        tk:w.tk,m:w.m})),
+      alerts:ALERTS.map(a=>({lv:a.c,b:a.b,p:a.p})),
+      auditCount:AUDIT.length
+    };
+  }
+  function frame(){return document.getElementById('cq3dFrame')}
+  function shown(){return document.getElementById('cq3dOverlay').classList.contains('show')}
+  function post(type,payload){
+    const f=frame();if(!f||!f.contentWindow)return;
+    if(type==='event'&&!shown())return;           /* 隐藏时不浪费渲染 */
+    try{f.contentWindow.postMessage(Object.assign({__cq:1,type:type},payload||{}),'*')}catch(e){}
+  }
+  function emit(type,payload){
+    subs.forEach(fn=>{try{fn(type,payload||{})}catch(err){console.warn(err)}});
+    post('event',{event:type,payload:payload||{}});
+  }
+  /* 差分：把「状态变化」翻译成「领域事件」，业务代码零改动 */
+  const prev={tickets:Object.create(null),ws:null,mode:null,theme:null,module:null,ticket:null,audit:0};
+  let first=true;
+  function publish(){
+    const s=snapshot();
+    s.tickets.forEach(t=>{
+      const p=prev.tickets[t.id];
+      if(!first){
+        if(!p)emit('ticket:created',{id:t.id,stage:t.stage,title:t.title});
+        else if(p.stage!==t.stage||p.prog!==t.prog)emit('ticket:changed',{id:t.id,from:p.stage,to:t.stage,prog:t.prog});
+      }
+      prev.tickets[t.id]={stage:t.stage,prog:t.prog};
+    });
+    if(first){
+      prev.ws=s.ws;prev.mode=s.mode;prev.theme=s.theme;prev.module=s.module;
+      prev.ticket=s.ticket;prev.audit=s.auditCount;first=false;
+    }else{
+      if(prev.ws!==s.ws){emit('ctx:ws',{ws:s.ws,name:s.wsName});prev.ws=s.ws}
+      if(prev.mode!==s.mode){emit('ctx:mode',{mode:s.mode});prev.mode=s.mode}
+      if(prev.theme!==s.theme){emit('ctx:theme',{dark:s.theme==='dark'});prev.theme=s.theme}
+      if(prev.module!==s.module){emit('ctx:module',{module:s.module});prev.module=s.module}
+      if(prev.ticket!==s.ticket){emit('ctx:ticket',{id:s.ticket});prev.ticket=s.ticket}
+      if(prev.audit<s.auditCount){emit('audit:add',{count:s.auditCount});prev.audit=s.auditCount}
+    }
+    const c=document.getElementById('cq3dCtx');
+    if(c)c.textContent=WS[S.ws]+' · '+S.mode+' · '+TICKETS.length+' 张工单';
+  }
+  function open(){
+    const ov=document.getElementById('cq3dOverlay');
+    ov.classList.add('show');
+    document.getElementById('btnCq3d').classList.add('live');
+    const f=frame();
+    if(!f.dataset.mounted){f.dataset.mounted='1';f.src='cq3d-view.html';return}
+    post('visible',{value:true});
+    post('snapshot',{data:snapshot()});          /* 每次打开同步最新事实 */
+    emit('ctx:mode',{mode:S.mode});
+    emit('ctx:module',{module:S.module});        /* 视图对齐当前业务模块 */
+  }
+  function hide(){
+    document.getElementById('cq3dOverlay').classList.remove('show');
+    document.getElementById('btnCq3d').classList.remove('live');
+    post('visible',{value:false});
+  }
+  function toggle(){shown()?hide():open()}
+  function onReady(){
+    post('config',{embed:true,dark:S.theme==='dark'});
+    post('snapshot',{data:snapshot()});
+    post('visible',{value:shown()});
+    /* 首次挂载走这条路径，同样要把运行上下文与视图对齐 */
+    emit('ctx:mode',{mode:S.mode});
+    emit('ctx:module',{module:S.module});
+  }
+  window.addEventListener('message',e=>{
+    const f=frame();if(!f||e.source!==f.contentWindow)return;
+    const m=e.data;if(!m||m.__cq!==1)return;
+    if(m.type==='ready'){onReady();return}
+    /* 3D 只提意图，业务动作与审计留痕一律由宿主执行 */
+    if(m.type==='request:dispatch'){runDispatch();return}
+    if(m.type==='select:ticket'){
+      const t=getTicket(m.id);
+      if(t){S.ticket=m.id;render();}            /* 只改 UI 选中态，不动业务数据 */
+    }
+  });
+  return {snapshot,emit,publish,open,hide,toggle,
+    subscribe:fn=>{subs.push(fn);return()=>{const i=subs.indexOf(fn);if(i>=0)subs.splice(i,1)}}};
+})();
+window.__CQ__={v:1,snapshot:CQBridge.snapshot,subscribe:CQBridge.subscribe,emit:CQBridge.emit};
+window.__CQ_PUB__=CQBridge.publish;
+window.__CQ_EMIT__=CQBridge.emit;
+window.__CQ3D__={open:CQBridge.open,hide:CQBridge.hide,toggle:CQBridge.toggle};
+
+render();
+</script>
+</body>
+</html>

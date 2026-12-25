@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>策擎 · 3D 运行态原型（派单链路 / 工单状态机 / 数字员工负载）</title>
+<style>
+  :root{
+    --bg:#f3f6fb; --panel:#fff; --text:#1b2739; --muted:#6c7c93; --line:#e3e9f2;
+    --primary:#2f6bff; --ok:#0f9d78; --warn:#e08b0b; --danger:#e04a50; --purple:#7756e8;
+    --card:rgba(255,255,255,.95); --shadow:0 1px 3px rgba(20,40,80,.06),0 8px 24px rgba(20,40,80,.08);
+  }
+  body.dark{
+    --bg:#0b1220; --panel:#131e2e; --text:#e6edf8; --muted:#93a3ba; --line:#26344a;
+    --primary:#5b8bff; --ok:#2fbf95; --warn:#f0a83a; --danger:#f2767c; --purple:#a08cf5;
+    --card:rgba(19,30,46,.95);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text);
+    font:13px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;
+    -webkit-font-smoothing:antialiased}
+  #stage{position:fixed;inset:0}
+  canvas{display:block}
+  .topbar{position:fixed;top:0;left:0;right:0;padding:16px 22px;display:flex;
+    justify-content:space-between;align-items:flex-start;gap:18px;pointer-events:none;z-index:10}
+  .topbar>*{pointer-events:auto}
+  .brand .kicker{display:inline-block;font-size:10px;font-weight:700;letter-spacing:2px;
+    color:var(--primary);border-left:3px solid var(--primary);padding-left:8px;margin-bottom:6px}
+  .brand h1{margin:0;font-size:20px;font-weight:750;letter-spacing:.3px}
+  .brand p{margin:4px 0 0;font-size:11.5px;color:var(--muted)}
+  .tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+  .seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:9px;
+    padding:3px;box-shadow:var(--shadow)}
+  .seg button{font:inherit;font-size:12px;font-weight:650;cursor:pointer;border:none;background:transparent;
+    color:var(--muted);padding:7px 13px;border-radius:6px;white-space:nowrap}
+  .seg button.on{background:var(--primary);color:#fff}
+  button.btn{font:inherit;font-size:12px;font-weight:650;cursor:pointer;border-radius:8px;
+    padding:9px 14px;border:1px solid var(--line);background:var(--panel);color:var(--text);
+    box-shadow:var(--shadow);white-space:nowrap}
+  button.btn:hover{border-color:var(--primary);color:var(--primary)}
+  button.btn.primary{background:var(--primary);border-color:var(--primary);color:#fff}
+  button.btn.running{background:var(--purple);border-color:var(--purple);color:#fff}
+  .legend{position:fixed;top:96px;right:22px;z-index:10;display:flex;gap:12px;flex-wrap:wrap;
+    justify-content:flex-end;font-size:11px;color:var(--muted);background:var(--card);
+    border:1px solid var(--line);border-radius:9px;padding:8px 12px;box-shadow:var(--shadow)}
+  .legend span{display:flex;align-items:center;gap:6px;white-space:nowrap}
+  .dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex-shrink:0}
+  .panel{position:fixed;left:22px;bottom:22px;width:350px;max-width:calc(100vw - 44px);z-index:10;
+    background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px 18px;
+    box-shadow:0 10px 30px rgba(20,40,80,.14)}
+  .panel .tagline{display:inline-block;font-size:10.5px;font-weight:750;letter-spacing:1px;
+    color:#fff;border-radius:5px;padding:3px 9px;margin-bottom:9px}
+  .panel h2{margin:0 0 9px;font-size:17px;font-weight:750;line-height:1.45}
+  .panel .row{margin:0 0 7px;font-size:12px;line-height:1.75;color:var(--muted)}
+  .panel .row b{color:var(--text);font-weight:650}
+  .panel .quote{margin:2px 0 11px;padding:9px 11px;border-radius:7px;background:rgba(47,107,255,.08);
+    border-left:3px solid var(--primary);font-size:12px;line-height:1.7;color:var(--text)}
+  .panel .desc{font-size:12.5px;line-height:1.85;color:var(--text)}
+  .panel .foot{margin-top:11px;padding-top:9px;border-top:1px dashed var(--line);
+    font-size:11px;color:var(--muted);line-height:1.65}
+  .stats{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
+  .stats span{font-size:10.5px;background:rgba(108,124,147,.11);border-radius:5px;padding:3px 8px;color:var(--muted)}
+  .hint{position:fixed;right:22px;bottom:22px;z-index:10;text-align:right;font-size:11px;
+    line-height:1.9;color:var(--muted);background:var(--card);border:1px solid var(--line);
+    border-radius:9px;padding:8px 12px;box-shadow:var(--shadow)}
+  .hint b{color:var(--text)}
+  #loading{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:var(--bg);
+    transition:opacity .4s;font-size:14px;color:var(--muted);text-align:center;line-height:2}
+  #loading strong{display:block;color:var(--text);font-size:17px;margin-bottom:6px}
+  @media(max-width:820px){
+    .topbar{padding:12px;flex-direction:column;gap:9px}
+    .brand h1{font-size:17px}
+    .legend{top:auto;bottom:200px;right:12px;left:12px;justify-content:flex-start}
+    .panel{left:12px;bottom:12px;width:calc(100vw - 24px)}
+    .hint{display:none}
+    .tools{justify-content:flex-start}
+  }
+  /* ===== 嵌入工作台宿主时的精简模式：宿主消息开启，独立打开无变化 ===== */
+  body.embed .brand{display:none}
+  body.embed .hint{display:none}
+  body.embed .topbar{padding:10px 14px;justify-content:flex-end}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+
+<div class="topbar">
+  <div class="brand">
+    <span class="kicker">CQ · WORKBENCH / DIGITAL TWIN PROTOTYPE</span>
+    <h1>策擎 · 3D 运行态</h1>
+    <p>派单链路 / 工单状态机 / 数字员工负载 · 数据取自工作台快照，原 index.html 未改动</p>
+  </div>
+  <div class="tools">
+    <div class="seg" id="tabs">
+      <button data-view="dispatch" class="on">派单链路</button>
+      <button data-view="tickets">工单状态机</button>
+      <button data-view="workers">数字员工负载</button>
+    </div>
+    <button class="btn primary" id="btnPlay">▶ 演示一次派单</button>
+    <button class="btn" id="btnTheme">◐ 明暗</button>
+    <button class="btn" id="btnReset">↺ 重置视图</button>
+  </div>
+</div>
+
+<div class="legend" id="legend"></div>
+<aside class="panel" id="panel"></aside>
+<div class="hint"><b>左键</b> 点工位 / 在制品 · <b>右键拖动</b> 平移 · <b>滚轮</b> 缩放<br>机位锁定 45° 轴测 · 禁用旋转</div>
+<div id="loading"><div><strong>正在装载运行态</strong>正在联网加载 Three.js …</div></div>
+
+<script>
+/* ---- 多源加载（实测 cdnjs/jsdelivr 不可达，国内源优先） ---- */
+var SOURCES=[
+  'https://cdn.bootcdn.net/ajax/libs/three.js/r128/three.min.js',
+  'https://lib.baomitu.com/three.js/r128/three.min.js',
+  'https://unpkg.com/three@0.128.0/build/three.min.js',
+  'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'
+];
+(function load(i){
+  if(i>=SOURCES.length){
+    document.getElementById('loading').innerHTML='<div><strong>Three.js 加载失败</strong>需联网加载，已尝试 4 个 CDN 源。请检查网络后刷新。</div>';return;
+  }
+  var s=document.createElement('script');s.src=SOURCES[i];
+  s.onload=function(){try{init()}catch(e){
+    document.getElementById('loading').innerHTML='<div><strong>初始化失败</strong>'+e.message+'</div>';console.error(e)}};
+  s.onerror=function(){load(i+1)};
+  document.head.appendChild(s);
+})(0);
+
+function init(){
+  var C={primary:0x2f6bff,ok:0x0f9d78,warn:0xe08b0b,danger:0xe04a50,purple:0x7756e8,
+         grey:0x8b98ab,plinth:0x25324a,rail:0xb4bfd0};
+  var Y=0.16;
+  function V(x,z,y){return new THREE.Vector3(x,y===undefined?Y:y,z)}
+  function hex(n){return '#'+n.toString(16).padStart(6,'0')}
+  function dark(){return document.body.classList.contains('dark')}
+
+  /* ============ 工作台数据快照（接入时改为读 window.__CQ__ 实时数据） ============ */
+  var TICKETS=[
+    {id:'T-2026-043',title:'「十五五」文旅产业规划 第3章 产业对标分析',ws:'ws-mz',stage:'Review',worker:'政策研究域',risk:'高',prog:82,due:'11-06',brief:'补齐 2025 年梅州文旅投资口径；对标对象由 4 家收敛为 3 家，剔除数据不可比样本。'},
+    {id:'T-2026-041',title:'高标准农田遥感监测项目 可研报告 财务测算',ws:'ws-ny',stage:'Running',worker:'GIS 遥感域',risk:'高',prog:56,due:'11-08',brief:'测算模型参数需与外置 YAML 的基准单价保持一致，禁止写死。'},
+    {id:'T-2026-039',title:'制造企业数字化转型诊断 访谈纪要结构化',ws:'ws-cs',stage:'Delivered',worker:'数字业务域',risk:'低',prog:100,due:'11-01',brief:'已交付并回灌案例库。'},
+    {id:'T-2026-038',title:'招标公告解析：2026 年梅州市国土空间规划编制服务',ws:'ws-in',stage:'Evaluated',worker:'标书与采购域',risk:'中',prog:30,due:'11-07',brief:'资格自查表已生成，等待 Eval / Policy 判断是否立项。'},
+    {id:'T-2026-036',title:'标书合规自检（某局信息化采购）',ws:'ws-ny',stage:'Review',worker:'标书与采购域',risk:'高',prog:91,due:'11-06',brief:'距投标截止不足 36 小时，合规自检有 2 项待签字。'},
+    {id:'T-2026-034',title:'客户经营周报 W45',ws:'ws-in',stage:'Delivered',worker:'经营复盘域',risk:'低',prog:100,due:'11-03',brief:'格式由外置 YAML 定义，业务方自行调整，未发版。'},
+    {id:'T-2026-032',title:'政策条文比对：低空经济地方支持政策',ws:'ws-mz',stage:'Running',worker:'政策研究域',risk:'高',prog:44,due:'11-09',brief:'政策库换版，需重新核对引用条文，禁止沿用旧版本摘要。'},
+    {id:'T-2026-030',title:'「十五五」产业规划提纲生成',ws:'ws-mz',stage:'Assigned',worker:'产业规划域',risk:'中',prog:12,due:'11-12',brief:'等待调研资料回齐后启动。'},
+    {id:'T-2026-028',title:'案例沉淀：OGE 遥感课程案例集 v2',ws:'ws-in',stage:'Running',worker:'教学与案例域',risk:'低',prog:38,due:'11-15',brief:'复盘结论回灌案例库，供后续投标复用。'},
+    {id:'T-2026-025',title:'诊断汇报 PPT 图表生成',ws:'ws-cs',stage:'Delivered',worker:'数字业务域',risk:'低',prog:100,due:'10-30',brief:'已交付。'},
+    {id:'T-2026-021',title:'达成度分析（2026 秋）',ws:'ws-in',stage:'Archived',worker:'经营复盘域',risk:'低',prog:100,due:'10-22',brief:'已归档。'},
+    {id:'T-2026-018',title:'竞品对标：区域咨询机构服务能力',ws:'ws-cs',stage:'Blocked',worker:'数字业务域',risk:'中',prog:63,due:'11-05',brief:'Watchdog 判定连续 3 天无实质进展，已介入并通知人工。'}
+  ];
+  var WORKERS=[
+    {n:'政策研究域',s:'在线',t:2,tk:'38.2k',m:'强模 + 轻模混用'},
+    {n:'标书与采购域',s:'忙碌',t:2,tk:'51.7k',m:'强模（合规）'},
+    {n:'产业规划域',s:'在线',t:1,tk:'12.4k',m:'强模'},
+    {n:'GIS 遥感域',s:'在线',t:1,tk:'19.8k',m:'轻模 + 工具'},
+    {n:'数字业务域',s:'阻塞',t:1,tk:'27.1k',m:'强模'},
+    {n:'教学与案例域',s:'在线',t:1,tk:'8.6k',m:'轻模'},
+    {n:'经营复盘域',s:'空闲',t:0,tk:'4.2k',m:'轻模'},
+    {n:'知识运营域',s:'常驻',t:0,tk:'6.9k',m:'轻模（检索）'}
+  ];
+  var ALERTS=[
+    {lv:'danger',b:'距投标截止 < 36h，T-2026-036 尚未内审',p:'状态类 Trigger · 标书与采购域'},
+    {lv:'warn',b:'政策文件 P-2026-14 换版，影响 2 张在办工单',p:'连接器订阅到政策库状态变化'},
+    {lv:'danger',b:'Watchdog：T-2026-018 连续 3 天无实质进展',p:'数字业务域 · 已介入'},
+    {lv:'warn',b:'「高标准农田」里程碑 M2 逾期 3 天',p:'关联 T-2026-041'},
+    {lv:'danger',b:'发票 INV-2026-088 超期 12 天未回款',p:'财务系统状态订阅'}
+  ];
+  var STAGE_CN={Draft:'草稿',Evaluated:'已研判',Assigned:'已派工',Running:'执行中',Review:'待内审',
+                Delivered:'已交付',Archived:'已归档',Rejected:'已驳回',Blocked:'阻塞'};
+  var RISK_COLOR={'高':C.danger,'中':C.warn,'低':C.ok};
+
+  /* ============ 场景 / 相机：正交 45° 轴测，锁死不旋转 ============ */
+  var scene=new THREE.Scene(), world=new THREE.Group();
+  scene.add(world);
+  var renderer=new THREE.WebGLRenderer({antialias:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
+  renderer.setSize(innerWidth,innerHeight);
+  renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  document.getElementById('stage').appendChild(renderer.domElement);
+  var camera=new THREE.OrthographicCamera(-20,20,12,-12,0.1,300);
+  var DIR=new THREE.Vector3(1,Math.SQRT2,1).normalize(), DIST=70;
+  var HOME=new THREE.Vector3(-4,0,-2), target=HOME.clone();
+  function place(){camera.position.copy(target).addScaledVector(DIR,DIST);camera.lookAt(target)}
+  camera.up.set(0,1,0); place();
+  function fit(needW,needH){
+    var a=innerWidth/innerHeight, h=Math.max(needH,needW/a);
+    camera.left=-h*a/2;camera.right=h*a/2;camera.top=h/2;camera.bottom=-h/2;
+    camera.updateProjectionMatrix();
+  }
+  scene.add(new THREE.HemisphereLight(0xffffff,0xc8d2e4,0.92));
+  var sun=new THREE.DirectionalLight(0xffffff,0.7);
+  sun.position.set(-16,34,18);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+  sun.shadow.camera.left=-34;sun.shadow.camera.right=34;
+  sun.shadow.camera.top=34;sun.shadow.camera.bottom=-34;
+  sun.shadow.camera.near=1;sun.shadow.camera.far=100;
+  sun.target.position.set(-4,0,-2);scene.add(sun);scene.add(sun.target);
+  var ground=new THREE.Mesh(new THREE.PlaneGeometry(100,80),
+    new THREE.MeshLambertMaterial({color:0xe9eef7}));
+  ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+  var grid=new THREE.GridHelper(100,50,0xcbd5e5,0xcbd5e5);
+  grid.position.y=.012;grid.material.transparent=true;grid.material.opacity=.55;scene.add(grid);
+  function applyTheme(){
+    var d=dark();
+    scene.background=new THREE.Color(d?0x0b1220:0xf3f6fb);
+    ground.material.color.setHex(d?0x111d2e:0xe9eef7);
+    grid.material.color.setHex(d?0x26344a:0xcbd5e5);
+  }
+  applyTheme();
+
+  /* ============ 通用零件 ============ */
+  function curveOf(pts){return new THREE.CatmullRomCurve3(pts,false,'catmullrom',0.35)}
+  function flowMat(color,dashes){
+    return new THREE.ShaderMaterial({
+      uniforms:{uColor:{value:new THREE.Color(color)},uOffset:{value:0},
+                uDashes:{value:dashes},uRatio:{value:.52}},
+      vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+      fragmentShader:['uniform vec3 uColor;uniform float uOffset,uDashes,uRatio;varying vec2 vUv;',
+        'void main(){float f=fract(vUv.x*uDashes-uOffset);if(f>uRatio)discard;gl_FragColor=vec4(uColor,1.0);}'].join('\n')
+    });
+  }
+  var belts=[];
+  function addBelt(pts,color,speed){
+    var cv=curveOf(pts),len=cv.getLength(),N=Math.max(70,Math.round(len*8));
+    var rail=new THREE.Mesh(new THREE.TubeGeometry(cv,N,.055,6,false),
+      new THREE.MeshBasicMaterial({color:C.rail}));
+    rail.position.y=-.005;world.add(rail);
+    var mat=flowMat(color,Math.max(8,Math.round(len/.8)));
+    world.add(new THREE.Mesh(new THREE.TubeGeometry(cv,N,.13,8,false),mat));
+    belts.push({mat:mat,speed:speed||.55});
+    return cv;
+  }
+  function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.lineTo(x+w-r,y);
+    c.quadraticCurveTo(x+w,y,x+w,y+r);c.lineTo(x+w,y+h-r);
+    c.quadraticCurveTo(x+w,y+h,x+w-r,y+h);c.lineTo(x+r,y+h);
+    c.quadraticCurveTo(x,y+h,x,y+h-r);c.lineTo(x,y+r);
+    c.quadraticCurveTo(x,y,x+r,y);c.closePath()}
+  function labelTex(o){
+    var W=900,H=280,cv=document.createElement('canvas');cv.width=W;cv.height=H;
+    var c=cv.getContext('2d'),col=hex(o.color);
+    c.fillStyle='rgba(20,35,60,.12)';rr(c,20,20,W-38,H-38,26);c.fill();
+    c.fillStyle='#fff';rr(c,12,12,W-38,H-40,26);c.fill();
+    c.strokeStyle=col;c.lineWidth=4;rr(c,12,12,W-38,H-40,26);c.stroke();
+    c.fillStyle=col;rr(c,12,12,16,H-40,8);c.fill();
+    c.fillStyle=col;c.font='bold 42px "Microsoft YaHei","PingFang SC",sans-serif';
+    c.fillText(o.tag,52,74);
+    var fs=86,max=W-110;
+    c.font='bold '+fs+'px "Microsoft YaHei","PingFang SC",sans-serif';
+    while(c.measureText(o.title).width>max&&fs>50){fs-=4;c.font='bold '+fs+'px "Microsoft YaHei","PingFang SC",sans-serif'}
+    c.fillStyle='#1b2739';c.fillText(o.title,52,184);
+    c.fillStyle='#8794a7';c.font='29px "Microsoft YaHei","PingFang SC",sans-serif';
+    c.fillText(o.sub||'',52,232,max);
+    var t=new THREE.CanvasTexture(cv);t.anisotropy=renderer.capabilities.getMaxAnisotropy();return t;
+  }
+  var pickables=[],stationList=[];
+  function addStation(o){
+    var W=3.5,D=2.0,g=new THREE.Group();
+    g.position.set(o.pos[0],0,o.pos[1]);world.add(g);
+    var plinth=new THREE.Mesh(new THREE.BoxGeometry(W+.55,.2,D+.55),
+      new THREE.MeshLambertMaterial({color:C.plinth}));
+    plinth.position.y=.1;plinth.castShadow=true;plinth.receiveShadow=true;g.add(plinth);
+    var edgeMat=new THREE.LineBasicMaterial({color:o.color,transparent:true,opacity:.95});
+    var edge=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(W+.6,.205,D+.6)),edgeMat);
+    edge.position.y=.1;g.add(edge);o.edgeMat=edgeMat;
+    var top=new THREE.Color(o.color).lerp(new THREE.Color(0xffffff),.14);
+    var side=new THREE.Color(o.color).lerp(new THREE.Color(0x000000),.24);
+    var mts=[side,side,top,side,side,side].map(function(x){return new THREE.MeshLambertMaterial({color:x})});
+    var body=new THREE.Mesh(new THREE.BoxGeometry(W,.62,D),mts);
+    body.position.y=.51;body.castShadow=true;g.add(body);
+    var notch=new THREE.Mesh(new THREE.BoxGeometry(W*.26,.09,D*.55),
+      new THREE.MeshLambertMaterial({color:top}));
+    notch.position.set(-W*.28,.865,0);g.add(notch);
+    var pole=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.34,8),
+      new THREE.MeshLambertMaterial({color:0x8b98ab}));
+    pole.position.y=.99;g.add(pole);
+    var lab=new THREE.Mesh(new THREE.PlaneGeometry(3.15,3.15*280/900),
+      new THREE.MeshBasicMaterial({map:labelTex(o),transparent:true,depthWrite:false,side:THREE.DoubleSide}));
+    lab.position.set(0,1.62,0);lab.quaternion.copy(camera.quaternion);lab.renderOrder=12;g.add(lab);
+    o.label=lab;o.group=g;
+    [plinth,body,lab].forEach(function(m){m.userData.ent={kind:'station',data:o};pickables.push(m)});
+    stationList.push(o);
+  }
+  function addItem(o){ // 在制品 / 负载柱
+    var h=o.h||.6,color=o.color;
+    var m=new THREE.Mesh(new THREE.BoxGeometry(.62,h,.62),
+      new THREE.MeshLambertMaterial({color:color}));
+    m.position.set(o.pos[0],.2+h/2,o.pos[1]);m.castShadow=true;world.add(m);
+    var cap=new THREE.Mesh(new THREE.BoxGeometry(.68,.07,.68),
+      new THREE.MeshLambertMaterial({color:new THREE.Color(color).lerp(new THREE.Color(0xffffff),.35)}));
+    cap.position.set(o.pos[0],.2+h+.035,o.pos[1]);world.add(cap);
+    m.userData.ent={kind:'item',data:o};pickables.push(m);
+    return m;
+  }
+
+  /* ============ 三个视图定义 ============ */
+  var VIEWS={};
+  VIEWS.dispatch=function(){
+    var S=[
+      {id:'d1',tag:'STEP 01 · SOURCE',title:'Source / Trigger',sub:'群聊 · 招标网 · 政策库 · 日历 · 财务状态',color:C.primary,pos:[-17,-4.5],
+       desc:'事件源 + 状态订阅。连接器同时是传感器：到期、逾期、换版、静默都算事件，不需要有人发消息才触发。',stat:['今日订阅直通 38 条','Fast 12 / Slow 5']},
+      {id:'d2',tag:'STEP 02 · ROUTER',title:'Router 分流',sub:'Fast Path 规则匹配 / Slow Path 语义研判',color:C.purple,pos:[-11,-4.5],
+       desc:'只决策、不执行。规则命中走 Fast Path，模糊事件才调 LLM 做语义研判，判定归属哪个 Thread 与 Workspace。',stat:['Fast 12 条/今日','Slow 5 条/今日']},
+      {id:'d3',tag:'STEP 03 · SEMANTIC',title:'Slow Path 研判',sub:'模糊事件 · 语义识别归属 Thread',color:C.purple,pos:[-8.5,-9.4],
+       desc:'客户群一句「第 3 章对标能不能再收一收」没有规则可命中，交给语义研判：识别归属 T-2026-043 关联线索，再决定派给谁。',stat:['仅模糊事件调 LLM','上下文边界 ws-mz']},
+      {id:'d4',tag:'STEP 04 · TICKET',title:'Ticket + Mandate',sub:'工作身份与边界 · 绑定 Workspace 上下文',color:C.primary,pos:[-5,-4.5],
+       desc:'生成工单并签发不可变 Mandate：能读什么、能写哪里、能往哪个 Channel 回话、预算与过期时间，一次定死。',stat:['事件关系 + 工作约定','跨 Workspace 检索默认禁止']},
+      {id:'d5',tag:'STEP 05 · WORKER',title:'Worker 隔离域',sub:'每单独立沙箱 + 独立会话 · 技能包外置',color:C.ok,pos:[1,-4.5],
+       desc:'Agent as a Service：计算与状态分离，八个执行域各自独立，参数读外置 YAML，业务人员改配置不用发版。',stat:['8 个数字员工','observe / auto 双模式']},
+      {id:'d6',tag:'STEP 06 · CHANNEL',title:'Channel 回话',sub:'企微 ≤100 词 / 邮件正式 / 控制台完整',color:C.primary,pos:[7,-4.5],
+       desc:'结果送回人群，按 Channel 给不同粒度的表达。对外发送与发布始终要人工批准，auto 模式也不放行。',stat:['企微 ≤100 词','对外发送需批准']}
+    ];
+    S.forEach(addStation);
+    var c1=addBelt([V(-17,-4.5),V(-11,-4.5)],C.primary);
+    var cSlow=addBelt([V(-11,-4.5),V(-9.8,-7.4),V(-8.5,-9.4),V(-6.4,-9.4),V(-5,-6.6),V(-5,-4.5)],C.purple,.7);
+    var cFast=addBelt([V(-11,-4.5),V(-8,-.6),V(-5,-.6),V(-5,-4.5)],C.ok,.62);
+    var c2=addBelt([V(-5,-4.5),V(1,-4.5),V(7,-4.5)],C.primary);
+    // 订阅直通：Source 事件绕过 Router 直达 Worker（橙色空中弧线）
+    addBelt([V(-17,-4.5),V(-19.5,-1,1.1),V(-19.5,3.2,2.4),V(-10,5.4,2.5),V(1,3.2,1.2),V(1,-4.5)],C.warn,.85);
+    return {
+      name:'派单链路',needW:34,needH:23,play:'▶ 演示一次派单',
+      flow:[{curve:c1,color:C.primary},{curve:cSlow,color:C.purple},{curve:c2,color:C.primary}],
+      pass:[{curve:c1,color:C.primary},{curve:cFast,color:C.ok},{curve:c2,color:C.primary}],
+      legend:[['#2f6bff','主链路'],['#7756e8','Slow Path 语义研判'],['#0f9d78','Fast Path 直达'],['#e08b0b','订阅直通（跳过 Router）']],
+      idle:'<b>Router 派单链路 · 控制面</b><br>对应工作台「派单台」的 5 节点 flow 与「演示一次派单」。这里把逐节点点亮换成 3D 光点喷射：紫线是模糊事件走语义研判，绿线是规则命中直达，橙色空中弧线是订阅关系直通 Worker。点任意工位看说明。'
+    };
+  };
+  VIEWS.tickets=function(){
+    var defs=[
+      ['Draft','草稿',-17,C.grey],['Evaluated','已研判',-12,C.primary],['Assigned','已派工',-7,C.primary],
+      ['Running','执行中',-2,C.ok],['Review','待内审',3,C.warn],['Delivered','已交付',8,C.ok]
+    ];
+    var S=defs.map(function(d,i){
+      var n=TICKETS.filter(function(t){return t.stage===d[0]}).length;
+      return {id:'t'+i,tag:'STAGE 0'+(i+1),title:d[1]+' · '+d[0],sub:'在制 '+n+' 张 · 状态机节点',color:d[3],pos:[d[2],-4.5],
+        desc:'工单状态机的第 '+(i+1)+' 段。工单在此阶段由对应执行域 Worker 处理，产物、审计日志与 Mandate 边界随状态一起流转。',
+        stat:['在制 '+n+' 张']};
+    });
+    S.push({id:'tx1',tag:'EXCEPTION',title:'阻塞 · Watchdog',sub:'连续 3 天无实质进展 → 人工介入',color:C.danger,pos:[-1.5,-9.6],
+      desc:'业务侧异常，不是进程故障。Watchdog 按「有无产物更新」判定，介入后通知人工重定向，工单回到执行中。',stat:['T-2026-018 · 阻塞']});
+    S.push({id:'tx2',tag:'EXCEPTION',title:'驳回 · 退回执行',sub:'内审不通过 → Running，附意见',color:C.danger,pos:[4.2,0.6],
+      desc:'内审驳回不是终点：状态退回 Running、进度回退、意见写入审计日志，可回滚。橙色回流弧线表示这一跳。',stat:['写操作 · 已留痕']});
+    S.forEach(addStation);
+    // 在制品：按阶段堆在工位旁，颜色=风险，柱高=进度
+    var groups={};
+    TICKETS.forEach(function(t){
+      var st=t.stage==='Archived'?'Delivered':t.stage==='Blocked'?'Blocked':t.stage;
+      (groups[st]=groups[st]||[]).push(t);
+    });
+    defs.forEach(function(d,i){
+      (groups[d[0]]||[]).slice(0,5).forEach(function(t,k){
+        addItem({pos:[d[2]-1.2+k*.62,-4.5+1.55],h:.28+t.prog/100*1.15,
+          color:RISK_COLOR[t.risk],kind:'ticket',ticket:t});
+      });
+    });
+    (groups['Blocked']||[]).forEach(function(t,k){
+      addItem({pos:[-2.7+k*.7,-9.6+1.5],h:.28+t.prog/100*1.15,
+        color:RISK_COLOR[t.risk],kind:'ticket',ticket:t});
+    });
+    var c1=addBelt([V(-17,-4.5),V(-12,-4.5),V(-7,-4.5),V(-2,-4.5),V(3,-4.5),V(8,-4.5)],C.primary);
+    var cBlocked=addBelt([V(-2,-4.5),V(-2.6,-7.2),V(-1.5,-9.6),V(0.4,-9.6),V(-1.4,-6.4),V(-2,-4.5)],C.danger,.7);
+    // 驳回回流：Review → 上方驳回工位 → 弧线回到 Running
+    var cReject=addBelt([V(3,-4.5),V(3.6,-1.6),V(4.2,0.6),V(1.8,2.6,1.6),V(-3.5,2.4,2.2),V(-2,-4.5)],C.warn,.85);
+    return {
+      name:'工单状态机',needW:36,needH:24,play:'▶ 演示状态推进',
+      flow:[{curve:c1,color:C.primary}],pass:[{curve:cBlocked,color:C.danger},{curve:cReject,color:C.warn}],
+      legend:[['#2f6bff','主状态机 6 段'],['#e04a50','高风险 / 阻塞支线'],['#e08b0b','中风险 / 驳回回流'],['#0f9d78','低风险 / 已交付']],
+      idle:'<b>工单状态机 · 数据面</b><br>对应工作台 STAGES 与工单看板。每个工位旁的小立柱是一张在制工单：<b>颜色＝风险等级，柱高＝完成进度</b>。红色支线是 Watchdog 阻塞检修，橙色空中弧线是内审驳回退回执行中。点立柱看工单详情。'
+    };
+  };
+  VIEWS.workers=function(){
+    var xs=[-15,-5,5,15],zs=[-5,3],cols={'在线':C.ok,'忙碌':C.warn,'空闲':C.grey,'常驻':C.purple,'阻塞':C.danger};
+    var S=[];
+    WORKERS.forEach(function(w,i){
+      var x=xs[i%4],z=zs[Math.floor(i/4)];
+      S.push({id:'w'+i,tag:'WORKER 0'+(i+1),title:w.n,sub:w.s+' · '+w.t+' 在办 · '+w.tk+' tokens',color:cols[w.s],pos:[x,z],
+        desc:'执行域「'+w.n+'」当前'+w.s+'，在办 '+w.t+' 张，累计 '+w.tk+' tokens。模型策略：'+w.m+'。身份由平台发放，不借私人 token。',
+        stat:[w.s,w.t+' 张在办',w.tk+' tokens',w.m],worker:w});
+      addItem({pos:[x+1.7,z+1.5],h:.5+w.t*1.05,color:cols[w.s],kind:'worker',worker:w});
+    });
+    S.forEach(addStation);
+    // 中央调度总线 + 每个 Worker 的短支线
+    var bus=addBelt([V(-18,-1),V(-10,-1),V(0,-1),V(10,-1),V(18,-1)],C.primary,.7);
+    WORKERS.forEach(function(w,i){
+      var x=xs[i%4],z=zs[Math.floor(i/4)];
+      addBelt([V(x,-1),V(x,(z+-1)/2),V(x,z)],cols[w.s],.6);
+    });
+    // 告警脉冲：按执行域匹配，匹配不到落在总线端点
+    var amap={'标书与采购域':1,'数字业务域':4,'GIS 遥感域':3,'政策研究域':0};
+    ALERTS.forEach(function(a,i){
+      var k=Object.keys(amap).filter(function(n){return a.p.indexOf(n)>=0})[0];
+      var w=WORKERS[amap[k]===undefined?6:amap[k]];
+      var idx=WORKERS.indexOf(w);
+      var x=xs[idx%4],z=zs[Math.floor(idx/4)];
+      var ring=new THREE.Mesh(new THREE.RingGeometry(1.1,1.5,40),
+        new THREE.MeshBasicMaterial({color:a.lv==='danger'?C.danger:C.warn,transparent:true,
+          opacity:.42,side:THREE.DoubleSide,depthWrite:false}));
+      ring.rotation.x=-Math.PI/2;ring.position.set(x,.22,z);ring.renderOrder=5;world.add(ring);
+      alertRings.push({mesh:ring,phase:i*.7});
+    });
+    return {
+      name:'数字员工负载',needW:38,needH:24,play:'▶ 演示一次调度',
+      flow:[{curve:bus,color:C.primary}],pass:[],
+      legend:[['#0f9d78','在线'],['#e08b0b','忙碌'],['#e04a50','阻塞 · Watchdog'],['#8b98ab','空闲'],['#7756e8','常驻']],
+      idle:'<b>数字员工负载 · 算力面</b><br>对应工作台 WORKERS 与 ALERTS。每个域的立体柱高＝在办工单数，颜色＝运行态；地面上淡色光环＝状态告警（红为高危）。中央蓝色总线是调度通道，支线按执行域分发。点工位或立柱看负载详情。'
+    };
+  };
+
+  /* ============ 数据流：光点 + 光环脉冲 ============ */
+  function FlowPath(segs){
+    var list=[],total=0;
+    segs.forEach(function(s){var L=s.curve.getLength();list.push({curve:s.curve,color:s.color,len:L,start:total});total+=L});
+    this.total=total;this.list=list;
+  }
+  FlowPath.prototype.at=function(u){
+    var d=Math.max(0,Math.min(1,u))*this.total,seg=this.list[this.list.length-1];
+    for(var i=0;i<this.list.length;i++){if(d<=this.list[i].start+this.list[i].len){seg=this.list[i];break}}
+    return {pos:seg.curve.getPointAt(Math.max(0,Math.min(1,(d-seg.start)/seg.len))),color:seg.color};
+  };
+  function glowTex(){
+    var c=document.createElement('canvas');c.width=c.height=128;var x=c.getContext('2d');
+    var g=x.createRadialGradient(64,64,0,64,64,64);
+    g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.25,'rgba(255,255,255,.75)');
+    g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,128,128);
+    return new THREE.CanvasTexture(c);
+  }
+  var glow=glowTex(),dots=[],passDots=[];
+  function makeDot(){
+    var g=new THREE.Group();
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(.16,12,10),new THREE.MeshBasicMaterial({color:0xffffff})));
+    var h=new THREE.Sprite(new THREE.SpriteMaterial({map:glow,color:0xffffff,transparent:true,
+      blending:THREE.AdditiveBlending,depthWrite:false}));
+    h.scale.set(1.2,1.2,1);g.add(h);g.visible=false;scene.add(g);
+    return {grp:g,core:g.children[0],halo:h};
+  }
+  for(var i=0;i<15;i++)dots.push(makeDot());
+  for(var j=0;j<7;j++)passDots.push(makeDot());
+  var pulses=[],alertRings=[],flow={active:false,t:0,hit:{}},pathMain=null,pathPass=null;
+  function pulseAt(x,z,color){
+    var r=new THREE.Mesh(new THREE.RingGeometry(1.0,1.4,44),
+      new THREE.MeshBasicMaterial({color:color,transparent:true,opacity:.9,side:THREE.DoubleSide,depthWrite:false}));
+    r.rotation.x=-Math.PI/2;r.position.set(x,.24,z);r.renderOrder=7;scene.add(r);
+    pulses.push({mesh:r,t:0});
+  }
+  function updateDots(list,path,baseT,gap,scale){
+    list.forEach(function(d,k){
+      var u=baseT-k*gap;
+      if(u<0||u>1){d.grp.visible=false;return}
+      var r=path.at(u);d.grp.visible=true;
+      d.grp.position.copy(r.pos);d.grp.position.y+=.3;d.grp.scale.setScalar(scale);
+      d.core.material.color.setHex(r.color);d.halo.material.color.setHex(r.color);
+      stationList.forEach(function(s){
+        if(flow.hit[s.id])return;
+        var dx=r.pos.x-s.pos[0],dz=r.pos.z-s.pos[1];
+        if(dx*dx+dz*dz<2.6){flow.hit[s.id]=true;pulseAt(s.pos[0],s.pos[1],s.color)}
+      });
+    });
+  }
+  var btnPlay=document.getElementById('btnPlay');
+  function play(){
+    flow.active=true;flow.t=0;flow.hit={};
+    pulses.forEach(function(p){scene.remove(p.mesh);p.mesh.geometry.dispose();p.mesh.material.dispose()});
+    pulses=[];
+    btnPlay.classList.add('running');btnPlay.classList.remove('primary');
+    btnPlay.textContent='● 运行中';
+  }
+  function stop(){
+    flow.active=false;dots.concat(passDots).forEach(function(d){d.grp.visible=false});
+    btnPlay.classList.remove('running');btnPlay.classList.add('primary');
+    btnPlay.textContent=current?current.play:'▶ 演示一次派单';
+  }
+
+  /* ============ 面板 ============ */
+  var panel=document.getElementById('panel');
+  function statsHtml(a){return a&&a.length?'<div class="stats">'+a.map(function(x){return '<span>'+x+'</span>'}).join('')+'</div>':''}
+  function showIdle(){panel.innerHTML='<div class="desc">'+current.idle+'</div>'+statsHtml(['12 张工单','8 个执行域','5 条状态告警','observe 只读'])}
+  function showStation(s){
+    var h='<span class="tagline" style="background:'+hex(s.color)+'">'+s.tag+'</span>'+
+      '<h2>'+s.title+'</h2><div class="row"><b>'+s.sub+'</b></div>'+
+      '<div class="row"><b>机制说明</b></div><div class="desc">'+s.desc+'</div>'+statsHtml(s.stat);
+    if(s.worker){
+      var rel=ALERTS.filter(function(a){return a.p.indexOf(s.worker.n)>=0});
+      if(rel.length)h+='<div class="foot">关联告警：'+rel.map(function(a){return a.b}).join('；')+'</div>';
+    }
+    panel.innerHTML=h;
+  }
+  function showTicket(t){
+    if(window.parent!==window)try{window.parent.postMessage({__cq:1,type:'select:ticket',id:t.id},'*')}catch(e){}
+    panel.innerHTML='<span class="tagline" style="background:'+hex(RISK_COLOR[t.risk])+'">'+t.id+' · '+STAGE_CN[t.stage]+'</span>'+
+      '<h2>'+t.title+'</h2>'+
+      '<div class="row"><b>业务简述</b></div><div class="quote">'+t.brief+'</div>'+
+      '<div class="row"><b>执行域</b> '+t.worker+'　<b>风险</b> '+t.risk+'　<b>进度</b> '+t.prog+'%</div>'+
+      '<div class="row"><b>Workspace</b> '+t.ws+'　<b>截止</b> 2026-'+t.due+'</div>'+
+      '<div class="foot">在 3D 场景里：颜色＝风险等级，柱高＝完成进度 '+t.prog+'%。点其他立柱可切换工单。</div>';
+  }
+  function showWorker(w){
+    panel.innerHTML='<span class="tagline" style="background:'+hex(C.primary)+'">WORKER · '+w.s+'</span>'+
+      '<h2>'+w.n+'</h2>'+
+      '<div class="row"><b>在办</b> '+w.t+' 张　<b>累计</b> '+w.tk+' tokens　<b>模型</b> '+w.m+'</div>'+
+      '<div class="desc">执行域按任务混用模型：简单检索用轻模，复杂推理用强模。计算与状态分离，身份由平台发放。</div>'+
+      '<div class="foot">柱高＝在办工单数（'+w.t+'），颜色＝运行态（'+w.s+'）。</div>';
+  }
+
+  /* ============ 视图切换 ============ */
+  var current=null;
+  function disposeWorld(){
+    while(world.children.length){
+      var o=world.children[0];world.remove(o);
+      o.traverse&&o.traverse(function(m){
+        if(m.geometry)m.geometry.dispose();
+        if(m.material){var a=Array.isArray(m.material)?m.material:[m.material];a.forEach(function(x){x.dispose()})}
+      });
+    }
+    pickables=[];stationList=[];belts=[];alertRings=[];
+    pulses.forEach(function(p){scene.remove(p.mesh);p.mesh.geometry.dispose();p.mesh.material.dispose()});pulses=[];
+    dots.concat(passDots).forEach(function(d){d.grp.visible=false});
+  }
+  function buildView(key){
+    stop();disposeWorld();
+    current=VIEWS[key]();
+    pathMain=new FlowPath(current.flow);
+    pathPass=current.pass&&current.pass.length?new FlowPath(current.pass):null;
+    document.getElementById('tabs').querySelectorAll('button').forEach(function(b){b.classList.toggle('on',b.dataset.view===key)});
+    document.getElementById('legend').innerHTML=current.legend.map(function(l){
+      return '<span><i class="dot" style="background:'+l[0]+'"></i>'+l[1]+'</span>'}).join('');
+    btnPlay.textContent=current.play;
+    target.copy(HOME);camera.zoom=1;place();fit(current.needW,current.needH);
+    showIdle();
+  }
+
+  /* ============ 交互 ============ */
+  var ray=new THREE.Raycaster(),mouse=new THREE.Vector2(),hover=null,sel=null;
+  var el=renderer.domElement;
+  function pick(cx,cy){
+    mouse.set((cx/innerWidth)*2-1,-(cy/innerHeight)*2+1);
+    ray.setFromCamera(mouse,camera);
+    var h=ray.intersectObjects(pickables,false);
+    return h.length?h[0].object.userData.ent:null;
+  }
+  function highlight(){
+    stationList.forEach(function(s){
+      var on=(s.id===(hover&&hover.id)||s.id===(sel&&sel.id));
+      s.edgeMat.color.setHex(on?0xffffff:s.color);
+      s.label.scale.setScalar(s.id===(sel&&sel.id)?1.08:1);
+    });
+  }
+  var dragBtn=-1,dragging=false,downX=0,downY=0,lastX=0,lastY=0;
+  el.addEventListener('contextmenu',function(e){e.preventDefault()});
+  el.addEventListener('pointerdown',function(e){
+    dragBtn=e.button;dragging=true;downX=lastX=e.clientX;downY=lastY=e.clientY;
+    el.setPointerCapture&&el.setPointerCapture(e.pointerId);
+  });
+  el.addEventListener('pointermove',function(e){
+    if(dragging&&dragBtn!==0){
+      var dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;
+      var ppw=innerHeight/(camera.top-camera.bottom)*camera.zoom;
+      var right=new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,0);
+      var up=new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,1);
+      var mv=right.multiplyScalar(-dx/ppw).add(up.multiplyScalar(dy/ppw));mv.y=0;
+      target.add(mv);place();return;
+    }
+    if(!dragging){
+      var ent=pick(e.clientX,e.clientY);
+      el.style.cursor=ent?'pointer':'default';
+      hover=ent&&ent.kind==='station'?ent.data:null;highlight();
+    }
+  });
+  el.addEventListener('pointerup',function(e){
+    if(dragBtn===0&&dragging&&Math.abs(e.clientX-downX)<6&&Math.abs(e.clientY-downY)<6){
+      var ent=pick(e.clientX,e.clientY);
+      if(ent){
+        if(ent.kind==='station'){sel=ent.data;showStation(ent.data);highlight()}
+        else if(ent.kind==='ticket'){showTicket(ent.data.ticket)}
+        else if(ent.kind==='worker'&&ent.data.worker){showWorker(ent.data.worker)}
+      }
+    }
+    dragging=false;dragBtn=-1;
+  });
+  el.addEventListener('wheel',function(e){
+    e.preventDefault();camera.zoom=Math.max(.55,Math.min(3.8,camera.zoom*(e.deltaY<0?1.12:.893)));
+    camera.updateProjectionMatrix();
+  },{passive:false});
+  document.getElementById('tabs').addEventListener('click',function(e){
+    var b=e.target.closest('button[data-view]');if(b)buildView(b.dataset.view);
+  });
+  btnPlay.addEventListener('click',function(){
+    /* 嵌入模式：3D 只发「意图」，由宿主执行业务动作并广播事件；独立打开时本地播放 */
+    if(embed&&curView()==='dispatch'){sendHost('request:dispatch',{});return}
+    play();
+  });
+  document.getElementById('btnReset').addEventListener('click',function(){
+    target.copy(HOME);camera.zoom=1;place();fit(current.needW,current.needH);
+  });
+  document.getElementById('btnTheme').addEventListener('click',function(){
+    document.body.classList.toggle('dark');applyTheme();
+  });
+  window.addEventListener('resize',function(){renderer.setSize(innerWidth,innerHeight);fit(current.needW,current.needH)});
+
+  /* ============ 主循环 ============ */
+  var last=performance.now();
+  function animate(now){
+    requestAnimationFrame(animate);
+    var dt=Math.min((now-last)/1000,.05);last=now;
+    if(paused)return;
+    belts.forEach(function(b){b.mat.uniforms.uOffset.value+=dt*b.speed});
+    alertRings.forEach(function(a){
+      a.phase+=dt*.8;
+      var k=(Math.sin(a.phase)+1)/2;
+      a.mesh.material.opacity=.18+k*.4;
+      a.mesh.scale.setScalar(.9+k*.25);
+    });
+    if(flow.active){
+      flow.t+=dt*.105;
+      updateDots(dots,pathMain,flow.t,.028,1);
+      if(pathPass)updateDots(passDots,pathPass,flow.t-.03,.035,.72);
+      if(flow.t>1.3)stop();
+    }
+    for(var k=pulses.length-1;k>=0;k--){
+      var p=pulses[k];p.t+=dt;var q=p.t/.85;
+      if(q>=1){scene.remove(p.mesh);p.mesh.geometry.dispose();p.mesh.material.dispose();pulses.splice(k,1)}
+      else{p.mesh.scale.setScalar(1+q*1.5);p.mesh.material.opacity=.9*(1-q)}
+    }
+    renderer.render(scene,camera);
+  }
+  /* ============ 宿主桥：只读投影，绝不回写工作台业务状态 ============ */
+  /* 独立双击打开时 window.parent===window，本段完全不生效 */
+  var baseTickets=TICKETS.slice(),baseWorkers=WORKERS.slice(),baseAlerts=ALERTS.slice();
+  var hostWs=null,paused=false,embed=false;
+  function curView(){var b=document.querySelector('#tabs button.on');return b?b.dataset.view:'dispatch'}
+  function goView(k){if(curView()!==k)buildView(k)}
+  function normName(s){return String(s||'').replace(/\s/g,'')}
+  function sendHost(type,payload){
+    if(window.parent===window)return;
+    try{window.parent.postMessage(Object.assign({__cq:1,type:type},payload||{}),'*')}catch(e){}
+  }
+  function pulseStation(i,color){
+    var s=stationList[Math.max(0,Math.min(i,stationList.length-1))];
+    if(s&&s.pos)pulseAt(s.pos[0],s.pos[1],color||C.primary);
+  }
+  function applySnapshot(d){
+    if(!d)return;
+    if(d.tickets&&d.tickets.length)baseTickets=d.tickets.map(function(t){
+      return {id:t.id,title:t.title,ws:t.ws,stage:t.stage,worker:t.worker,risk:t.risk||'中',
+              prog:t.prog||0,due:t.due||'',brief:t.brief||''};
+    });
+    if(d.workers&&d.workers.length)baseWorkers=d.workers;
+    if(d.alerts&&d.alerts.length)baseAlerts=d.alerts;
+    if(d.stageCN)STAGE_CN=d.stageCN;
+    hostWs=d.ws||null;
+    refreshData();
+  }
+  function refreshData(){
+    /* 上下文边界：只显示当前 Workspace 的工单；在办数按同一边界重算 */
+    var f=hostWs?baseTickets.filter(function(t){return t.ws===hostWs}):baseTickets;
+    TICKETS=f.length?f:baseTickets;
+    WORKERS=baseWorkers.map(function(w){
+      return {n:w.n,s:w.s||'在线',
+        t:TICKETS.filter(function(t){return normName(t.worker)===normName(w.n)&&['Delivered','Archived'].indexOf(t.stage)<0}).length,
+        tk:w.tk||'—',m:w.m||'—'};
+    });
+    ALERTS=baseAlerts;
+    var p=document.querySelector('.brand p');
+    if(p)p.textContent='实时数据 · 工作台只读投影'+(hostWs?' · 已按 Workspace 边界过滤':'');
+    buildView(curView());
+  }
+  function onHostEvent(t,p){
+    p=p||{};
+    if(t==='dispatch:step'){
+      goView('dispatch');
+      if(p.i===0)play();else pulseStation(Math.min(p.i,3),p.i>=3?C.purple:C.primary);
+    }else if(t==='dispatch:done'){
+      setTimeout(function(){goView('tickets');play()},650);
+    }else if(t==='ticket:created'||t==='ticket:changed'){
+      if(curView()==='tickets')buildView('tickets');
+      if(t==='ticket:created')pulseStation(0,C.ok);
+    }else if(t==='ctx:ws'){
+      hostWs=p.ws||null;refreshData();pulseStation(1,C.purple);
+    }else if(t==='ctx:theme'){
+      document.body.classList.toggle('dark',!!p.dark);applyTheme();
+    }else if(t==='ctx:mode'){
+      /* auto 只加快传送带流速，不改变任何业务语义 */
+      belts.forEach(function(b){
+        if(b.userSpeed===undefined)b.userSpeed=b.speed;
+        b.speed=b.userSpeed*(p.mode==='auto'?1.7:1);
+      });
+    }else if(t==='ctx:module'){
+      if(p.module==='workers')goView('workers');
+      else if(p.module==='tickets')goView('tickets');
+      else if(p.module==='overview')goView('dispatch');
+    }else if(t==='ctx:ticket'){
+      if(curView()==='tickets')pulseStation(0,C.primary);
+    }else if(t==='audit:add'){
+      if(curView()==='workers')pulseStation(2,C.warn);
+    }
+  }
+  window.addEventListener('message',function(e){
+    var m=e.data;
+    if(!m||m.__cq!==1)return;
+    if(m.type==='config'){
+      embed=true;document.body.classList.add('embed');
+      if(typeof m.dark==='boolean'){document.body.classList.toggle('dark',m.dark);applyTheme()}
+      /* iframe 尺寸落定后再校正一次 renderer，避免半幅画布 */
+      setTimeout(function(){window.dispatchEvent(new Event('resize'))},80);
+    }else if(m.type==='snapshot'){applySnapshot(m.data);
+    }else if(m.type==='event'){onHostEvent(m.event,m.payload);
+    }else if(m.type==='visible'){paused=!m.value;
+    }
+  });
+  buildView('dispatch');
+  requestAnimationFrame(animate);
+  var ld=document.getElementById('loading');ld.style.opacity='0';
+  setTimeout(function(){ld.parentNode&&ld.parentNode.removeChild(ld)},420);
+  /* init 全部完成后才向宿主报到，确保 current / renderer 已就绪 */
+  sendHost('ready',{});
+}
+</script>
+</body>
+</html>

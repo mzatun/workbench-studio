@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PosterCraft v0.22 - 八阶段海报工作流（推文方法论版）</title>
+<style>
+/* ========== 全局变量（清新手账风，继承 v0.2/v0.3） ========== */
+:root {
+  --bg: #FAF7F2; --bg-card: #FFFFFF; --bg-soft: #F5F1EA; --bg-hover: #EDE8DF;
+  --primary: #6B9E7A; --primary-light: #E8F0E9; --primary-dark: #4A7A5A;
+  --accent: #E8A87C; --accent-light: #FDF0E6; --accent-dark: #C8885C;
+  --sky: #7EB8D4; --sky-light: #E3F0F7; --sky-dark: #5A95B0;
+  --mint: #8FC9A8; --mint-light: #E3F3EA; --mint-dark: #6BA885;
+  --peach: #F0A890; --peach-light: #FCEAE3; --peach-dark: #D08060;
+  --lilac: #B8A9D4; --lilac-light: #EDE8F5; --lilac-dark: #9080B0;
+  --text: #3D3D3D; --text-light: #6B6B6B; --sub: #999999;
+  --border: #E8E2D8; --border-light: #F0EBE3;
+  --shadow: 0 2px 12px rgba(0,0,0,0.06); --shadow-hover: 0 4px 20px rgba(0,0,0,0.1);
+  --radius: 12px; --radius-sm: 8px; --radius-xs: 4px; --transition: all 0.2s ease;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.6; overflow: hidden;
+}
+
+/* ========== 顶部栏 ========== */
+.topbar {
+  height: 56px; background: var(--bg-card); border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; padding: 0 20px; gap: 14px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.03); position: relative; z-index: 100;
+}
+.topbar-logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; color: var(--primary-dark); }
+.topbar-logo .logo-icon {
+  width: 32px; height: 32px; background: linear-gradient(135deg, var(--primary), var(--mint));
+  border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 18px; color: #fff;
+}
+.topbar-logo .version-tag { font-size: 11px; background: var(--primary-light); color: var(--primary-dark); padding: 2px 8px; border-radius: 10px; font-weight: 600; }
+.seg { display: flex; background: var(--bg-soft); border-radius: 8px; padding: 3px; margin-left: 8px; }
+.seg-btn { padding: 6px 14px; border: none; background: transparent; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 500; color: var(--text-light); transition: var(--transition); }
+.seg-btn.active { background: var(--bg-card); color: var(--primary-dark); box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+.topbar-progress { font-size: 12px; color: var(--text-light); margin-left: 6px; }
+.topbar-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+
+/* ========== 按钮 ========== */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 16px; border: none; border-radius: var(--radius-sm); font-size: 13px; font-weight: 500; cursor: pointer; transition: var(--transition); white-space: nowrap; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn-primary { background: var(--primary); color: #fff; } .btn-primary:hover:not(:disabled){ background: var(--primary-dark); }
+.btn-accent { background: var(--accent); color: #fff; } .btn-accent:hover:not(:disabled){ background: var(--accent-dark); }
+.btn-ghost { background: transparent; color: var(--text-light); border: 1px solid var(--border); } .btn-ghost:hover:not(:disabled){ background: var(--bg-soft); color: var(--text); }
+.btn-sky { background: var(--sky); color:#fff; } .btn-sky:hover:not(:disabled){ background: var(--sky-dark); }
+.btn-sm { padding: 4px 10px; font-size: 12px; } .btn-block { width: 100%; }
+
+/* ========== 主布局：三栏 ========== */
+.app-container { display: flex; height: calc(100vh - 56px); width: 100vw; }
+
+/* 左栏：八阶段竖排 */
+.sidebar-left { width: 268px; min-width: 268px; background: var(--bg-card); border-right: 1px solid var(--border); overflow-y: auto; padding: 14px 12px; }
+.sb-title { font-size: 12px; color: var(--sub); font-weight: 600; padding: 4px 8px 10px; letter-spacing:.5px; }
+.stage-item { display: flex; align-items: center; gap: 10px; padding: 10px 10px; border-radius: var(--radius-sm); cursor: pointer; transition: var(--transition); margin-bottom: 4px; border: 1px solid transparent; }
+.stage-item:hover { background: var(--bg-soft); }
+.stage-item.active { background: var(--primary-light); border-color: var(--mint); }
+.stage-item.locked { opacity: .55; }
+.stage-idx { width: 24px; height: 24px; flex-shrink: 0; border-radius: 7px; background: var(--bg-soft); color: var(--text-light); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; }
+.stage-item.active .stage-idx { background: var(--primary); color: #fff; }
+.stage-main { flex: 1; min-width: 0; }
+.stage-name { font-size: 13px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stage-sub { font-size: 11px; color: var(--sub); }
+.stage-badge { font-size: 10px; padding: 2px 7px; border-radius: 10px; font-weight: 600; flex-shrink: 0; }
+.b-pending { background: var(--bg-soft); color: var(--sub); }
+.b-active { background: var(--sky-light); color: var(--sky-dark); }
+.b-draft { background: var(--accent-light); color: var(--accent-dark); }
+.b-confirmed { background: var(--mint-light); color: var(--mint-dark); }
+.b-frozen { background: var(--lilac-light); color: var(--lilac-dark); }
+
+/* 中栏：阶段工作区 */
+.center { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
+.center-scroll { flex: 1; overflow-y: auto; padding: 22px 26px; }
+.stage-head { margin-bottom: 14px; }
+.stage-head h2 { font-size: 20px; color: var(--primary-dark); display: flex; align-items: center; gap: 10px; }
+.stage-head .sh-kicker { font-size: 12px; color: var(--accent-dark); letter-spacing: .1em; font-weight: 700; }
+.stage-head p.desc { font-size: 13px; color: var(--text-light); margin-top: 6px; }
+.gate-warn { background: var(--peach-light); border-left: 4px solid var(--peach); color: var(--peach-dark); padding: 10px 14px; border-radius: var(--radius-sm); font-size: 13px; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; margin-bottom: 16px; box-shadow: var(--shadow); }
+.card > h3 { font-size: 14px; color: var(--primary-dark); margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+.card > h3 .h-sub { font-size: 11px; color: var(--sub); font-weight: 400; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.field { margin-bottom: 12px; }
+.field label { display: block; font-size: 12px; color: var(--text-light); margin-bottom: 5px; font-weight: 600; }
+.field .hint { font-weight: 400; color: var(--sub); }
+input[type=text], input[type=number], textarea, select {
+  width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+  font-size: 13px; font-family: inherit; background: var(--bg-card); color: var(--text); transition: var(--transition);
+}
+input:focus, textarea:focus, select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-light); }
+textarea { resize: vertical; min-height: 68px; line-height: 1.6; }
+.result-box textarea { min-height: 200px; font-size: 13px; }
+.result-box textarea:disabled { background: var(--bg-soft); color: var(--text-light); }
+.passline { font-size: 12px; color: var(--text-light); background: var(--bg-soft); border-radius: var(--radius-sm); padding: 10px 12px; margin-top: 12px; }
+.passline b { color: var(--primary-dark); }
+.stage-actions { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.inline-field { flex: 1; min-width: 120px; }
+
+/* 六模块提示词 */
+.mod-field label { display:flex; align-items:center; gap:8px; }
+.mod-en { font-size: 10px; color: var(--sub); font-weight: 400; font-family: ui-monospace, Consolas, monospace; }
+.final-prompt { background: #2E3B34; color: #E9F3EC; border-radius: var(--radius-sm); padding: 14px; font-family: ui-monospace, "SF Mono", Consolas, monospace; font-size: 12.5px; line-height: 1.7; white-space: pre-wrap; word-break: break-word; min-height: 60px; }
+.final-prompt .param { color: #F0C9A0; }
+.params-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+.params-row .inline-field { min-width: 88px; flex: 0 0 auto; }
+
+/* 判定/交付 */
+.verdict-group { display: flex; gap: 10px; margin-bottom: 14px; }
+.verdict { flex: 1; border: 1.5px solid var(--border); border-radius: var(--radius-sm); padding: 12px; cursor: pointer; text-align: center; transition: var(--transition); }
+.verdict .v-emoji { font-size: 22px; } .verdict .v-name { font-size: 13px; font-weight: 700; margin-top: 4px; }
+.verdict .v-desc { font-size: 11px; color: var(--sub); }
+.verdict.sel-pass { border-color: var(--mint); background: var(--mint-light); }
+.verdict.sel-fix { border-color: var(--accent); background: var(--accent-light); }
+.verdict.sel-redo { border-color: var(--peach); background: var(--peach-light); }
+.check-item { display: flex; align-items: flex-start; gap: 10px; padding: 9px 6px; border-bottom: 1px solid var(--border-light); }
+.check-item:last-child { border-bottom: none; }
+.check-item input { width: 18px; height: 18px; margin-top: 2px; flex-shrink: 0; accent-color: var(--primary); }
+.check-item .ck-text { font-size: 13px; }
+.check-item .ck-ref { font-size: 11px; color: var(--sub); }
+
+/* 右栏：提示词与账本 */
+.sidebar-right { width: 340px; min-width: 340px; background: var(--bg-card); border-left: 1px solid var(--border); overflow-y: auto; padding: 16px 14px; }
+.sr-card { border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; margin-bottom: 14px; }
+.sr-card h4 { font-size: 13px; color: var(--primary-dark); margin-bottom: 10px; display:flex; align-items:center; gap:6px; }
+.sr-mini { font-size: 12px; color: var(--text-light); }
+.ledger-item { font-size: 12px; padding: 8px 10px; border-left: 3px solid var(--lilac); background: var(--bg-soft); border-radius: 0 var(--radius-xs) var(--radius-xs) 0; margin-bottom: 8px; }
+.ledger-item .lg-stage { color: var(--lilac-dark); font-weight: 700; }
+.ledger-item .lg-time { color: var(--sub); font-size: 10px; float: right; }
+.ledger-empty { font-size: 12px; color: var(--sub); text-align: center; padding: 14px 0; }
+.pv-tags { display:flex; flex-wrap:wrap; gap:6px; margin-top:4px; }
+.pv-tag { font-size: 11px; padding: 3px 9px; border-radius: 12px; background: var(--bg-soft); color: var(--text-light); }
+
+/* 底部状态栏 */
+.statusbar { height: 30px; background: var(--bg-card); border-top: 1px solid var(--border); display: flex; align-items: center; padding: 0 16px; gap: 18px; font-size: 12px; color: var(--text-light); }
+.statusbar .st-log { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--mint); display: inline-block; margin-right: 5px; }
+
+/* 模态 */
+.modal-mask { position: fixed; inset: 0; background: rgba(40,40,40,.4); display: none; align-items: center; justify-content: center; z-index: 300; }
+.modal-mask.show { display: flex; }
+.modal { background: var(--bg-card); border-radius: var(--radius); width: 560px; max-width: 92vw; max-height: 86vh; overflow-y: auto; box-shadow: var(--shadow-hover); }
+.modal-head { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+.modal-head h3 { font-size: 16px; color: var(--primary-dark); }
+.modal-body { padding: 18px 20px; }
+.modal-close { background: none; border: none; font-size: 20px; cursor: pointer; color: var(--sub); }
+.cfg-row { display: grid; grid-template-columns: 130px 1fr; gap: 10px; align-items: center; margin-bottom: 12px; }
+.cfg-row label { font-size: 12px; color: var(--text-light); font-weight: 600; }
+.cfg-hint { font-size: 11px; color: var(--sub); margin-top: 10px; }
+.model-select-row { display: flex; gap: 8px; margin-top: 4px; }
+.model-select-row select { flex: 1; }
+.model-select-row input { flex: 2; }
+.tips { background: var(--sky-light); border-radius: var(--radius-sm); padding: 12px 14px; font-size: 12.5px; color: var(--sky-dark); line-height: 1.7; }
+.tips b { color: var(--text); }
+
+/* Toast */
+.toast { position: fixed; top: 66px; left: 50%; transform: translateX(-50%) translateY(-16px); background: var(--text); color: #fff; padding: 10px 20px; border-radius: 22px; font-size: 13px; opacity: 0; pointer-events: none; transition: var(--transition); z-index: 400; }
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.toast.ok { background: var(--primary-dark); } .toast.err { background: var(--peach-dark); }
+
+.sr-only { display: none; }
+.placeholder-badge { display:inline-block; font-size:10px; background:var(--lilac-light); color:var(--lilac-dark); border-radius:10px; padding:2px 8px; font-weight:700; margin-left:6px; }
+textarea.small { min-height: 44px; }
+</style>
+</head>
+<body>
+
+<!-- ===== 顶部栏 ===== -->
+<div class="topbar">
+  <div class="topbar-logo">
+    <div class="logo-icon">🖼️</div>
+    <span>PosterCraft</span>
+    <span class="version-tag">v0.22 八阶段工作流</span>
+  </div>
+  <div class="seg" id="projectTypeSeg">
+    <button class="seg-btn active" data-type="single">单张海报</button>
+    <button class="seg-btn" data-type="series">系列海报</button>
+  </div>
+  <div class="topbar-progress" id="topProgress">阶段 0 / 8 · 0 冻结</div>
+  <div class="topbar-actions">
+    <button class="btn btn-ghost btn-sm" id="btnMethod">📖 方法论</button>
+    <button class="btn btn-primary" id="btnSettings">⚙️ 模型设置</button>
+  </div>
+</div>
+
+<!-- ===== 主体三栏 ===== -->
+<div class="app-container">
+  <aside class="sidebar-left">
+    <div class="sb-title">八阶段工作流（推文方法论）</div>
+    <div id="stageList"></div>
+  </aside>
+
+  <main class="center">
+    <div class="center-scroll" id="centerScroll"><!-- 渲染当前阶段 --></div>
+  </main>
+
+  <aside class="sidebar-right">
+    <div class="sr-card">
+      <h4>🎯 当前生图提示词</h4>
+      <div id="pvPrompt" class="final-prompt" style="font-size:12px">（进入阶段 06 生成并组装六模块提示词）</div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn btn-sm btn-ghost" id="btnCopyPromptTop">📋 复制</button>
+        <button class="btn btn-sm btn-ghost" id="btnExportTop">⬇️ 导出</button>
+      </div>
+    </div>
+    <div class="sr-card">
+      <h4>🔒 冻结账本</h4>
+      <div id="pvLedger"><div class="ledger-empty">尚未冻结任何决定</div></div>
+    </div>
+    <div class="sr-card">
+      <h4>🗺️ 图片路由（门0）</h4>
+      <div id="pvRoute"><div class="ledger-empty">未判定</div></div>
+    </div>
+  </aside>
+</div>
+
+<!-- ===== 底部状态栏 ===== -->
+<div class="statusbar">
+  <span><span class="dot"></span>本地运行 · 数据存于浏览器</span>
+  <span class="st-log" id="statusLog">就绪。先在「模型设置」确认 Agnes 免费模型，或从阶段 00 开始。</span>
+</div>
+
+<!-- ===== 设置模态 ===== -->
+<div class="modal-mask" id="settingsMask">
+  <div class="modal">
+    <div class="modal-head"><h3>⚙️ 大模型设置</h3><button class="modal-close" data-close="settingsMask">✕</button></div>
+    <div class="modal-body">
+      <div class="tips" style="margin-bottom:14px">
+        <b>本工具以「输出提示词」为主。</b>文案/规范/提示词的 AI 生成走 OpenAI 兼容接口，默认内置 <b>Agnes 免费模型</b>，无需填 Key 即可用。可切换平台与模型。
+      </div>
+      <div class="cfg-row"><label>平台</label><select id="cfgPlatform"></select></div>
+      <div class="cfg-row"><label>Base URL</label><input type="text" id="cfgBaseUrl" placeholder="https://..."></div>
+      <div class="cfg-row"><label>API Key</label><input type="text" id="cfgApiKey" placeholder="留空则用内置免费模型"></div>
+      <div class="cfg-row"><label>文本模型</label><input type="text" id="cfgTextModel" placeholder="如 agnes-2.0-flash"></div>
+      <div class="cfg-row"><label>识图模型(VLM)</label><input type="text" id="cfgVlModel" placeholder="门0/参考图分析可选，占位降级"></div>
+      <div class="cfg-hint" id="cfgHint"></div>
+      <div class="row" style="margin-top:16px; justify-content:flex-end">
+        <button class="btn btn-ghost" data-close="settingsMask">取消</button>
+        <button class="btn btn-primary" id="btnSaveCfg">保存</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 方法论模态 ===== -->
+<div class="modal-mask" id="methodMask">
+  <div class="modal">
+    <div class="modal-head"><h3>📖 「一键生成海报」工作流方法论</h3><button class="modal-close" data-close="methodMask">✕</button></div>
+    <div class="modal-body" style="font-size:13px; line-height:1.8; color:var(--text)">
+      <div class="tips" style="margin-bottom:12px"><b>内核：</b>「一键」负责启动与编排，不负责取消人的判断。把随机生成逼成可交付，靠的是固定流水线 + 逐阶段确认门。</div>
+      <p style="margin-bottom:8px"><b>两层提示词</b>：第一层「总控」只建项目板、暴露缺口、不直接生图；第二层「阶段执行」每轮只服务一个阶段。</p>
+      <p style="margin-bottom:8px"><b>门0 图片路由</b>：先判断身份保真/精确文字/参考图权限/连续性/画幅，再决定路线，不看到「海报」就打开某模型。</p>
+      <p style="margin-bottom:8px"><b>八栏项目板</b>：任务与路由 → 事实与母概念 → 文案 → 视觉规范 → 构图骨架 → 生图提示词 → 诊断与后期 → QA 与交付。每栏分「已确认/待确认/禁止项」，都有产出与通过标准。</p>
+      <p style="margin-bottom:8px"><b>生图提示词六模块</b>：任务、主体关系、构图、材质、画面语言、约束（+ --ar/--raw 等参数），每块可单独调。</p>
+      <p style="margin-bottom:8px"><b>迭代</b>：结果只判「通过/可修复/需重做」，每轮只改一个主变量，已通过的决定冻结，后续不得静默改变。</p>
+      <p style="margin-bottom:0"><b>确定性分工</b>：正式中文/Logo/二维码/价格/逐字信息永远绕开生成模型，交给排版工具。</p>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================= 模块1 · 常量与配置 ================= */
+const VERSION = 'v0.22';
+const STORAGE_KEY = 'postercraft_v022_state';
+const CFG_KEY = 'postercraft_v022_cfg';
+
+const PLATFORM_REGISTRY = {
+  agnes: { name:'Agnes AI（免费内置）', baseUrl:'https://apihub.agnes-ai.com/v1',
+    builtinApiKey:'sk-lzOmCt5BzTNSyrUQ6tc2MV6P174XMKp4m2h2qKDNKnPSOUGi',
+    defaultText:'agnes-2.0-flash', defaultVl:'agnes-2.0-flash',
+    hint:'内置免费模型，无需填 Key 即可直接生成。' },
+  qwen: { name:'通义千问（DashScope）', baseUrl:'https://dashscope.aliyuncs.com/compatible-mode/v1',
+    defaultText:'qwen-plus', defaultVl:'qwen-vl-max', hint:'在阿里云百炼控制台获取 API Key。' },
+  deepseek: { name:'DeepSeek', baseUrl:'https://api.deepseek.com',
+    defaultText:'deepseek-chat', defaultVl:'', hint:'在 platform.deepseek.com 获取 Key。仅文本。' },
+  doubao: { name:'豆包（火山方舟）', baseUrl:'https://ark.cn-beijing.volces.com/api/v3',
+    defaultText:'', defaultVl:'', hint:'需创建推理接入点并填 Endpoint ID 作为模型名。' },
+  gpt: { name:'OpenAI / GPT', baseUrl:'https://api.openai.com/v1',
+    defaultText:'gpt-4o', defaultVl:'gpt-4o', hint:'OpenAI 官方 API Key。' },
+  custom: { name:'自定义（OpenAI 兼容）', baseUrl:'', defaultText:'', defaultVl:'',
+    hint:'任何 OpenAI 兼容 /chat/completions 接口。' },
+};
+
+/* 八阶段定义（0=门0 路由，1-8=项目板八栏） */
+const STAGES = [
+  { key:'route',   icon:'🧭', name:'图片路由',     sub:'门0 · 判断走哪条路线',
+    desc:'不看到「海报」就打开某个模型。先把需求整理成结构化任务，判断身份保真、精确文字、参考图权限、连续性与画幅，再决定本轮路线。',
+    pass:'已明确「本轮走哪条路线 + 为什么」，且正式中文/Logo/逐字信息已标记为「绕开生成、交给确定性后期」。' },
+  { key:'board',   icon:'🗂️', name:'任务与项目板', sub:'阶段01 · 总控提示词',
+    desc:'用总控提示词一次性建立任务卡、事实与权利边界、八阶段项目板。先提问、整理、暴露缺口，不直接生图。',
+    pass:'最多 10 个必要问题 + 缺失输入清单 + 八栏草案（每栏含 已确认/待确认/禁止项 + 产出 + 通过标准）齐全。' },
+  { key:'facts',   icon:'🧱', name:'事实与母概念', sub:'阶段02 · 先锁不能画错的事实',
+    desc:'把必须保留 / 可以艺术化 / 必须避免拆成三栏保护身份；再定一个能用一句话讲出的母概念，系列则每张承担不同叙事任务。',
+    pass:'三栏事实卡完整；母概念删掉题材名后仍能指导主体关系/构图/文案（不只是指导情绪）。' },
+  { key:'copy',    icon:'✍️', name:'文案', sub:'阶段03 · 提前决定画面要说什么',
+    desc:'先给每张海报写「信息任务」（内部指令），再分配画面与文字的职责：画面给事实与感受，文案改变理解，身份行补出处。每张只留一个主句。',
+    pass:'每张有 信息任务 + 唯一主句 + 身份行；主句只做一件事，与画面互补而非重复。' },
+  { key:'visual',  icon:'🎨', name:'视觉规范', sub:'阶段04 · 打开模型前先写规范',
+    desc:'画幅 / 留白 / 色彩（主·辅·焦点·禁止）/ 尺度与关系 / 禁区五项写清，让每轮生成都能被判断，而不是只问「好不好看」。',
+    pass:'五项都写清；已明确「哪些内容不得交给生成模型（正式中文、Logo、二维码、价格、逐字信息）」。' },
+  { key:'comp',    icon:'📐', name:'构图骨架', sub:'阶段05 · 决定主体关系',
+    desc:'规定主体之间的大小、方向、距离、视觉优先级和留白区，为「巨大主体 + 微小人物」这类关系定型。',
+    pass:'每张有可读的构图骨架（主体关系 + 视线/焦点 + 预留排版区），与母概念一致。' },
+  { key:'prompt',  icon:'🔧', name:'生图提示词', sub:'阶段06 · 六模块执行文件',
+    desc:'把提示词拆成六块：任务、主体关系、构图、材质、画面语言、约束。不堆形容词，每块对应一个可单独修改的问题。',
+    pass:'六模块齐全且各自单一；参数（--ar/--raw 等）明确；已声明不照抄项目专属答案。' },
+  { key:'diag',    icon:'🔍', name:'诊断与后期', sub:'阶段07 · 每轮只改一个变量',
+    desc:'结果出来后只判「通过 / 可修复 / 需重做」，重做时选一个主失败原因、下一轮只动一个变量，已通过的标为冻结。',
+    pass:'本轮只有一个主问题 + 一个改变量 + 明确的下一轮通过标准；冻结项已登记。' },
+  { key:'qa',      icon:'✅', name:'QA与交付', sub:'阶段08 · 终稿清单',
+    desc:'正式中文/尺寸/局部修补由可控工具完成；逐字过一遍研究题目、交付规格、事实来源、权利边界、匿名、色彩空间、像素、文件体积。',
+    pass:'交付清单逐项通过；后期放大等如实标注，不冒充模型原生分辨率。' },
+];
+
+const ROUTE_OPTIONS = [
+  { id:'preview',  name:'快速预览',   when:'找大方向、快速比较构图家族；不要同时要求精确人物/文字/事实' },
+  { id:'aesthetic',name:'审美探索',   when:'MidJourney 类，探索风格与生产底图；不承担正式中文排版' },
+  { id:'continuity',name:'连续性生产', when:'系列/多张需共享母概念与视觉系统，保持身份与尺度一致' },
+  { id:'edit',     name:'确定性编辑', when:'改图、局部修补、裁切、统一色彩；已冻结项不得静默改变' },
+  { id:'det',      name:'确定性排版', when:'正式中文、Logo、二维码、价格、逐字信息，一律绕开生成模型' },
+];
+
+const DELIVER_CHECK = [
+  { t:'研究题目与来源是否各自有记录？', ref:'事实来源' },
+  { t:'交付规格（数量/画幅/格式/截止）是否满足？', ref:'任务与路由' },
+  { t:'权利边界：哪些素材不可上传外部模型？', ref:'不可上传项' },
+  { t:'能否用一句话说出母概念？', ref:'创意' },
+  { t:'系列每张是否承担不同叙事任务？', ref:'创意/文案' },
+  { t:'文案主句是否只做一件事、与画面互补？', ref:'文案' },
+  { t:'画幅/留白/主色/焦点/尺度/禁区是否写清？', ref:'视觉规范' },
+  { t:'提示词是否含任务·主体关系·构图·材质·画面语言·约束？', ref:'六模块' },
+  { t:'本轮唯一主问题与下一轮改变量是否明确？', ref:'诊断' },
+  { t:'正式中文/Logo/尺寸/局部修补是否由可控工具完成？', ref:'确定性后期' },
+  { t:'事实·文字·匿名·色彩空间·像素·文件体积是否逐项通过？', ref:'交付' },
+];
+
+/* 六模块 */
+const MODULES = [
+  { key:'task',       zh:'任务',     en:'task',             ph:'要画什么、给谁看、达到什么理解变化（一句）' },
+  { key:'subject',    zh:'主体关系', en:'subject relation', ph:'主体之间的大小/方向/距离/优先级，如「巨大主体 + 微小人物」' },
+  { key:'composition',zh:'构图',     en:'composition',      ph:'视角、留白区、视线动线、焦点位置' },
+  { key:'material',   zh:'材质',     en:'material',         ph:'材质与工艺，如纸扎/竹骨/哑光/半透明釉色/超细低对比线' },
+  { key:'render',     zh:'画面语言', en:'render language',  ph:'渲染语言，如 high-key、通透洁净、单色焦点、无颗粒无重雾' },
+  { key:'constraint', zh:'约束',     en:'constraints',      ph:'必须避免（含伪文字/金属/皇家金）；text-free 预留排版区' },
+];
+
+/* ================= 模块2 · 数据结构与状态 ================= */
+function emptyState() {
+  return {
+    meta: { version: VERSION, projectType:'single', seriesCount: 3, updatedAt: null },
+    input: { goal:'', scene:'', delivery:'', facts:'', noupload:'', tools:'' },
+    route: { flags:{ identity:false, preciseText:false, refRight:false, continuity:false, aspect:'', delivery:'' }, chosen:'', reason:'' },
+    stageStatus: STAGES.map(()=> 'pending'),  // pending|active|draft|confirmed|frozen
+    stageResult: STAGES.map(()=>''),          // 阶段0-5,7,8 的文本产出
+    modulePrompt: { task:'',subject:'',composition:'',material:'',render:'',constraint:'', ar:'5:7', raw:true, style:'', chaos:'', seed:'' },
+    diagnosis: { verdict:'', cause:'', category:'画面语言', nextVar:'', keepFrozen:'' },
+    qa: { checks: DELIVER_CHECK.map(()=>false) },
+    frozenLedger: [],
+    selected: 0,
+  };
+}
+let S = loadState();
+function loadState(){
+  try { const raw = localStorage.getItem(STORAGE_KEY); if (raw){ const s = JSON.parse(raw); if (s && s.stageStatus && s.stageStatus.length===STAGES.length) return s; } } catch(e){}
+  return emptyState();
+}
+function persist(){ S.meta.updatedAt = new Date().toISOString(); try { localStorage.setItem(STORAGE_KEY, JSON.stringify(S)); } catch(e){} }
+
+/* ================= 模块3 · 工具函数 ================= */
+function el(id){ return document.getElementById(id); }
+function escapeHtml(str){ return (str==null?'':String(str)).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function toast(msg, type){ const t=el('toast'); t.textContent=msg; t.className='toast show '+(type||''); setTimeout(()=>t.className='toast',2200); }
+function log(msg){ el('statusLog').textContent = msg; }
+function parseJSONLoose(text){
+  if(!text) return null;
+  // 1) 整体
+  try { return JSON.parse(text); } catch(e){}
+  // 2) 抠出第一个 {...}
+  const s=text.indexOf('{'), e2=text.lastIndexOf('}');
+  if(s>=0 && e2>s){ try { return JSON.parse(text.slice(s,e2+1)); } catch(e){}
+    // 3) 宽松：替换中文引号 & 去尾逗号
+    let cand=text.slice(s,e2+1).replace(/[\u201c\u201d]/g,'"').replace(/,\s*([}\]])/g,'$1');
+    try { return JSON.parse(cand); } catch(e){}
+  }
+  return null;
+}
+function downloadFile(name, content, mime){
+  const blob=new Blob([content],{type:mime||'text/plain;charset=utf-8'});
+  const url=URL.createObjectURL(blob); const a=document.createElement('a');
+  a.href=url; a.download=name; document.body.appendChild(a); a.click();
+  setTimeout(()=>{document.body.removeChild(a); URL.revokeObjectURL(url);},100);
+}
+function copyText(t){ if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(t).then(()=>toast('已复制到剪贴板','ok')).catch(()=>fallbackCopy(t)); } else fallbackCopy(t); }
+function fallbackCopy(t){ const ta=document.createElement('textarea'); ta.value=t; document.body.appendChild(ta); ta.select(); try{document.execCommand('copy');toast('已复制','ok');}catch(e){toast('复制失败','err');} document.body.removeChild(ta); }
+
+/* ================= 模块4 · 大模型引擎（复用 v0.3 模式） ================= */
+function getCfg(){ try { return JSON.parse(localStorage.getItem(CFG_KEY)||'{}'); } catch(e){ return {}; } }
+function getActiveCfg(){
+  const cfg = getCfg(); const plat = cfg.platform || 'agnes'; const reg = PLATFORM_REGISTRY[plat] || PLATFORM_REGISTRY.agnes;
+  const apiKey = cfg.apiKey || reg.builtinApiKey || '';
+  const baseUrl = cfg.baseUrl || reg.baseUrl || '';
+  const model = cfg.textModel || reg.defaultText || 'agnes-2.0-flash';
+  if(!baseUrl) throw new Error('Base URL 未配置，请在「模型设置」填写');
+  return { platform:plat, apiKey, baseUrl, model, builtin: !!reg.builtinApiKey && !cfg.apiKey };
+}
+async function callLLM(system, user, opts){
+  opts = opts||{};
+  const c = getActiveCfg();
+  const body = { model: c.model, messages:[{role:'system',content:system},{role:'user',content:user}], temperature: opts.temp!=null?opts.temp:0.7, max_tokens: opts.max||2400 };
+  const resp = await fetch(c.baseUrl.replace(/\/$/,'') + '/chat/completions', {
+    method:'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+c.apiKey}, body: JSON.stringify(body)
+  });
+  if(!resp.ok){ const et = await resp.text().catch(()=>''); throw new Error('API '+resp.status+'：'+et.slice(0,160)); }
+  const data = await resp.json();
+  if(data.choices && data.choices[0] && data.choices[0].message) return data.choices[0].message.content;
+  throw new Error('返回格式异常');
+}
+
+/* 组装「已确认上游」上下文，喂给各阶段 */
+function upstreamContext(includeStage){
+  const parts = [];
+  const I = S.input;
+  parts.push('【项目输入】目标：'+(I.goal||'—')+'｜场景受众：'+(I.scene||'—')+'｜交付：'+(I.delivery||'—')+'｜已知事实素材：'+(I.facts||'—')+'｜不可上传/须保留：'+(I.noupload||'—'));
+  parts.push('【项目类型】'+(S.meta.projectType==='series'?('系列 '+S.meta.seriesCount+' 张'):'单张'));
+  if(S.route.chosen) parts.push('【门0路由】路线='+S.route.chosen+'｜理由='+(S.route.reason||'—'));
+  for(let i=1;i<includeStage;i++){
+    if((S.stageStatus[i]==='confirmed'||S.stageStatus[i]==='frozen') && S.stageResult[i]){
+      parts.push('【已确认 · '+STAGES[i].name+'】\n'+S.stageResult[i]);
+    }
+  }
+  return parts.join('\n\n');
+}
+
+/* ================= 模块5 · 各阶段提示词 ================= */
+function stagePrompts(idx){
+  const ctx = upstreamContext(idx);
+  const S_ = {
+    0: {
+      sys:'你是海报图像任务的路由器。不要生图、不要选具体模型品牌，只做判断并说明理由。用中文，简洁。',
+      usr:'需求：'+(S.input.goal||'(未填目标)')+'\n画幅：'+(S.route.flags.aspect||'(未定)')+'｜交付阶段：'+(S.route.flags.delivery||'(未定)')
+        +'\n勾选的风险项：'+(S.route.flags.identity?'人物身份保真 ':'')+(S.route.flags.preciseText?'精确文字 ':'')+(S.route.flags.refRight?'参考图权限存疑 ':'')+(S.route.flags.continuity?'连续性/系列 ':'')
+        +'\n候选路线：'+ROUTE_OPTIONS.map(r=>r.id+'('+r.name+')').join('、')
+        +'\n请输出：1) 建议路线 id；2) 每条判断的依据；3) 哪些内容必须绕开生成模型交给确定性后期；4) 本轮不能同时要求的东西。不超过180字。'
+    },
+    1: {
+      sys:'你是我的 AI 海报项目协作器。不要立刻生成海报，也不要替我补造事实。信息不足时标注未知，不用常识补齐。用中文输出结构化清单。',
+      usr:'请按「工作流总控」规则工作：\n1) 先提出最多 10 个真正影响方案的必要问题，并列出缺失输入；\n2) 输出八栏项目板草案（任务与路由/事实与母概念/文案/视觉规范/构图骨架/图像生成/诊断后期/QA交付），每栏区分「已确认 / 待确认 / 禁止项」并写产出与通过标准；\n3) 在我确认前不要给最终生图提示词。\n现有信息：\n'+ctx
+    },
+    2: {
+      sys:'你在为海报做事实核验与创意收敛。先锁住"不能画错的事实"，再定母概念。用中文。',
+      usr:'基于上游，输出三栏事实卡：【必须保留】【可以艺术化】【必须避免】（案例：纸扎/竹骨/人抬 vs 腾空神兽/皇家金龙/伪文字）。再给一句「母概念」（面对谁，让他从什么旧理解走向什么新理解）；若是系列，为每张写不同叙事职责，并做「删掉题材名后这句话是否仍能指导主体关系/构图/文案」的小测试。\n'+ctx
+    },
+    3: {
+      sys:'你是海报文案策划。文案不是最后塞字，而是提前决定画面要说什么。用中文。',
+      usr:'为每张海报输出：①「信息任务」（内部指令，非成稿标题，如"让观众先看见共同参与而非只看见英雄主体"）；② 唯一主句（只做一件事，画面已讲明的不重复）；③ 身份行（对象/地域/活动，清楚但不抢主标题）。\n'+ctx
+    },
+    4: {
+      sys:'你写海报视觉规范。规范不是为了束缚创意，而是让每轮生成可被判断。用中文，五项齐全。',
+      usr:'输出五项：1)画幅（按最终交付比例）；2)留白（预留标题/身份行/标识区）；3)色彩（主色/辅助色/焦点色 + 不能出现的色）；4)尺度与关系（主体大小/方向/距离/优先级）；5)禁区（正式中文、Logo、二维码、价格、逐字信息留给确定性后期）。最后给一句「本轮视觉答案」。\n'+ctx
+    },
+    5: {
+      sys:'你为海报设计构图骨架，聚焦主体关系与留白。用中文。',
+      usr:'为每张输出构图骨架：主/次主体位置与尺度关系、视线动线、单一焦点、预留排版区（明确留白在哪）。要与母概念、视觉规范一致。\n'+ctx
+    },
+    6: {
+      sys:'你是 MidJourney/文生图提示词工程师。把提示词拆成六个可调模块，不要堆形容词。必须只输出一个 JSON 对象，键固定为 task,subject,composition,material,render,constraint；值为英文短语（画面用英文更稳），constraint 里必须包含 text-free。不要 markdown 代码块、不要注释、不要多余文字。',
+      usr:'根据上游（母概念/事实禁区/文案/视觉规范/构图骨架），产出六模块生图提示词 JSON。约束里写清"必须避免"（如 airborne fantasy, metallic body, royal gold, fake writing, stamp, logo, clutter）。若某项是项目专属答案（具体颜色名等）请保留但标注需替换。\n'+ctx
+    },
+    7: {
+      sys:'你是海报诊断器。结果只判「通过 / 可修复 / 需重做」并引用可观察证据。用中文。',
+      usr:'这是本轮的验收标准、执行提示词与实际结果（见下）。请只做四件事：1) 判定并给证据；2) 若失败只选一个主原因，并指出属于 事实/创意/文案/构图/画面语言/生成参数/后期；3) 给下一轮唯一改变量 + 必须保持的冻结项；4) 写下一轮通过标准。除非主因来自提示词，否则别重写整条提示词。\n执行提示词：'+assemblePrompt()+'\n结果描述：'+(S.diagnosis.cause||'(请粘贴结果/附图描述)')+'\n'+ctx
+    },
+    8: {
+      sys:'你是交付前 QA。逐条对照清单挑出未通过项。用中文。',
+      usr:'对照「交付清单」检查整个项目，列出：未通过项 + 风险 + 补救动作，并对后期（裁切/统一色彩/局部修补/授权字体排版/导出母版）给出提醒。不要重复已完成项。\n'+ctx
+    },
+  };
+  return S_[idx];
+}
+
+/* 组装最终六模块提示词 */
+function assemblePrompt(){
+  const m = S.modulePrompt;
+  const segs = MODULES.map(x=>m[x.key] && m[x.key].trim()).filter(Boolean);
+  let p = segs.join(', ');
+  const params = [];
+  if(m.ar) params.push('--ar '+m.ar);
+  if(m.raw) params.push('--raw');
+  if(m.style) params.push('--stylize '+m.style);
+  if(m.chaos) params.push('--chaos '+m.chaos);
+  if(m.seed) params.push('--seed '+m.seed);
+  if(params.length) p += (p?'\n':'') + params.join(' ');
+  return p;
+}
+
+/* ================= 模块6 · 渲染 ================= */
+function badgeClass(st){ return ({pending:'b-pending',active:'b-active',draft:'b-draft',confirmed:'b-confirmed',frozen:'b-frozen'})[st]||'b-pending'; }
+function badgeText(st){ return ({pending:'待办',active:'进行中',draft:'草稿',confirmed:'已确认',frozen:'已冻结'})[st]||'待办'; }
+
+function renderLeft(){
+  let html='';
+  STAGES.forEach((st,i)=>{
+    const locked = i>0 && S.stageStatus[i]==='pending' && !gateOpen(i);
+    const active = S.selected===i;
+    html += '<div class="stage-item '+(active?'active ':'')+(locked?'locked':'')+'" data-stage="'+i+'">'
+      + '<div class="stage-idx">'+st.icon+'</div>'
+      + '<div class="stage-main"><div class="stage-name">'+String(i).padStart(2,'0')+' · '+st.name+'</div>'
+      + '<div class="stage-sub">'+st.sub.replace(/^[^·]*· /,'')+'</div></div>'
+      + '<div class="stage-badge '+badgeClass(S.stageStatus[i])+'">'+badgeText(S.stageStatus[i])+'</div>'
+      + '</div>';
+  });
+  el('stageList').innerHTML = html;
+  el('stageList').querySelectorAll('.stage-item').forEach(it=>{
+    it.onclick = ()=>{ selectStage(+it.dataset.stage); };
+  });
+}
+function gateOpen(i){ // 上一阶段是否已确认/冻结
+  if(i<=0) return true;
+  return S.stageStatus[i-1]==='confirmed' || S.stageStatus[i-1]==='frozen';
+}
+function selectStage(i){
+  if(i>0 && !gateOpen(i) && S.stageStatus[i]==='pending'){
+    log('⛔ 阶段 '+String(i-1).padStart(2,'0')+'「'+STAGES[i-1].name+'」尚未确认，先完成它（或点阶段内「仍要进入」跳过）。');
+  }
+  S.selected=i; if(S.stageStatus[i]==='pending') S.stageStatus[i]='active';
+  renderAll();
+}
+
+function renderCenter(){
+  const i=S.selected, st=STAGES[i];
+  const gate = gateOpen(i);
+  let html='';
+  html += '<div class="stage-head"><div class="sh-kicker">'+String(i).padStart(2,'0')+' · '+st.sub.split('·')[0].trim().toUpperCase()+'</div>'
+    + '<h2>'+st.icon+' '+st.name+'</h2><p class="desc">'+st.desc+'</p></div>';
+  if(!gate && S.stageStatus[i]==='active'){
+    html += '<div class="gate-warn"><span>⛔ 上一阶段「'+STAGES[i-1].name+'」未确认。按工作流应逐阶段推进。</span>'
+      + '<button class="btn btn-sm btn-ghost" id="btnForce">仍要进入</button></div>';
+  }
+
+  if(i===0){ html += renderRoute(); }
+  else if(i===6){ html += renderPromptStage(); }
+  else if(i===7){ html += renderDiag(); }
+  else if(i===8){ html += renderQA(); }
+  else { html += renderGenericStage(i); }
+
+  if(![0,6,7,8].includes(i)){
+    html += stageActionsHtml(i);
+  }
+  el('centerScroll').innerHTML = html;
+  bindCenter(i);
+  window.scrollTo(0,0);
+}
+
+function renderGenericStage(i){
+  const frozen = S.stageStatus[i]==='frozen';
+  return '<div class="card"><h3>🧩 生成 '+STAGES[i].name+' <span class="h-sub">以上游已确认内容为输入，AI 产出草稿后可手动编辑</span></h3>'
+    + '<div class="row"><button class="btn btn-primary btn-sm" id="btnGen">✨ 用 AI 生成本阶段</button>'
+    + '<span class="sr-mini">模型：'+(getCfg().platform?PLATFORM_REGISTRY[getCfg().platform].name:PLATFORM_REGISTRY.agnes.name)+'</span></div></div>'
+    + '<div class="card result-box"><h3>📝 本阶段产出</h3>'
+    + '<textarea id="stageText" '+(frozen?'disabled':'')+' placeholder="点上方「用 AI 生成」，或直接手写。">'+escapeHtml(S.stageResult[i])+'</textarea>'
+    + '<div class="passline"><b>通过标准：</b>'+STAGES[i].pass+'</div></div>';
+}
+
+function stageActionsHtml(i){
+  const st=S.stageStatus[i];
+  let b='';
+  if(st==='frozen'){
+    b='<span class="sr-mini">🔒 本阶段已冻结，不可静默修改。</span>';
+  } else {
+    b='<button class="btn btn-sky btn-sm" id="btnSaveDraft">💾 保存草稿</button>'
+     + '<button class="btn btn-primary btn-sm" id="btnConfirm">✅ 确认本阶段</button>'
+     + '<button class="btn btn-accent btn-sm" id="btnFreeze">🔒 确认并冻结</button>';
+  }
+  return '<div class="stage-actions">'+b+'</div>';
+}
+
+function renderRoute(){
+  const f=S.route.flags;
+  const ph = S.stageStatus[0]==='frozen';
+  let opts = ROUTE_OPTIONS.map(r=>'<option value="'+r.id+'"'+(S.route.chosen===r.id?' selected':'')+'>'+r.name+'（'+r.when+'）</option>').join('');
+  let html='';
+  html += '<div class="card"><h3>🧭 先补输入 · 再判风险 <span class="placeholder-badge">门0 · 首版以文本判断为主</span></h3>'
+    + '<div class="grid2">'
+    + '<div class="field"><label>画幅 <span class="hint">aspect</span></label><input type="text" id="rfAspect" value="'+escapeHtml(f.aspect)+'" placeholder="如 5:7 / 1:1 / 9:16"></div>'
+    + '<div class="field"><label>交付阶段 <span class="hint">delivery</span></label><input type="text" id="rfDeliver" value="'+escapeHtml(f.delivery)+'" placeholder="预览 / 定稿 / 系列一致性"></div>'
+    + '</div>'
+    + '<div class="row" style="margin-top:4px">'
+    + chk('rfIdentity','人物身份保真',f.identity)+chk('rfPreciseText','精确文字',f.preciseText)+chk('rfRefRight','参考图权限存疑',f.refRight)+chk('rfContinuity','连续性/系列',f.continuity)
+    + '</div></div>';
+  html += '<div class="card"><h3>🔀 选择路线</h3>'
+    + '<div class="field"><label>建议 / 选定路线</label><select id="rfChosen"><option value="">（未选）</option>'+opts+'</select></div>'
+    + '<div class="field"><label>判断理由 <span class="hint">为什么走这条，而不是别的</span></label><textarea class="small" id="rfReason" '+(ph?'disabled':'')+' placeholder="例：含正式中文与 Logo，须绕开生成；本轮找大方向，用快速预览">'+escapeHtml(S.route.reason)+'</textarea></div>'
+    + '<div class="row"><button class="btn btn-primary btn-sm" id="btnGenRoute">✨ AI 帮我判断</button></div>'
+    + '<div class="passline"><b>通过标准：</b>'+STAGES[0].pass+'</div></div>';
+  if(S.route.reason && ph===false){}
+  html += '<div class="stage-actions">'+(S.stageStatus[0]==='frozen'
+    ? '<span class="sr-mini">🔒 路由已冻结</span>'
+    : '<button class="btn btn-primary btn-sm" id="btnConfirm0">✅ 确认路由</button><button class="btn btn-accent btn-sm" id="btnFreeze0">🔒 确认并冻结</button>')+'</div>';
+  return html;
+}
+function chk(id,label,on){ return '<label class="pv-tag" style="cursor:pointer"><input type="checkbox" id="'+id+'"'+(on?' checked':'')+' style="width:auto;margin-right:5px;accent-color:var(--primary)">'+label+'</label>'; }
+
+function renderPromptStage(){
+  const m=S.modulePrompt; const ph=S.stageStatus[6]==='frozen'; const dis=ph?'disabled':'';
+  let html='<div class="card"><h3>🔧 六模块生图提示词 <span class="h-sub">每块对应一个可单独修改的问题，不堆形容词</span></h3>'
+    + '<div class="row"><button class="btn btn-primary btn-sm" id="btnGenModules" '+dis+'>✨ AI 生成六模块</button>'
+    + '<button class="btn btn-ghost btn-sm" id="btnClearModules" '+dis+'>清空</button></div>';
+  html += '<div class="grid2" style="margin-top:14px">';
+  MODULES.forEach(x=>{
+    html += '<div class="field mod-field"><label>'+x.zh+' <span class="mod-en">'+x.en+'</span></label>'
+      + '<textarea class="small" data-mod="'+x.key+'" '+dis+' placeholder="'+x.ph+'">'+escapeHtml(m[x.key])+'</textarea></div>';
+  });
+  html += '</div></div>';
+  html += '<div class="card"><h3>🎛️ 参数</h3><div class="params-row">'
+    + '<div class="inline-field"><label>--ar 画幅</label><input type="text" id="pmAr" value="'+escapeHtml(m.ar)+'" '+dis+'></div>'
+    + '<div class="inline-field"><label>--stylize</label><input type="text" id="pmStyle" value="'+escapeHtml(m.style)+'" '+dis+'></div>'
+    + '<div class="inline-field"><label>--chaos</label><input type="text" id="pmChaos" value="'+escapeHtml(m.chaos)+'" '+dis+'></div>'
+    + '<div class="inline-field"><label>--seed</label><input type="text" id="pmSeed" value="'+escapeHtml(m.seed)+'" '+dis+'></div>'
+    + '<div class="inline-field"><label>--raw</label><select id="pmRaw" '+dis+'><option value="1"'+(m.raw?' selected':'')+'>开（更贴字面）</option><option value="0"'+(!m.raw?' selected':'')+'>关</option></select></div>'
+    + '</div></div>';
+  html += '<div class="card"><h3>📤 成品提示词（复制去设计大模型）</h3><div class="final-prompt" id="finalBox"></div>'
+    + '<div class="row" style="margin-top:12px"><button class="btn btn-sky btn-sm" id="btnCopyFinal">📋 复制提示词</button>'
+    + '<button class="btn btn-ghost btn-sm" id="btnExportMd">⬇️ 导出全部（MD）</button>'
+    + '<div class="passline" style="flex:1;min-width:200px;margin-top:0"><b>提示：</b>正式中文/Logo/价格请在此提示词之外用确定性排版完成。</div></div>'
+    + '<div class="passline"><b>通过标准：</b>'+STAGES[6].pass+'</div></div>';
+  html += stageActionsHtml(6);
+  return html;
+}
+
+function renderDiag(){
+  const d=S.diagnosis;
+  let html='<div class="card"><h3>🔍 本轮结果判定 <span class="h-sub">只判这三类，引用可观察证据</span></h3><div class="verdict-group">'
+    + vd('pass','通过','🎉','达标，可冻结','sel-pass')
+    + vd('fixable','可修复','🛠️','交给裁切/排版/局部后期','sel-fix')
+    + vd('redo','需重做','↻','回对应阶段，只改一个变量','sel-redo')
+    + '</div>';
+  html += '<div class="grid2"><div class="field"><label>本轮实际结果 / 问题（可观察描述）</label><textarea class="small" id="dgCause" placeholder="不要写\'感觉不高级\'，写\'地面发灰、主体像独立神兽、留白被吃掉\'">'+escapeHtml(d.cause)+'</textarea></div>'
+    + '<div class="field"><label>主失败原因属于</label><select id="dgCat">'+['事实','创意','文案','构图','画面语言','生成参数','后期'].map(c=>'<option'+(d.category===c?' selected':'')+'>'+c+'</option>').join('')+'</select>'
+    + '<label style="margin-top:10px">下一轮唯一改变量</label><input type="text" id="dgNext" value="'+escapeHtml(d.nextVar)+'" placeholder="本轮只动这一项，如：删掉旧纸/颗粒/重雾，验证通透度"></div></div>';
+  html += '<div class="field"><label>必须保持不变的冻结项</label><input type="text" id="dgKeep" value="'+escapeHtml(d.keepFrozen)+'" placeholder="画幅、主体关系、母概念、已确认文案…"></div>';
+  html += '<div class="row"><button class="btn btn-primary btn-sm" id="btnGenDiag">✨ AI 诊断并给下一轮</button></div>';
+  html += '<div class="field" style="margin-top:12px"><label>诊断产出（可编辑）</label><textarea id="dgOut" class="small" style="min-height:120px">'+escapeHtml(S.stageResult[7])+'</textarea></div></div>';
+  html += '<div class="card"><h3>🔒 把已通过的决定登记为冻结</h3><div class="field"><input type="text" id="freezeText" placeholder="例：竖版5:7 已冻结 / 母概念『见势·见众·见未来』已冻结 / 朱红单一焦点已冻结"></div>'
+    + '<button class="btn btn-accent btn-sm" id="btnAddFreeze">➕ 加入冻结账本</button></div>';
+  html += '<div class="passline" style="margin-top:-4px"><b>通过标准：</b>'+STAGES[7].pass+'</div>';
+  html += '<div class="stage-actions"><button class="btn btn-sky btn-sm" id="btnSaveD7">💾 保存</button><button class="btn btn-primary btn-sm" id="btnConfirm7">✅ 确认</button><button class="btn btn-accent btn-sm" id="btnFreeze7">🔒 确认并冻结</button></div>';
+  return html;
+}
+function vd(id,em,name,desc,cls){ const on=S.diagnosis.verdict===id; return '<div class="verdict '+(on?cls:'')+'" data-v="'+id+'"><div class="v-emoji">'+em+'</div><div class="v-name">'+name+'</div><div class="v-desc">'+desc+'</div></div>'; }
+
+function renderQA(){
+  let html='<div class="card"><h3>✅ 交付前清单 <span class="h-sub">逐项过，任一未过回到对应阶段</span></h3>';
+  DELIVER_CHECK.forEach((c,i)=>{
+    html += '<div class="check-item"><input type="checkbox" data-qa="'+i+'"'+(S.qa.checks[i]?' checked':'')+'>'
+      + '<div><div class="ck-text">'+c.t+'</div><div class="ck-ref">来源：'+c.ref+'</div></div></div>';
+  });
+  html += '<div class="row" style="margin-top:10px"><button class="btn btn-primary btn-sm" id="btnGenQA">✨ AI 帮我过一遍</button>'
+    + '<span class="sr-mini" id="qaCount"></span></div></div>';
+  html += '<div class="card result-box"><h3>📋 交付备注（可编辑，写入导出）</h3><textarea id="qaNote" style="min-height:120px" placeholder="后期尺寸如实标注；授权字体逐字检查；JPG 导出规格…">'+escapeHtml(S.stageResult[8])+'</textarea>'
+    + '<div class="passline"><b>通过标准：</b>'+STAGES[8].pass+'</div></div>';
+  html += '<div class="card"><h3>⬇️ 交付导出</h3><div class="row">'
+    + '<button class="btn btn-sky btn-sm" id="btnExportMd2">导出完整工程（MD）</button>'
+    + '<button class="btn btn-ghost btn-sm" id="btnExportPrompt2">仅导出提示词（TXT）</button>'
+    + '<button class="btn btn-ghost btn-sm" id="btnReset">🗑️ 新建项目（清空）</button></div></div>';
+  return html;
+}
+
+function renderRight(){
+  // 提示词预览
+  const hasContent = MODULES.some(x=>S.modulePrompt[x.key] && S.modulePrompt[x.key].trim());
+  const fp = hasContent ? assemblePrompt() : '';
+  el('pvPrompt').innerHTML = fp ? escapeHtml(fp).replace(/(\s--[a-z].*)$/,'<span class="param">$1</span>') : '（尚未组装：进入阶段 06 填六模块）';
+  // 冻结账本
+  if(S.frozenLedger.length){
+    el('pvLedger').innerHTML = S.frozenLedger.map(f=>'<div class="ledger-item"><span class="lg-time">'+f.time+'</span><span class="lg-stage">'+f.stage+'</span><br>'+escapeHtml(f.decision)+'</div>').join('');
+  } else el('pvLedger').innerHTML = '<div class="ledger-empty">尚未冻结任何决定</div>';
+  // 路由
+  const r=S.route;
+  if(r.chosen){ const o=ROUTE_OPTIONS.find(x=>x.id===r.chosen);
+    el('pvRoute').innerHTML='<div style="font-size:13px"><b style="color:var(--primary-dark)">'+(o?o.name:r.chosen)+'</b>'
+      +'<div class="pv-tags">'+[r.flags.aspect&&('画幅 '+r.flags.aspect),r.flags.identity&&'身份保真',r.flags.preciseText&&'精确文字',r.flags.continuity&&'连续性',r.flags.refRight&&'参考图权限'].filter(Boolean).map(t=>'<span class="pv-tag">'+escapeHtml(t)+'</span>').join('')+'</div>'
+      +(r.reason?'<div class="sr-mini" style="margin-top:8px">'+escapeHtml(r.reason)+'</div>':'')+'</div>';
+  } else el('pvRoute').innerHTML='<div class="ledger-empty">未判定</div>';
+}
+function renderProgress(){
+  const done=S.stageStatus.filter(s=>s==='confirmed'||s==='frozen').length;
+  const fz=S.frozenLedger.length;
+  el('topProgress').textContent='阶段 '+done+' / 8 · '+fz+' 冻结';
+}
+function renderAll(){ renderLeft(); renderCenter(); renderRight(); renderProgress(); persist(); }
+
+/* ================= 模块7 · 交互绑定 ================= */
+function bindCenter(i){
+  if(el('btnForce')) el('btnForce').onclick=()=>{ S.stageStatus[i-1]='confirmed'; toast('已跳过上一阶段','ok'); renderAll(); };
+  // 通用阶段
+  if(el('btnGen')) el('btnGen').onclick=()=>generate(i);
+  if(el('stageText')) el('stageText').oninput=e=>{ S.stageResult[i]=e.target.value; if(S.stageStatus[i]==='confirmed')S.stageStatus[i]='draft'; persist(); renderLeft(); };
+  if(el('btnSaveDraft')) el('btnSaveDraft').onclick=()=>{ syncStageText(i); S.stageStatus[i]='draft'; renderAll(); toast('草稿已保存','ok'); };
+  if(el('btnConfirm')) el('btnConfirm').onclick=()=>{ syncStageText(i); S.stageStatus[i]='confirmed'; advance(i); renderAll(); toast('已确认，解锁下一阶段','ok'); };
+  if(el('btnFreeze')) el('btnFreeze').onclick=()=>{ syncStageText(i); addFreeze(STAGES[i].name, (S.stageResult[i]||'').slice(0,40)); S.stageStatus[i]='frozen'; advance(i); renderAll(); toast('已确认并冻结','ok'); };
+  // 路由
+  bindRoute();
+  // 提示词阶段
+  bindPromptStage();
+  // 诊断
+  bindDiag();
+  // QA
+  bindQA();
+}
+function syncStageText(i){ if(el('stageText')) S.stageResult[i]=el('stageText').value; }
+function advance(i){ const n=i+1; if(n<STAGES.length && S.stageStatus[n]==='pending') S.stageStatus[n]='active'; }
+
+function bindRoute(){
+  ['rfAspect','rfDeliver','rfReason'].forEach(id=>{ if(el(id)) el(id).oninput=e=>{ const k={rfAspect:'aspect',rfDeliver:'delivery',rfReason:'reason'}[id]; if(k==='reason')S.route.reason=e.target.value; else S.route.flags[k]=e.target.value; persist(); renderRight(); }; });
+  if(el('rfChosen')) el('rfChosen').onchange=e=>{ S.route.chosen=e.target.value; persist(); renderRight(); };
+  [['rfIdentity','identity'],['rfPreciseText','preciseText'],['rfRefRight','refRight'],['rfContinuity','continuity']].forEach(([id,k])=>{ if(el(id)) el(id).onchange=e=>{ S.route.flags[k]=e.target.checked; persist(); renderRight(); }; });
+  if(el('btnGenRoute')) el('btnGenRoute').onclick=async()=>{
+    await runAI(0, ()=>{ const p=stagePrompts(0); return callLLM(p.sys,p.usr,{max:600}); }, txt=>{ S.route.reason=txt; });
+    renderAll();
+  };
+  if(el('btnConfirm0')) el('btnConfirm0').onclick=()=>{ if(!S.route.chosen){toast('请先选路线','err');return;} S.stageStatus[0]='confirmed'; advance(0); renderAll(); toast('路由已确认','ok'); };
+  if(el('btnFreeze0')) el('btnFreeze0').onclick=()=>{ if(!S.route.chosen){toast('请先选路线','err');return;} addFreeze('门0路由', ROUTE_OPTIONS.find(x=>x.id===S.route.chosen).name); S.stageStatus[0]='frozen'; advance(0); renderAll(); toast('路由已冻结','ok'); };
+}
+
+function bindPromptStage(){
+  document.querySelectorAll('[data-mod]').forEach(ta=>{ ta.oninput=e=>{ S.modulePrompt[e.target.dataset.mod]=e.target.value; if(S.stageStatus[6]==='confirmed')S.stageStatus[6]='draft'; persist(); renderRight(); }; });
+  const pmap={pmAr:'ar',pmStyle:'style',pmChaos:'chaos',pmSeed:'seed'};
+  Object.keys(pmap).forEach(id=>{ if(el(id)) el(id).oninput=e=>{ S.modulePrompt[pmap[id]]=e.target.value; persist(); renderRight(); }; });
+  if(el('pmRaw')) el('pmRaw').onchange=e=>{ S.modulePrompt.raw=e.target.value==='1'; persist(); renderRight(); };
+  if(el('btnGenModules')) el('btnGenModules').onclick=async()=>{
+    await runAI(6, ()=>{ const p=stagePrompts(6); return callLLM(p.sys,p.usr,{max:1600,temp:0.6}); }, txt=>{
+      const j=parseJSONLoose(txt);
+      if(j && (j.task||j.subject||j.constraint)){ MODULES.forEach(x=>{ S.modulePrompt[x.key]=j[x.key]||S.modulePrompt[x.key]||''; }); return true; }
+      else { toast('模型未返回可解析 JSON，已存为「约束」草稿','err'); S.modulePrompt.constraint=txt.slice(0,500); return false; }
+    });
+    renderAll();
+  };
+  if(el('btnClearModules')) el('btnClearModules').onclick=()=>{ MODULES.forEach(x=>S.modulePrompt[x.key]=''); renderAll(); };
+  if(el('btnCopyFinal')) el('btnCopyFinal').onclick=()=>{ const p=assemblePrompt(); if(!p){toast('还没有内容','err');return;} copyText(p); };
+  if(el('btnExportMd')) el('btnExportMd').onclick=exportFull;
+  if(el('btnSaveDraft')&&i0()){/*noop*/}
+  function i0(){return false;}
+  // 阶段6 的确认/冻结按钮复用 stageActionsHtml 已绑定（btnConfirm/btnFreeze 走通用 sync，但 stageText 不存在，需单独）
+  const c6=el('btnConfirm'), f6=el('btnFreeze'), s6=el('btnSaveDraft');
+  // 覆盖：无 stageText 时 sync 会失败，这里重绑确保正确
+  if(S.selected===6){
+    if(s6) s6.onclick=()=>{ S.stageStatus[6]='draft'; renderAll(); toast('草稿已保存','ok'); };
+    if(c6) c6.onclick=()=>{ S.stageStatus[6]='confirmed'; advance(6); renderAll(); toast('已确认，解锁下一阶段','ok'); };
+    if(f6) f6.onclick=()=>{ addFreeze('六模块提示词', assemblePrompt().slice(0,50)); S.stageStatus[6]='frozen'; advance(6); renderAll(); toast('已确认并冻结','ok'); };
+  }
+  updateFinalBox();
+}
+function updateFinalBox(){ if(el('finalBox')){ const p=assemblePrompt(); el('finalBox').innerHTML = p?escapeHtml(p).replace(/(\s--[a-z].*)$/,'<span class="param">$1</span>'):'（六模块为空，暂无输出）'; } }
+
+function bindDiag(){
+  document.querySelectorAll('.verdict').forEach(v=>{ v.onclick=()=>{ S.diagnosis.verdict=v.dataset.v; renderCenter(); }; });
+  const dm={dgCause:'cause',dgNext:'nextVar',dgKeep:'keepFrozen'};
+  Object.keys(dm).forEach(id=>{ if(el(id)) el(id).oninput=e=>{ S.diagnosis[dm[id]]=e.target.value; persist(); }; });
+  if(el('dgCat')) el('dgCat').onchange=e=>{ S.diagnosis.category=e.target.value; persist(); };
+  if(el('dgOut')) el('dgOut').oninput=e=>{ S.stageResult[7]=e.target.value; if(S.stageStatus[7]==='confirmed')S.stageStatus[7]='draft'; persist(); renderLeft(); };
+  if(el('btnGenDiag')) el('btnGenDiag').onclick=async()=>{
+    await runAI(7, ()=>{ const p=stagePrompts(7); return callLLM(p.sys,p.usr,{max:900}); }, txt=>{ S.stageResult[7]=txt; });
+    renderAll();
+  };
+  if(el('btnAddFreeze')) el('btnAddFreeze').onclick=()=>{ const v=el('freezeText').value.trim(); if(!v){toast('请输入要冻结的决定','err');return;} addFreeze('诊断阶段', v); renderAll(); toast('已登记冻结','ok'); };
+  if(el('btnSaveD7')) el('btnSaveD7').onclick=()=>{ if(el('dgOut'))S.stageResult[7]=el('dgOut').value; S.stageStatus[7]='draft'; renderAll(); toast('已保存','ok'); };
+  if(el('btnConfirm7')) el('btnConfirm7').onclick=()=>{ if(el('dgOut'))S.stageResult[7]=el('dgOut').value; S.stageStatus[7]='confirmed'; advance(7); renderAll(); toast('已确认','ok'); };
+  if(el('btnFreeze7')) el('btnFreeze7').onclick=()=>{ if(el('dgOut'))S.stageResult[7]=el('dgOut').value; addFreeze('诊断阶段', '本轮判定：'+(S.diagnosis.verdict||'—')); S.stageStatus[7]='frozen'; advance(7); renderAll(); toast('已冻结','ok'); };
+}
+
+function bindQA(){
+  document.querySelectorAll('[data-qa]').forEach(cb=>{ cb.onchange=e=>{ S.qa.checks[+e.target.dataset.qa]=e.target.checked; updateQaCount(); persist(); }; });
+  updateQaCount();
+  if(el('qaNote')) el('qaNote').oninput=e=>{ S.stageResult[8]=e.target.value; persist(); };
+  if(el('btnGenQA')) el('btnGenQA').onclick=async()=>{
+    await runAI(8, ()=>{ const p=stagePrompts(8); return callLLM(p.sys,p.usr,{max:900}); }, txt=>{ S.stageResult[8]=(S.stageResult[8]?S.stageResult[8]+'\n\n':'')+txt; });
+    renderAll();
+  };
+  if(el('btnExportMd2')) el('btnExportMd2').onclick=exportFull;
+  if(el('btnExportPrompt2')) el('btnExportPrompt2').onclick=exportPromptOnly;
+  if(el('btnReset')) el('btnReset').onclick=()=>{ if(confirm('确定清空当前项目、开始新海报？（冻结账本与所有产出会清空）')){ S=emptyState(); renderAll(); toast('已开始新项目','ok'); } };
+}
+function updateQaCount(){ const done=S.qa.checks.filter(Boolean).length; const c=el('qaCount'); if(c)c.textContent='已通过 '+done+' / '+DELIVER_CHECK.length; }
+
+/* ================= 模块8 · AI 调用包装 & 冻结 ================= */
+let busy=false;
+async function runAI(stageIdx, fn, apply){
+  if(busy) return; busy=true;
+  const btn=document.querySelector('.center button'); log('⏳ '+STAGES[stageIdx].name+'：调用模型中…');
+  try {
+    const txt=(await fn()).trim();
+    const ok=apply(txt);
+    if(S.stageStatus[stageIdx]==='pending'||S.stageStatus[stageIdx]==='active') S.stageStatus[stageIdx]='draft';
+    log('✅ '+STAGES[stageIdx].name+'：已生成草稿'+(ok===false?'（需手动整理）':'') + ' · '+(getCfg().platform||'agnes'));
+  } catch(e){
+    log('❌ 调用失败：'+e.message);
+    toast('调用失败：'+e.message,'err');
+  } finally { busy=false; if(el('centerScroll')) renderCenter(); }
+}
+function addFreeze(stage, decision){
+  if(!decision) return;
+  S.frozenLedger.push({ stage, decision, time:new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'}) });
+}
+
+/* ================= 模块9 · 导出 ================= */
+function exportPromptOnly(){ const p=assemblePrompt(); if(!p){toast('还没有提示词','err');return;} downloadFile('海报提示词_'+ts()+'.txt', p, 'text/plain;charset=utf-8'); toast('已导出提示词','ok'); }
+function exportFull(){
+  const I=S.input, m=S.modulePrompt;
+  let md='# '+ (I.goal? escapeMd(I.goal):'海报项目') +' · 八阶段工作流工程\n\n';
+  md+='> PosterCraft '+VERSION+'｜导出 '+new Date().toLocaleString('zh-CN')+'｜类型：'+(S.meta.projectType==='series'?('系列'+S.meta.seriesCount+'张'):'单张')+'\n\n';
+  md+='## 项目输入\n\n';
+  md+='- 目标：'+(I.goal||'—')+'\n- 场景/受众：'+(I.scene||'—')+'\n- 交付要求：'+(I.delivery||'—')+'\n- 已知事实/素材：'+(I.facts||'—')+'\n- 不可上传/须保留：'+(I.noupload||'—')+'\n- 可用工具：'+(I.tools||'—')+'\n\n';
+  const r=S.route; const ro=ROUTE_OPTIONS.find(x=>x.id===r.chosen);
+  md+='## 00 图片路由（门0）\n\n- 路线：'+(ro?ro.name:'—')+'\n- 画幅：'+(r.flags.aspect||'—')+'｜交付阶段：'+(r.flags.delivery||'—')+'\n- 风险：'+[r.flags.identity&&'身份保真',r.flags.preciseText&&'精确文字',r.flags.refRight&&'参考图权限',r.flags.continuity&&'连续性'].filter(Boolean).join('、')+'\n- 理由：'+(r.reason||'—')+'\n\n';
+  for(let i=1;i<STAGES.length;i++){
+    if(i===6) continue; if(i===7){/*诊断*/}
+    const title = {1:'01 任务与项目板',2:'02 事实与母概念',3:'03 文案',4:'04 视觉规范',5:'05 构图骨架',7:'07 诊断与后期',8:'08 QA与交付'}[i];
+    if(!title) continue;
+    const st=S.stageStatus[i]; if(st==='pending') continue;
+    md+='## '+title+'  ['+badgeText(st)+']\n\n'+(S.stageResult[i]||'（空）')+'\n\n';
+  }
+  md+='## 06 生图提示词（六模块）\n\n';
+  MODULES.forEach(x=>{ md+='- **'+x.zh+'（'+x.en+'）**：'+(m[x.key]||'—')+'\n'; });
+  md+='- **参数**：--ar '+(m.ar||'—')+(m.raw?' --raw':'')+(m.style?' --stylize '+m.style:'')+(m.chaos?' --chaos '+m.chaos:'')+(m.seed?' --seed '+m.seed:'')+'\n\n';
+  md+='### 成品提示词\n\n```\n'+assemblePrompt()+'\n```\n\n';
+  if(S.frozenLedger.length){ md+='## 🔒 冻结账本\n\n'; S.frozenLedger.forEach(f=>{ md+='- ['+f.time+'] **'+f.stage+'**：'+f.decision+'\n'; }); md+='\n'; }
+  const passed=S.qa.checks.filter(Boolean).length;
+  md+='## ✅ 交付清单（'+passed+'/'+DELIVER_CHECK.length+'）\n\n'; DELIVER_CHECK.forEach((c,i)=>{ md+='- ['+(S.qa.checks[i]?'x':' ')+'] '+c.t+'\n'; });
+  if(S.stageResult[8]) md+='\n交付备注：\n'+S.stageResult[8]+'\n';
+  md+='\n---\n\n> 方法论：不要问「AI 能不能替我画完」，要问「这一阶段最适合交给谁负责」。\n';
+  downloadFile('海报工程_'+ts()+'.md', md, 'text/markdown;charset=utf-8'); toast('已导出完整工程','ok');
+}
+function ts(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function escapeMd(s){ return String(s).replace(/[#*`>_~]/g,''); }
+
+/* ================= 模块10 · 设置模态 ================= */
+function openSettings(){
+  const c=getCfg(); const reg=PLATFORM_REGISTRY[c.platform||'agnes'];
+  el('cfgPlatform').innerHTML=Object.keys(PLATFORM_REGISTRY).map(k=>'<option value="'+k+'"'+((c.platform||'agnes')===k?' selected':'')+'>'+PLATFORM_REGISTRY[k].name+'</option>').join('');
+  el('cfgBaseUrl').value=c.baseUrl||reg.baseUrl||'';
+  el('cfgApiKey').value=c.apiKey||(reg.builtinApiKey?'（内置，留空即可）':'');
+  el('cfgTextModel').value=c.textModel||reg.defaultText||'';
+  el('cfgVlModel').value=c.vlModel||reg.defaultVl||'';
+  el('cfgHint').textContent=reg.hint;
+  el('settingsMask').classList.add('show');
+}
+el('cfgPlatform').onchange=e=>{ const reg=PLATFORM_REGISTRY[e.target.value]; if(el('cfgBaseUrl'))el('cfgBaseUrl').value=reg.baseUrl||''; if(el('cfgTextModel'))el('cfgTextModel').value=reg.defaultText||''; if(el('cfgVlModel'))el('cfgVlModel').value=reg.defaultVl||''; el('cfgHint').textContent=reg.hint; };
+
+/* ================= 模块11 · 全局绑定 & 初始化 ================= */
+function bindGlobal(){
+  document.querySelectorAll('.modal-close,[data-close]').forEach(b=>{ b.onclick=()=>{ const id=b.dataset.close||(b.closest('.modal-mask')||{}).id; if(id)el(id).classList.remove('show'); }; });
+  document.querySelectorAll('.modal-mask').forEach(m=>{ m.onclick=e=>{ if(e.target===m)m.classList.remove('show'); }; });
+  el('btnSettings').onclick=openSettings;
+  el('btnMethod').onclick=()=>el('methodMask').classList.add('show');
+  el('btnSaveCfg').onclick=()=>{
+    const plat=el('cfgPlatform').value; let key=el('cfgApiKey').value.trim(); if(key.includes('内置')) key='';
+    const cfg={ platform:plat, apiKey:key, baseUrl:el('cfgBaseUrl').value.trim(), textModel:el('cfgTextModel').value.trim(), vlModel:el('cfgVlModel').value.trim() };
+    localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); el('settingsMask').classList.remove('show');
+    toast('设置已保存','ok'); log('模型：'+PLATFORM_REGISTRY[plat].name+' · '+(cfg.textModel||PLATFORM_REGISTRY[plat].defaultText)); renderCenter();
+  };
+  document.querySelectorAll('#projectTypeSeg .seg-btn').forEach(b=>{ b.onclick=()=>{
+    S.meta.projectType=b.dataset.type; if(b.dataset.type==='series'){ if(!S.meta.seriesCount||S.meta.seriesCount<2)S.meta.seriesCount=3; }
+    document.querySelectorAll('#projectTypeSeg .seg-btn').forEach(x=>x.classList.toggle('active',x===b));
+    persist(); renderAll();
+  }; });
+  el('btnCopyPromptTop').onclick=()=>{ const p=assemblePrompt(); if(!p){toast('还没有提示词','err');return;} copyText(p); };
+  el('btnExportTop').onclick=exportFull;
+}
+function renderInputBar(){
+  // 顶部项目输入：放进阶段1页面内，这里不额外渲染
+}
+// 在阶段1工作区顶部注入项目输入卡
+const _origGeneric = renderGenericStage;
+renderGenericStage = function(i){
+  let pre='';
+  if(i===1){
+    const I=S.input; const ph=S.stageStatus[1]==='frozen';
+    pre='<div class="card"><h3>📥 项目输入（喂给总控提示词）</h3>'
+      + fieldI('inGoal','项目目标 / 海报主题',I.goal,'填一句话说明这次要解决什么')+fieldI('inScene','使用场景与受众',I.scene,'谁看、在哪发')+fieldI('inDelivery','交付要求',I.delivery,'数量、画幅、格式、截止')+fieldI('inFacts','已知事实与可用素材',I.facts,'可核验的事实/本地资料')+fieldI('inNoupload','不可公开/不可上传/须精确保留',I.noupload,'如真人肖像、内部数据、注册商标')+fieldI('inTools','我可使用的工具',I.tools,'不确定可留空', true)
+      + '</div>';
+  }
+  return pre + _origGeneric(i);
+};
+function fieldI(id,label,val,ph,full){ return '<div class="field"'+(full?'':'')+'><label>'+label+'</label><textarea class="small" id="'+id+'" placeholder="'+ph+'">'+escapeHtml(val)+'</textarea></div>'; }
+const _bindCenter = bindCenter;
+bindCenter = function(i){
+  if(i===1){ const map={inGoal:'goal',inScene:'scene',inDelivery:'delivery',inFacts:'facts',inNoupload:'noupload',inTools:'tools'};
+    Object.keys(map).forEach(id=>{ if(el(id)) el(id).oninput=e=>{ S.input[map[id]]=e.target.value; persist(); }; }); }
+  _bindCenter(i);
+};
+
+/* 启动 */
+function init(){
+  bindGlobal();
+  document.querySelectorAll('#projectTypeSeg .seg-btn').forEach(x=>x.classList.toggle('active', x.dataset.type===S.meta.projectType));
+  if(S.selected==null)S.selected=0;
+  renderAll();
+  const c=getCfg(); log('就绪。模型：'+PLATFORM_REGISTRY[c.platform||'agnes'].name+'（内置免费可直接用）。建议用 http.server 打开。');
+}
+init();
+</script>
+</body>
+</html>

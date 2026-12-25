@@ -1,0 +1,2364 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>ESP32 青少年创客实验工作台 v2.0</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+:root{
+  --bg:#f1f5f9; --panel:#ffffff; --line:#cbd5e1; --ink:#0f172a; --muted:#64748b;
+  --accent:#2563eb; --accent-soft:#dbeafe; --green:#16a34a; --green-soft:#dcfce7;
+  --warn:#d97706; --danger:#dc2626; --code-bg:#0f172a; --code-ink:#e2e8f0;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;
+  font:13px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+button,input,select{font:inherit;color:inherit}
+
+.app{display:grid;grid-template-rows:auto minmax(0,1fr) 26px;grid-template-columns:256px minmax(0,1fr) 360px;height:100vh;height:100dvh;user-select:none}
+input,select,code,pre{user-select:text}
+
+/* Header */
+header{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:7px 12px;background:var(--panel);border-bottom:1px solid var(--line);z-index:10}
+.brand{display:flex;align-items:center;gap:8px;margin-right:4px}
+.brand-ic{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#2563eb,#0ea5e9);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
+.brand-t{display:flex;flex-direction:column;line-height:1.15}
+.brand-t b{font-size:14px;color:var(--ink)}
+.brand-t span{font-size:11px;color:var(--muted)}
+
+.grp{display:flex;align-items:center;gap:3px;padding:2px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.btn{border:0;background:transparent;padding:5px 9px;border-radius:6px;cursor:pointer;white-space:nowrap;font-size:12px;transition:all .15s}
+.btn:hover{background:#f1f5f9}
+.btn.on{background:var(--ink);color:#fff}
+.btn.chip.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.btn.run{background:#16a34a;color:#fff;font-weight:600}
+.btn.run:hover{background:#15803d}
+.btn.stop{background:#dc2626;color:#fff;font-weight:600}
+.btn.primary{background:var(--accent);color:#fff;font-weight:500}
+.btn.primary:hover{background:#1d4ed8}
+.btn.danger{color:var(--danger)}
+select.course-sel{border:1px solid var(--accent);background:#eff6ff;color:#1e40af;font-weight:600;border-radius:7px;padding:4px 8px;font-size:12px;outline:none;cursor:pointer}
+.spacer{flex:1}
+
+/* Left Sidebar */
+aside.left{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
+.aside-scroll{flex:1;overflow-y:auto;padding-bottom:12px}
+.sec-hd{padding:10px 12px 6px;font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.5px;display:flex;align-items:center;justify-content:space-between;background:var(--panel);position:sticky;top:0;z-index:2}
+.comp-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0 10px 6px}
+.comp-card{border:1px solid var(--line);border-radius:8px;padding:7px 5px;background:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;transition:.15s;text-align:center}
+.comp-card:hover{border-color:var(--accent);background:#f8fafc;transform:translateY(-1px)}
+.comp-card .ic{font-size:20px;line-height:1.1}
+.comp-card b{font-size:11px;font-weight:600;color:var(--ink)}
+.comp-card small{font-size:10px;color:var(--muted)}
+
+/* Env Simulator Box */
+.env-box{border-top:1px solid var(--line);background:#f8fafc;padding:10px 12px;max-height:38%;overflow-y:auto}
+.env-box h4{margin:0 0 8px;font-size:12px;color:var(--ink);display:flex;align-items:center;justify-content:space-between}
+.env-ctrl{margin-bottom:8px;background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:7px 9px}
+.env-ctrl label{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:4px}
+.env-ctrl label b{color:var(--accent);font-variant-numeric:tabular-nums}
+.env-ctrl input[type=range]{width:100%;accent-color:var(--accent);cursor:pointer}
+
+/* Center Stage */
+main{position:relative;display:flex;flex-direction:column;overflow:hidden;background:#f8fafc}
+.stage-wrap{position:relative;flex:1;overflow:hidden}
+#boardSvg{width:100%;height:100%;display:block;touch-action:none;cursor:default}
+#boardSvg.panning{cursor:grabbing}
+.pin-hit{cursor:crosshair}
+.pin-hit:hover .pin-dot{r:6.5;stroke-width:2.5}
+.comp-node{cursor:move}
+.wire-path{cursor:pointer;transition:stroke-width .15s}
+.wire-path:hover{stroke-width:4.5}
+
+.stage-badge{position:absolute;left:12px;top:10px;background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:10px;padding:6px 11px;font-size:11.5px;box-shadow:0 2px 8px rgba(15,23,42,.06);max-width:420px;pointer-events:none}
+.stage-badge b{color:var(--accent)}
+.pin-tip{position:absolute;display:none;background:rgba(15,23,42,.95);color:#f8fafc;padding:8px 11px;border-radius:9px;font-size:11.5px;line-height:1.45;pointer-events:none;z-index:25;max-width:290px;box-shadow:0 8px 22px rgba(15,23,42,.28);border:1.5px solid #334155}
+.pin-tip.tip-ok{background:rgba(20,83,45,.96);border-color:#4ade80}
+.pin-tip.tip-warn{background:rgba(127,29,29,.96);border-color:#f87171}
+.pin-tip.tip-info{background:rgba(30,58,138,.96);border-color:#60a5fa}
+.pin-tip .pt-hd{font-weight:700;font-size:12px;margin-bottom:2px;color:#fff}
+.pin-tip .pt-rule{color:#e2e8f0;font-size:11px}
+.pin-tip .pt-act{margin-top:4px;padding-top:3px;border-top:1px solid rgba(255,255,255,.15);color:#93c5fd;font-size:10.5px}
+.tut-howto{background:#f5f3ff;border:1px solid #ddd6fe;border-radius:6px;padding:5px 8px;font-size:11px;color:#5b21b6;margin-bottom:8px;line-height:1.4}
+
+/* Dataflow Bottom Panel */
+.dataflow-bar{height:132px;background:#ffffff;border-top:1px solid var(--line);display:flex;flex-direction:column;padding:8px 14px;overflow:hidden}
+.df-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.df-head b{font-size:12px;color:var(--ink)}
+.df-head span{font-size:11px;color:var(--muted)}
+.df-flow{display:grid;grid-template-columns:1fr 36px 1.15fr 36px 1fr;align-items:center;gap:4px;flex:1;min-height:0}
+.df-stage{border:1.5px solid #e2e8f0;border-radius:10px;padding:7px 10px;background:#f8fafc;height:100%;display:flex;flex-direction:column;justify-content:center;gap:3px;transition:all .2s;overflow:hidden}
+.df-stage.active-in{border-color:#0284c7;background:#f0f9ff;box-shadow:0 0 0 2px rgba(2,132,199,.15)}
+.df-stage.active-cpu{border-color:#7c3aed;background:#f5f3ff;box-shadow:0 0 0 2px rgba(124,58,237,.15)}
+.df-stage.active-out{border-color:#16a34a;background:#f0fdf4;box-shadow:0 0 0 2px rgba(22,163,74,.15)}
+.df-stage .st-title{font-size:11px;font-weight:700;color:var(--muted);display:flex;justify-content:space-between}
+.df-stage .st-val{font-size:12px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.df-stage .st-sub{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.df-arrow{text-align:center;font-size:18px;color:#94a3b8;font-weight:700;transition:color .2s}
+.df-arrow.lit{color:var(--accent)}
+
+/* Right Panel */
+aside.right{background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
+.rtabs{display:flex;border-bottom:1px solid var(--line);background:#f8fafc}
+.rtab{flex:1;border:0;background:transparent;padding:9px 6px;font-size:12px;font-weight:500;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent}
+.rtab.on{color:var(--accent);border-bottom-color:var(--accent);background:#fff;font-weight:600}
+.rpane{display:none;flex:1;flex-direction:column;overflow:hidden}
+.rpane.on{display:flex}
+
+/* Code Panel */
+.code-bar{display:flex;align-items:center;justify-content:space-between;padding:7px 10px;border-bottom:1px solid #e2e8f0;background:#f8fafc;gap:6px}
+.code-wrap{flex:1;overflow:auto;background:var(--code-bg);color:var(--code-ink);font:12px/1.65 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;padding:8px 0}
+.code-line{display:flex;padding:0 12px 0 0;cursor:pointer;border-left:3px solid transparent;transition:background .15s}
+.code-line:hover{background:rgba(255,255,255,.06)}
+.code-line.exec{background:rgba(37,99,235,.32);border-left-color:#38bdf8}
+.code-line.exec-hit{background:rgba(22,163,74,.32);border-left-color:#4ade80}
+.code-ln{width:34px;text-align:right;padding-right:10px;color:#64748b;flex:none;user-select:none}
+.code-tx{white-space:pre;flex:1}
+
+/* Wiring & Audit Panel */
+.scroll-pad{flex:1;overflow-y:auto;padding:12px}
+.card-title{font-size:12px;font-weight:700;margin:0 0 8px;color:var(--ink);display:flex;justify-content:space-between;align-items:center}
+.audit-item{display:flex;gap:6px;padding:7px 9px;border-radius:8px;font-size:11.5px;margin-bottom:6px;border:1px solid transparent;line-height:1.4}
+.audit-item.ok{background:#f0fdf4;border-color:#bbf7d0;color:#166534}
+.audit-item.warn{background:#fefce8;border-color:#fde68a;color:#854d0e}
+.audit-item.err{background:#fef2f2;border-color:#fecaca;color:#991b1b}
+table.wtable{width:100%;border-collapse:collapse;font-size:11.5px;margin-bottom:14px}
+table.wtable th{text-align:left;padding:5px 4px;background:#f1f5f9;color:var(--muted);border-bottom:1px solid var(--line)}
+table.wtable td{padding:5px 4px;border-bottom:1px dashed #e2e8f0}
+.wdot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+
+/* Serial Monitor */
+.serial-box{flex:1;overflow-y:auto;background:#0f172a;color:#86efac;font:11.5px/1.6 ui-monospace,Menlo,monospace;padding:10px}
+.serial-line{margin-bottom:2px}
+.serial-ts{color:#64748b;margin-right:6px}
+
+/* Footer */
+footer{grid-column:1/-1;display:flex;align-items:center;gap:14px;padding:0 12px;background:var(--panel);border-top:1px solid var(--line);font-size:11px;color:var(--muted)}
+footer b{color:var(--ink)}
+
+#toast{position:fixed;left:50%;bottom:44px;transform:translateX(-50%) translateY(14px);background:#0f172a;color:#fff;padding:7px 14px;border-radius:8px;font-size:12px;opacity:0;transition:.2s;pointer-events:none;z-index:100}
+#toast.show{opacity:1;transform:translateX(-50%)}
+
+@media (max-width:1080px){
+  .app{grid-template-columns:220px minmax(0,1fr) 300px}
+}
+@media (max-width:860px){
+  .app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(380px,1fr) auto 26px;overflow-y:auto}
+  aside.left,aside.right{height:auto;max-height:320px;border:0;border-top:1px solid var(--line)}
+}
+
+/* ===== V2.0: Step-by-step Tutorial, 3D View & A4 Print Sheet ===== */
+.btn.purple{background:#7c3aed;color:#fff;font-weight:600}
+.btn.purple:hover{background:#6d28d9}
+.btn.teal{background:#0d9488;color:#fff;font-weight:600}
+.btn.teal:hover{background:#0f766e}
+
+/* Tutorial Card Overlay */
+.tut-card{position:absolute;left:12px;top:10px;width:430px;max-width:calc(100% - 24px);background:rgba(255,255,255,.97);border:2px solid #7c3aed;border-radius:12px;padding:11px 13px;box-shadow:0 8px 24px rgba(124,58,237,.16);z-index:15;display:none}
+.tut-card.show{display:block}
+.tut-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;gap:8px}
+.tut-badge{background:#7c3aed;color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px}
+.tut-prog{flex:1;height:6px;background:#e2e8f0;border-radius:99px;overflow:hidden}
+.tut-prog-bar{height:100%;background:linear-gradient(90deg,#7c3aed,#2563eb);transition:width .25s}
+.tut-title{font-size:13px;font-weight:700;color:var(--ink);margin-bottom:3px}
+.tut-desc{font-size:11.5px;color:#475569;line-height:1.45;margin-bottom:9px}
+.tut-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.tut-actions .btn{border:1px solid var(--line);background:#fff;padding:4px 9px;font-size:11.5px}
+.tut-actions .btn.do-step{background:#7c3aed;color:#fff;border-color:#7c3aed;font-weight:600}
+.tut-actions .btn.do-step:hover{background:#6d28d9}
+
+@keyframes pinPulse{
+  0%{transform:scale(1);opacity:.95}
+  70%{transform:scale(2.1);opacity:0}
+  100%{transform:scale(2.1);opacity:0}
+}
+.pin-pulse{fill:none;stroke:#7c3aed;stroke-width:2.4;transform-box:fill-box;transform-origin:center;animation:pinPulse 1.35s ease-out infinite;pointer-events:none}
+
+/* 3D Stereo View Overlay */
+#stage3dWrap{position:absolute;inset:0;display:none;background:radial-gradient(circle at 50% 35%, #f8fafc 0%, #e2e8f0 100%);z-index:12}
+#stage3dWrap.show{display:block}
+#canvas3d{width:100%;height:100%;display:block;cursor:grab}
+#canvas3d:active{cursor:grabbing}
+.v3d-bar{position:absolute;top:12px;right:12px;display:flex;gap:4px;background:rgba(255,255,255,.94);padding:4px;border-radius:10px;border:1px solid var(--line);box-shadow:0 4px 12px rgba(15,23,42,.08);z-index:14}
+.v3d-hint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:rgba(15,23,42,.82);color:#fff;padding:5px 12px;border-radius:99px;font-size:11px;pointer-events:none;z-index:14;white-space:nowrap}
+
+/* A4 Worksheet Preview Modal */
+.modal-mask{position:fixed;inset:0;background:rgba(15,23,42,.62);z-index:200;display:none;flex-direction:column;align-items:center;overflow-y:auto;padding:18px 16px 32px}
+.modal-mask.show{display:flex}
+.modal-bar{width:210mm;max-width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;background:#0f172a;color:#fff;padding:10px 14px;border-radius:10px 10px 0 0;position:sticky;top:0;z-index:5}
+.modal-bar b{font-size:13px}
+.modal-bar-btns{display:flex;gap:6px}
+.a4-sheet{width:210mm;min-height:297mm;max-width:100%;background:#ffffff;color:#0f172a;padding:11mm 12mm;box-shadow:0 12px 36px rgba(0,0,0,.35);border-radius:0 0 8px 8px;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+.a4-hd{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #0f172a;padding-bottom:6px;margin-bottom:8px}
+.a4-hd h1{margin:0;font-size:17px;color:#0f172a;line-height:1.2}
+.a4-hd .a4-sub{font-size:10.5px;color:#475569;margin-top:2px}
+.a4-meta{font-size:10.5px;color:#334155;text-align:right;line-height:1.6}
+.a4-goal{background:#f8fafc;border:1px solid #cbd5e1;border-left:3.5px solid #2563eb;border-radius:4px;padding:6px 9px;font-size:11px;margin-bottom:8px;line-height:1.45}
+.a4-bom{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
+.a4-bom span{background:#e0f2fe;color:#0369a1;padding:1px 7px;border-radius:4px;font-size:10px;font-weight:600}
+.a4-sec-t{font-size:11.5px;font-weight:700;color:#0f172a;margin:8px 0 4px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #e2e8f0;padding-bottom:2px}
+.a4-diag{border:1px solid #cbd5e1;border-radius:6px;background:#f8fafc;padding:4px;height:68mm;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.a4-diag svg{width:100%;height:100%}
+.a4-grid{display:grid;grid-template-columns:1.05fr 1fr;gap:8px;margin-top:6px}
+.a4-tbl{width:100%;border-collapse:collapse;font-size:9.8px}
+.a4-tbl th{background:#f1f5f9;color:#334155;text-align:left;padding:3.5px 4px;border:1px solid #cbd5e1;font-weight:700}
+.a4-tbl td{padding:3px 4px;border:1px solid #cbd5e1;vertical-align:middle}
+.a4-code{background:#f8fafc;border:1px solid #cbd5e1;border-radius:5px;padding:6px 8px;font:9.2px/1.42 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word;color:#0f172a;margin:0;max-height:106mm;overflow:hidden}
+.a4-think{margin-top:8px;border:1px dashed #94a3b8;border-radius:6px;padding:7px 9px;font-size:10.5px;line-height:1.6}
+.a4-line{border-bottom:1px dotted #94a3b8;height:16px;margin-top:2px}
+
+@media print{
+  @page{size:A4 portrait;margin:8mm}
+  body{background:#fff !important;overflow:visible !important}
+  .app,#toast,.modal-bar{display:none !important}
+  .modal-mask{position:static !important;background:none !important;padding:0 !important;display:block !important;overflow:visible !important}
+  .a4-sheet{width:100% !important;min-height:auto !important;box-shadow:none !important;padding:0 !important;border-radius:0 !important}
+}
+
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="brand-ic">32</div>
+      <div class="brand-t">
+        <b>ESP32 创客实验工作台 v2.0</b>
+        <span>分步教学 · 3D翻转 · 实时代码 · A4实验单</span>
+      </div>
+    </div>
+
+    <select class="course-sel" id="courseSelect" title="选择创客课程场景">
+      <option value="temp_monitor">课程1：智能温湿度监测报警器</option>
+      <option value="smart_light">课程2：光控自动感应小夜灯</option>
+      <option value="ultra_gate">课程3：超声波智能道闸抬杆</option>
+      <option value="doorbell">课程4：按键声光互动门铃</option>
+      <option value="blank">空白实验台（自由搭建）</option>
+    </select>
+
+    <div class="grp" title="切换 2D 接线平面 / 3D 立体翻转视图">
+      <button class="btn on" id="btnView2D">2D 接线</button>
+      <button class="btn" id="btnView3D">🧊 3D 立体</button>
+    </div>
+
+    <button class="btn purple" id="btnTutorial" title="逐根引导完成本课接线">🧭 分步教学</button>
+
+    <div class="grp">
+      <button class="btn run" id="btnRun">▶ 运行仿真</button>
+      <button class="btn" id="btnStep" title="单步执行一次循环">⏭ 单步</button>
+      <button class="btn chip" id="btnSlow" title="0.5x 教学慢放数据流">慢放 0.5x</button>
+    </div>
+
+    <div class="grp">
+      <button class="btn" id="btnFit" title="重置画布缩放">适应</button>
+      <button class="btn" id="btnUndo" title="撤销上一步接线操作 (Ctrl+Z)">↩ 撤销</button>
+      <button class="btn danger" id="btnClearWires" title="清空当前全部杜邦线">清空</button>
+      <button class="btn" id="btnRestoreWires" title="一键恢复当前课程标准接线" style="color:var(--accent);font-weight:600">🔄 复原</button>
+    </div>
+
+    <div class="spacer"></div>
+    <button class="btn teal" id="btnExportA4" title="生成可课堂打印的单页 A4 实验指导单">🖨 导出A4实验单</button>
+    <button class="btn primary" id="btnExport" title="导出高清接线图 PNG">📤 PNG</button>
+  </header>
+
+  <!-- 左侧：外设库 + 环境模拟器 -->
+  <aside class="left">
+    <div class="aside-scroll">
+      <div class="sec-hd">传感器（点击添加）</div>
+      <div class="comp-grid" id="libSensors"></div>
+      <div class="sec-hd">显示模块（点击添加）</div>
+      <div class="comp-grid" id="libDisplays"></div>
+      <div class="sec-hd">执行器（点击添加）</div>
+      <div class="comp-grid" id="libActuators"></div>
+    </div>
+    <div class="env-box">
+      <h4>🎛️ 现场环境模拟 <small style="color:var(--muted);font-weight:400">实时驱动仿真</small></h4>
+      <div id="envControls"></div>
+    </div>
+  </aside>
+
+  <!-- 中间：SVG 电路实验台 + 底部数据流图 -->
+  <main>
+    <div class="stage-wrap" id="stageWrap">
+      <svg id="boardSvg" viewBox="0 0 1000 620">
+        <defs>
+          <pattern id="dotGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+            <circle cx="2" cy="2" r="1.2" fill="#cbd5e1"/>
+          </pattern>
+          <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+            <feGaussianBlur stdDeviation="5" result="b"/>
+            <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+        </defs>
+        <rect x="-2000" y="-2000" width="5000" height="5000" fill="url(#dotGrid)" data-bg="1"/>
+        <g id="gBoard"></g>
+        <g id="gComps"></g>
+        <g id="gWires"></g>
+        <g id="gDraftWire" pointer-events="none"></g>
+        <g id="gParticles" pointer-events="none"></g>
+      </svg>
+      <div class="stage-badge" id="courseBadge"></div>
+      <div class="tut-card" id="tutCard"></div>
+      <div class="pin-tip" id="pinTip"></div>
+
+      <!-- 3D 立体接线翻转视图容器 -->
+      <div id="stage3dWrap">
+        <canvas id="canvas3d"></canvas>
+        <div class="v3d-bar">
+          <button class="btn chip on" id="btn3dIso">斜视全览</button>
+          <button class="btn chip" id="btn3dTop">正面俯视</button>
+          <button class="btn chip" id="btn3dFlip">🔄 背面焊盘翻转</button>
+        </div>
+        <div class="v3d-hint" id="v3dHint">左键旋转 · 右键平移 · 滚轮缩放 · 点击「背面焊盘翻转」查看 ESP32 底部丝印与焊盘</div>
+      </div>
+    </div>
+
+    <!-- 实时数据流拓扑面板 -->
+    <div class="dataflow-bar">
+      <div class="df-head">
+        <b>⚡ 实时程序执行与数据流图</b>
+        <span id="dfPhase">状态：待机（点击运行或单步观察数据流动）</span>
+      </div>
+      <div class="df-flow">
+        <div class="df-stage" id="dfIn">
+          <div class="st-title"><span>① 输入采集 (Input)</span><span id="dfInPin">—</span></div>
+          <div class="st-val" id="dfInVal">等待采集...</div>
+          <div class="st-sub" id="dfInSub">拖动左侧环境滑块可改变传感器读数</div>
+        </div>
+        <div class="df-arrow" id="dfArr1">➔</div>
+        <div class="df-stage" id="dfCpu">
+          <div class="st-title"><span>② ESP32 逻辑判断 (CPU)</span><span>loop()</span></div>
+          <div class="st-val" id="dfCpuVal">等待执行逻辑...</div>
+          <div class="st-sub" id="dfCpuSub">自动对照右侧高亮代码行</div>
+        </div>
+        <div class="df-arrow" id="dfArr2">➔</div>
+        <div class="df-stage" id="dfOut">
+          <div class="st-title"><span>③ 输出驱动 (Output)</span><span id="dfOutPin">—</span></div>
+          <div class="st-val" id="dfOutVal">等待输出指令...</div>
+          <div class="st-sub" id="dfOutSub">驱动屏幕 / LED / 蜂鸣器 / 舵机</div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- 右侧：自动编程面板 / 接线体检 / 串口监视器 -->
+  <aside class="right">
+    <div class="rtabs" id="rtabs">
+      <button class="rtab on" data-rt="code">💻 功能代码</button>
+      <button class="rtab" data-rt="wire">📋 接线与体检</button>
+      <button class="rtab" data-rt="serial">📟 串口监视器</button>
+    </div>
+
+    <div class="rpane on" id="rpane-code">
+      <div class="code-bar">
+        <div class="grp">
+          <button class="btn chip on" data-lang="micropython">MicroPython</button>
+          <button class="btn chip" data-lang="arduino">Arduino C++</button>
+        </div>
+        <button class="btn" id="btnCopyCode">📋 复制代码</button>
+      </div>
+      <div class="code-wrap" id="codeView"></div>
+    </div>
+
+    <div class="rpane" id="rpane-wire">
+      <div class="scroll-pad" id="wireAuditView"></div>
+    </div>
+
+    <div class="rpane" id="rpane-serial">
+      <div class="code-bar">
+        <span style="font-size:11.5px;color:var(--muted)">波特率 115200 bps</span>
+        <button class="btn" id="btnClearSerial">清空日志</button>
+      </div>
+      <div class="serial-box" id="serialView"></div>
+    </div>
+  </aside>
+
+  <footer>
+    <span>当前连线 <b id="stWires">0</b> 根</span>
+    <span>外设 <b id="stComps">0</b> 个</span>
+    <span>操作提示：<b>点击任意两个引脚即可连线</b> · <b>点击杜邦线可删除</b> · <b>拖动外设可调整布局</b></span>
+    <span class="spacer"></span>
+    <span id="stExec">已就绪</span>
+  </footer>
+</div>
+
+
+<!-- 单页 A4 课程实验指导单预览与打印模态框 -->
+<div class="modal-mask" id="a4Modal">
+  <div class="modal-bar">
+    <b>🖨 单页 A4 课程实验指导单预览（含接线图 · 引脚对照表 · 完整代码）</b>
+    <div class="modal-bar-btns">
+      <button class="btn run" id="btnA4Print">🖨 打印 / 另存 PDF</button>
+      <button class="btn primary" id="btnA4Download">💾 下载独立打印网页</button>
+      <button class="btn" style="background:#334155;color:#fff" id="btnA4Close">✕ 关闭</button>
+    </div>
+  </div>
+  <div class="a4-sheet" id="a4Sheet"></div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* =====================================================================
+ * 1. ESP32-WROOM-32 (30-Pin) 引脚定义与外设元器件库
+ * ===================================================================== */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let _id = 1;
+const uid = p => p + (_id++);
+
+// 左侧 15 脚 + 右侧 15 脚（真实 ESP32 DevKit V1 30-pin 排列）
+const ESP32_LEFT = [
+  { id:'EN',     label:'EN',     kind:'CTRL', desc:'复位使能脚 (不可作GPIO)' },
+  { id:'GPIO36', label:'VP/36',  kind:'ADC_IN', gpio:36, desc:'ADC1_0 · 仅输入(不可输出)' },
+  { id:'GPIO39', label:'VN/39',  kind:'ADC_IN', gpio:39, desc:'ADC1_3 · 仅输入(不可输出)' },
+  { id:'GPIO34', label:'D34',    kind:'ADC_IN', gpio:34, desc:'ADC1_6 · 仅输入(适合接模拟传感器)' },
+  { id:'GPIO35', label:'D35',    kind:'ADC_IN', gpio:35, desc:'ADC1_7 · 仅输入(适合接光敏/电位器)' },
+  { id:'GPIO32', label:'D32',    kind:'GPIO',   gpio:32, desc:'GPIO32 · 支持ADC/PWM/触控' },
+  { id:'GPIO33', label:'D33',    kind:'GPIO',   gpio:33, desc:'GPIO33 · 支持ADC/PWM/触控' },
+  { id:'GPIO25', label:'D25',    kind:'GPIO',   gpio:25, desc:'GPIO25 · 支持DAC/PWM/数字IO' },
+  { id:'GPIO26', label:'D26',    kind:'GPIO',   gpio:26, desc:'GPIO26 · 支持DAC/PWM/数字IO' },
+  { id:'GPIO27', label:'D27',    kind:'GPIO',   gpio:27, desc:'GPIO27 · 通用IO/PWM' },
+  { id:'GPIO14', label:'D14',    kind:'GPIO',   gpio:14, desc:'GPIO14 · 通用IO/PWM' },
+  { id:'GPIO12', label:'D12',    kind:'GPIO',   gpio:12, desc:'GPIO12 · 启动注意脚(勿上拉)' },
+  { id:'GPIO13', label:'D13',    kind:'GPIO',   gpio:13, desc:'GPIO13 · 通用IO/PWM' },
+  { id:'GND_L',  label:'GND',    kind:'GND',    desc:'电源负极 / 共地 (0V)' },
+  { id:'VIN',    label:'VIN 5V', kind:'VCC5',   desc:'5V 电源输出(适合舵机/超声波)' },
+];
+const ESP32_RIGHT = [
+  { id:'GPIO23', label:'D23',    kind:'GPIO',   gpio:23, desc:'GPIO23 · SPI MOSI / 通用IO' },
+  { id:'GPIO22', label:'D22 SCL',kind:'I2C_SCL',gpio:22, desc:'GPIO22 · 默认 I2C 时钟线 (SCL)' },
+  { id:'TX0',    label:'TX0',    kind:'UART',   gpio:1,  desc:'串口发送 (调试占用，慎用)' },
+  { id:'RX0',    label:'RX0',    kind:'UART',   gpio:3,  desc:'串口接收 (调试占用，慎用)' },
+  { id:'GPIO21', label:'D21 SDA',kind:'I2C_SDA',gpio:21, desc:'GPIO21 · 默认 I2C 数据线 (SDA)' },
+  { id:'GPIO19', label:'D19',    kind:'GPIO',   gpio:19, desc:'GPIO19 · 通用IO/PWM' },
+  { id:'GPIO18', label:'D18',    kind:'GPIO',   gpio:18, desc:'GPIO18 · 通用IO/PWM' },
+  { id:'GPIO5',  label:'D5',     kind:'GPIO',   gpio:5,  desc:'GPIO5 · 通用IO/PWM' },
+  { id:'GPIO17', label:'D17',    kind:'GPIO',   gpio:17, desc:'GPIO17 · UART2 TX / 通用IO' },
+  { id:'GPIO16', label:'D16',    kind:'GPIO',   gpio:16, desc:'GPIO16 · UART2 RX / 通用IO' },
+  { id:'GPIO4',  label:'D4',     kind:'GPIO',   gpio:4,  desc:'GPIO4 · 通用IO/PWM(常接DHT11)' },
+  { id:'GPIO2',  label:'D2 LED', kind:'GPIO',   gpio:2,  desc:'GPIO2 · 板载蓝色LED / 通用IO' },
+  { id:'GPIO15', label:'D15',    kind:'GPIO',   gpio:15, desc:'GPIO15 · 通用IO/PWM' },
+  { id:'GND_R',  label:'GND',    kind:'GND',    desc:'电源负极 / 共地 (0V)' },
+  { id:'V33',    label:'3V3',    kind:'VCC3',   desc:'3.3V 稳压电源输出(适合传感器/OLED)' },
+];
+const ALL_BOARD_PINS = [...ESP32_LEFT, ...ESP32_RIGHT];
+
+const COMP_CATALOG = {
+  dht11: {
+    cat:'sensor', name:'DHT11 温湿度', ic:'🌡️', w:116, h:102, desc:'单总线数字温湿度传感器',
+    pins:[
+      { id:'VCC', label:'VCC', rx:116, ry:26, kind:'VCC', color:'#dc2626' },
+      { id:'DATA',label:'DAT', rx:116, ry:52, kind:'SIG_IN', color:'#16a34a' },
+      { id:'GND', label:'GND', rx:116, ry:78, kind:'GND', color:'#1e293b' },
+    ]
+  },
+  hcsr04: {
+    cat:'sensor', name:'HC-SR04 超声波', ic:'📡', w:136, h:92, desc:'超声波测距模块 (2~200cm)',
+    pins:[
+      { id:'VCC', label:'VCC', rx:136, ry:18, kind:'VCC', color:'#dc2626' },
+      { id:'TRIG',label:'TRG', rx:136, ry:38, kind:'SIG_OUT', color:'#2563eb' },
+      { id:'ECHO',label:'ECH', rx:136, ry:58, kind:'SIG_IN', color:'#0891b2' },
+      { id:'GND', label:'GND', rx:136, ry:78, kind:'GND', color:'#1e293b' },
+    ]
+  },
+  ldr: {
+    cat:'sensor', name:'光敏传感器', ic:'☀️', w:116, h:90, desc:'环境光强模拟传感器 (ADC)',
+    pins:[
+      { id:'VCC', label:'VCC', rx:116, ry:22, kind:'VCC', color:'#dc2626' },
+      { id:'AO',  label:'AO',  rx:116, ry:46, kind:'SIG_ADC', color:'#d97706' },
+      { id:'GND', label:'GND', rx:116, ry:70, kind:'GND', color:'#1e293b' },
+    ]
+  },
+  button: {
+    cat:'sensor', name:'轻触按键模块', ic:'🔘', w:108, h:82, desc:'数字输入按键开关',
+    pins:[
+      { id:'SIG', label:'SIG', rx:108, ry:28, kind:'SIG_IN', color:'#7c3aed' },
+      { id:'GND', label:'GND', rx:108, ry:56, kind:'GND', color:'#1e293b' },
+    ]
+  },
+  oled: {
+    cat:'display', name:'0.96" OLED屏', ic:'🖥️', w:148, h:108, desc:'I2C 128×64 像素显示屏',
+    pins:[
+      { id:'GND', label:'GND', rx:0, ry:20, kind:'GND', color:'#1e293b' },
+      { id:'VCC', label:'VCC', rx:0, ry:42, kind:'VCC', color:'#dc2626' },
+      { id:'SCL', label:'SCL', rx:0, ry:64, kind:'I2C_SCL', color:'#7c3aed' },
+      { id:'SDA', label:'SDA', rx:0, ry:86, kind:'I2C_SDA', color:'#2563eb' },
+    ]
+  },
+  led: {
+    cat:'display', name:'LED 发光二极管', ic:'💡', w:104, h:84, desc:'支持高低电平与 PWM 调光',
+    pins:[
+      { id:'IN',  label:'IN+', rx:0, ry:28, kind:'SIG_OUT', color:'#f59e0b' },
+      { id:'GND', label:'GND', rx:0, ry:56, kind:'GND', color:'#1e293b' },
+    ]
+  },
+  rgb: {
+    cat:'display', name:'RGB 全彩灯', ic:'🌈', w:112, h:94, desc:'单总线 / PWM 彩色状态灯',
+    pins:[
+      { id:'VCC', label:'VCC', rx:0, ry:22, kind:'VCC', color:'#dc2626' },
+      { id:'DIN', label:'DIN', rx:0, ry:48, kind:'SIG_OUT', color:'#ec4899' },
+      { id:'GND', label:'GND', rx:0, ry:74, kind:'GND', color:'#1e293b' },
+    ]
+  },
+  servo: {
+    cat:'actuator', name:'SG90 舵机', ic:'⚙️', w:132, h:102, desc:'0°~180° PWM 角度控制舵机',
+    pins:[
+      { id:'SIG', label:'PWM', rx:0, ry:24, kind:'SIG_OUT', color:'#ea580c' },
+      { id:'VCC', label:'5V',  rx:0, ry:52, kind:'VCC', color:'#dc2626' },
+      { id:'GND', label:'GND', rx:0, ry:80, kind:'GND', color:'#1e293b' },
+    ]
+  },
+  buzzer: {
+    cat:'actuator', name:'有源蜂鸣器', ic:'🔔', w:108, h:86, desc:'高电平触发声音报警器',
+    pins:[
+      { id:'IO',  label:'I/O', rx:0, ry:28, kind:'SIG_OUT', color:'#0ea5e9' },
+      { id:'GND', label:'GND', rx:0, ry:58, kind:'GND', color:'#1e293b' },
+    ]
+  }
+};
+
+/* =====================================================================
+ * 2. 四大内置青少年创客课程场景模板
+ * ===================================================================== */
+const COURSES = {
+  temp_monitor: {
+    title:'课程1：智能温湿度监测报警器',
+    goal:'采集环境温湿度并在 OLED 屏幕实时显示；当温度 > 30℃ 时自动触发蜂鸣器高温预警。',
+    env:{ temp:28, humi:58, dist:60, light:65, btn:false },
+    board:{ x:400, y:74 },
+    components:[
+      { id:'c_dht', type:'dht11', x:96, y:180 },
+      { id:'c_oled', type:'oled', x:760, y:120 },
+      { id:'c_buz', type:'buzzer', x:770, y:350 },
+    ],
+    wires:[
+      { id:'w1', from:'c_dht.VCC',  to:'board.V33',    color:'#dc2626' },
+      { id:'w2', from:'c_dht.DATA', to:'board.GPIO4',  color:'#16a34a' },
+      { id:'w3', from:'c_dht.GND',  to:'board.GND_L',  color:'#334155' },
+      { id:'w4', from:'c_oled.VCC', to:'board.V33',    color:'#dc2626' },
+      { id:'w5', from:'c_oled.GND', to:'board.GND_R',  color:'#334155' },
+      { id:'w6', from:'c_oled.SCL', to:'board.GPIO22', color:'#7c3aed' },
+      { id:'w7', from:'c_oled.SDA', to:'board.GPIO21', color:'#2563eb' },
+      { id:'w8', from:'c_buz.IO',   to:'board.GPIO18', color:'#0ea5e9' },
+      { id:'w9', from:'c_buz.GND',  to:'board.GND_R',  color:'#334155' },
+    ]
+  },
+  smart_light: {
+    title:'课程2：光控自动感应小夜灯',
+    goal:'通过 ADC 引脚读取光敏传感器电压，环境光越暗（光照 < 40%），PWM 调光让 LED 与 RGB 越亮。',
+    env:{ temp:25, humi:50, dist:80, light:25, btn:false },
+    board:{ x:400, y:74 },
+    components:[
+      { id:'c_ldr', type:'ldr', x:98, y:170 },
+      { id:'c_led', type:'led', x:770, y:150 },
+      { id:'c_rgb', type:'rgb', x:770, y:330 },
+    ],
+    wires:[
+      { id:'w1', from:'c_ldr.VCC', to:'board.V33',    color:'#dc2626' },
+      { id:'w2', from:'c_ldr.AO',  to:'board.GPIO34', color:'#d97706' },
+      { id:'w3', from:'c_ldr.GND', to:'board.GND_L',  color:'#334155' },
+      { id:'w4', from:'c_led.IN',  to:'board.GPIO2',  color:'#f59e0b' },
+      { id:'w5', from:'c_led.GND', to:'board.GND_R',  color:'#334155' },
+      { id:'w6', from:'c_rgb.VCC', to:'board.V33',    color:'#dc2626' },
+      { id:'w7', from:'c_rgb.DIN', to:'board.GPIO5',  color:'#ec4899' },
+      { id:'w8', from:'c_rgb.GND', to:'board.GND_R',  color:'#334155' },
+    ]
+  },
+  ultra_gate: {
+    title:'课程3：超声波智能道闸抬杆',
+    goal:'利用 HC-SR04 超声波检测车辆距离；当距离 < 35cm 时驱动 SG90 舵机旋转至 90° 抬杆放行并点亮绿灯。',
+    env:{ temp:25, humi:50, dist:24, light:70, btn:false },
+    board:{ x:400, y:74 },
+    components:[
+      { id:'c_us',    type:'hcsr04', x:84, y:180 },
+      { id:'c_servo', type:'servo',  x:765, y:140 },
+      { id:'c_led',   type:'led',    x:775, y:340 },
+    ],
+    wires:[
+      { id:'w1', from:'c_us.VCC',    to:'board.VIN',    color:'#dc2626' },
+      { id:'w2', from:'c_us.TRIG',   to:'board.GPIO26', color:'#2563eb' },
+      { id:'w3', from:'c_us.ECHO',   to:'board.GPIO27', color:'#0891b2' },
+      { id:'w4', from:'c_us.GND',    to:'board.GND_L',  color:'#334155' },
+      { id:'w5', from:'c_servo.SIG', to:'board.GPIO18', color:'#ea580c' },
+      { id:'w6', from:'c_servo.VCC', to:'board.VIN',    color:'#dc2626' },
+      { id:'w7', from:'c_servo.GND', to:'board.GND_R',  color:'#334155' },
+      { id:'w8', from:'c_led.IN',    to:'board.GPIO2',  color:'#16a34a' },
+      { id:'w9', from:'c_led.GND',   to:'board.GND_R',  color:'#334155' },
+    ]
+  },
+  doorbell: {
+    title:'课程4：按键声光互动门铃',
+    goal:'检测轻触按键数字输入状态（上拉输入）；访客按下按键时，同步点亮门铃指示灯并触发蜂鸣器提示。',
+    env:{ temp:24, humi:50, dist:100, light:70, btn:true },
+    board:{ x:400, y:74 },
+    components:[
+      { id:'c_btn', type:'button', x:100, y:210 },
+      { id:'c_buz', type:'buzzer', x:770, y:160 },
+      { id:'c_led', type:'led',    x:770, y:330 },
+    ],
+    wires:[
+      { id:'w1', from:'c_btn.SIG', to:'board.GPIO13', color:'#7c3aed' },
+      { id:'w2', from:'c_btn.GND', to:'board.GND_L',  color:'#334155' },
+      { id:'w3', from:'c_buz.IO',  to:'board.GPIO18', color:'#0ea5e9' },
+      { id:'w4', from:'c_buz.GND', to:'board.GND_R',  color:'#334155' },
+      { id:'w5', from:'c_led.IN',  to:'board.GPIO2',  color:'#f59e0b' },
+      { id:'w6', from:'c_led.GND', to:'board.GND_R',  color:'#334155' },
+    ]
+  },
+  blank: {
+    title:'空白实验台（自由搭建）',
+    goal:'从左侧元器件库点击添加任意传感器与执行器，点击引脚自由连接杜邦线，右侧代码将实时跟随生成。',
+    env:{ temp:26, humi:55, dist:50, light:60, btn:false },
+    board:{ x:400, y:74 },
+    components:[],
+    wires:[]
+  }
+};
+
+/* =====================================================================
+ * 3. 全局状态与引脚坐标计算
+ * ===================================================================== */
+let state = {
+  courseId: 'temp_monitor',
+  board: { x:400, y:74, w:196, h:452 },
+  components: [],
+  wires: [],
+  env: { temp:28, humi:58, dist:60, light:65, btn:false },
+  simOut: { oledLines:['ESP32 Ready','Waiting...'], ledBright:0, rgbColor:'#334155', servoAngle:0, buzzerOn:false },
+  codeLang: 'micropython',
+  running: false,
+  slow: false,
+  execPhase: 0, // 0=idle, 1=read input, 2=cpu logic, 3=output drive
+  activeCodeLines: []
+};
+
+let view = { x:0, y:0, w:1000, h:620 };
+let pendingPin = null; // { ref:'c_dht.DATA', x, y, color }
+let mousePt = { x:0, y:0 };
+let particles = []; // { pathEl, t, speed, color, label }
+let simTimer = null;
+
+function loadCourse(id) {
+  stopSim();
+  const c = COURSES[id] || COURSES.temp_monitor;
+  state.courseId = id;
+  state.board = { x:c.board.x, y:c.board.y, w:196, h:452 };
+  state.components = c.components.map(x => ({ ...x }));
+  state.wires = c.wires.map(w => ({ ...w }));
+  state.env = { ...c.env };
+  state.simOut = { oledLines:['ESP32 Ready','Press Run...'], ledBright:0, rgbColor:'#334155', servoAngle:0, buzzerOn:false };
+  state.execPhase = 0; state.activeCodeLines = [];
+  pendingPin = null; particles = [];
+  $('#courseSelect').value = id;
+  $('#courseBadge').innerHTML = `<b>${esc(c.title)}</b><br><span style="color:var(--muted)">${esc(c.goal)}</span>`;
+  if (typeof exitTutorial === 'function' && tutorial.active) exitTutorial(true);
+  renderAll();
+  addSerial(`已加载场景：${c.title}`);
+}
+
+function getBoardPinPos(pinId) {
+  const b = state.board;
+  let idx = ESP32_LEFT.findIndex(p => p.id === pinId);
+  if (idx >= 0) return { x: b.x + 12, y: b.y + 72 + idx * 25, side:'L', meta:ESP32_LEFT[idx] };
+  idx = ESP32_RIGHT.findIndex(p => p.id === pinId);
+  if (idx >= 0) return { x: b.x + b.w - 12, y: b.y + 72 + idx * 25, side:'R', meta:ESP32_RIGHT[idx] };
+  return null;
+}
+
+function getPinPos(ref) {
+  const [owner, pid] = ref.split('.');
+  if (owner === 'board') return getBoardPinPos(pid);
+  const comp = state.components.find(c => c.id === owner);
+  if (!comp) return null;
+  const def = COMP_CATALOG[comp.type];
+  const pin = def.pins.find(p => p.id === pid);
+  if (!pin) return null;
+  return { x: comp.x + pin.rx, y: comp.y + pin.ry, side: pin.rx === 0 ? 'L' : 'R', meta: pin };
+}
+
+// 查询某器件引脚连到了 ESP32 的哪个引脚
+function findBoardPin(compId, pinId) {
+  const ref = `${compId}.${pinId}`;
+  for (const w of state.wires) {
+    if (w.from === ref && w.to.startsWith('board.')) return w.to.slice(6);
+    if (w.to === ref && w.from.startsWith('board.')) return w.from.slice(6);
+  }
+  return null;
+}
+function gpioNumOf(boardPinId) {
+  const p = ALL_BOARD_PINS.find(x => x.id === boardPinId);
+  return p && p.gpio !== undefined ? p.gpio : null;
+}
+
+/* =====================================================================
+ * 4. SVG 高精度 ESP32 主板 + 外设元器件 + 贝塞尔杜邦线渲染
+ * ===================================================================== */
+function renderBoard() {
+  const b = state.board;
+  let s = `<g transform="translate(${b.x} ${b.y})">
+    <!-- PCB 底板 -->
+    <rect x="0" y="0" width="${b.w}" height="${b.h}" rx="12" fill="#1e293b" stroke="#0f172a" stroke-width="2.5"/>
+    <rect x="6" y="6" width="${b.w-12}" height="${b.h-12}" rx="8" fill="none" stroke="#334155" stroke-width="1"/>
+    <!-- 金属屏蔽罩 ESP-WROOM-32 -->
+    <rect x="44" y="28" width="108" height="118" rx="4" fill="#cbd5e1" stroke="#94a3b8" stroke-width="1.5"/>
+    <rect x="48" y="32" width="100" height="32" rx="2" fill="#334155"/>
+    <text x="98" y="52" font-size="9" fill="#94a3b8" text-anchor="middle" font-family="monospace">ANTENNA 2.4GHz</text>
+    <text x="98" y="88" font-size="11" font-weight="700" fill="#1e293b" text-anchor="middle">ESP-WROOM-32</text>
+    <text x="98" y="106" font-size="9" fill="#475569" text-anchor="middle">Wi-Fi + BLE MCU</text>
+    <text x="98" y="124" font-size="8.5" fill="#475569" text-anchor="middle">Dual-Core 240MHz</text>
+    <!-- 核心状态指示灯 -->
+    <circle cx="72" cy="176" r="5" fill="${state.running ? '#ef4444' : '#7f1d1d'}" ${state.running?'filter="url(#glow)"':''}/>
+    <text x="72" y="191" font-size="8" fill="#94a3b8" text-anchor="middle">PWR</text>
+    <circle cx="124" cy="176" r="5" fill="${state.execPhase===2 ? '#38bdf8' : '#1e3a5f'}" ${state.execPhase===2?'filter="url(#glow)"':''}/>
+    <text x="124" y="191" font-size="8" fill="#94a3b8" text-anchor="middle">IO2</text>
+    <!-- EN / BOOT 按钮 & USB-C -->
+    <rect x="52" y="392" width="24" height="18" rx="3" fill="#475569" stroke="#94a3b8"/><text x="64" y="421" font-size="8" fill="#94a3b8" text-anchor="middle">EN</text>
+    <rect x="120" y="392" width="24" height="18" rx="3" fill="#475569" stroke="#94a3b8"/><text x="132" y="421" font-size="8" fill="#94a3b8" text-anchor="middle">BOOT</text>
+    <rect x="76" y="426" width="44" height="28" rx="4" fill="#94a3b8" stroke="#e2e8f0" stroke-width="1.5"/>
+    <text x="98" y="444" font-size="8.5" font-weight="700" fill="#1e293b" text-anchor="middle">USB-C</text>
+    <!-- 芯片运行状态标签 -->
+    <rect x="50" y="218" width="96" height="44" rx="6" fill="#0f172a" stroke="${state.execPhase===2?'#38bdf8':'#334155'}" stroke-width="1.5"/>
+    <text x="98" y="237" font-size="10" font-weight="700" fill="${state.running?'#4ade80':'#94a3b8'}" text-anchor="middle">${state.running?'● RUNNING':'○ STANDBY'}</text>
+    <text x="98" y="253" font-size="9" fill="#cbd5e1" text-anchor="middle">${state.execPhase===1?'读取传感器':state.execPhase===2?'执行逻辑判断':state.execPhase===3?'驱动输出外设':'30-Pin DevKit'}</text>
+  `;
+
+  const pinColor = k => k==='GND'?'#475569':k.startsWith('VCC')?'#ef4444':k.startsWith('I2C')?'#8b5cf6':k==='ADC_IN'?'#f59e0b':'#22c55e';
+  const drawPin = (p, x, y, align) => {
+    const ref = `board.${p.id}`;
+    const isPend = pendingPin && pendingPin.ref === ref;
+    const isTutTgt = isTutorialTarget(ref);
+    const pc = pinColor(p.kind);
+    return `<g class="pin-hit" data-pin="${ref}" data-desc="${esc(p.label + ' · ' + p.desc)}">
+      ${isTutTgt?`<circle class="pin-pulse" cx="${x}" cy="${y}" r="7.5"/>`:""}
+      <circle class="pin-dot" cx="${x}" cy="${y}" r="${isPend||isTutTgt?6.8:4.8}" fill="${isPend?'#facc15':isTutTgt?'#c4b5fd':'#e2e8f0'}" stroke="${isTutTgt?'#7c3aed':pc}" stroke-width="${isTutTgt?2.5:2}"/>
+      <text x="${align==='L'?x+10:x-10}" y="${y+3.5}" font-size="8.5" font-family="monospace" font-weight="600" fill="${kCol(p.kind)}" text-anchor="${align==='L'?'start':'end'}">${p.label}</text>
+    </g>`;
+  };
+  const kCol = k => k.startsWith('VCC')?'#fca5a5':k==='GND'?'#94a3b8':k.startsWith('I2C')?'#c4b5fd':k==='ADC_IN'?'#fcd34d':'#e2e8f0';
+
+  ESP32_LEFT.forEach((p,i) => { s += drawPin(p, 12, 72 + i*25, 'L'); });
+  ESP32_RIGHT.forEach((p,i) => { s += drawPin(p, b.w-12, 72 + i*25, 'R'); });
+  s += `</g>`;
+  $('#gBoard').innerHTML = s;
+}
+
+function compBodySVG(comp) {
+  const def = COMP_CATALOG[comp.type], w = def.w, h = def.h;
+  const o = state.simOut;
+  switch (comp.type) {
+    case 'dht11':
+      return `<rect x="0" y="0" width="${w}" height="${h}" rx="8" fill="#ffffff" stroke="#0284c7" stroke-width="1.8"/>
+        <rect x="10" y="10" width="66" height="58" rx="5" fill="#0ea5e9" stroke="#0369a1"/>
+        <path d="M18 22H68M18 34H68M18 46H68M18 58H68M28 16V62M44 16V62M58 16V62" stroke="#bae6fd" stroke-width="1" opacity=".7"/>
+        <text x="43" y="84" font-size="11" font-weight="700" fill="#0369a1" text-anchor="middle">${state.env.temp}℃ / ${state.env.humi}%</text>
+        <text x="43" y="96" font-size="9" fill="#64748b" text-anchor="middle">DHT11</text>`;
+    case 'hcsr04':
+      return `<rect x="0" y="0" width="${w}" height="${h}" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.8"/>
+        <circle cx="34" cy="36" r="20" fill="#cbd5e1" stroke="#475569" stroke-width="2"/><circle cx="34" cy="36" r="11" fill="#334155"/>
+        <circle cx="82" cy="36" r="20" fill="#cbd5e1" stroke="#475569" stroke-width="2"/><circle cx="82" cy="36" r="11" fill="#334155"/>
+        <text x="58" y="72" font-size="11" font-weight="700" fill="#1d4ed8" text-anchor="middle">距离: ${state.env.dist} cm</text>
+        <text x="58" y="85" font-size="9" fill="#64748b" text-anchor="middle">HC-SR04</text>`;
+    case 'ldr':
+      return `<rect x="0" y="0" width="${w}" height="${h}" rx="8" fill="#fffbeb" stroke="#d97706" stroke-width="1.8"/>
+        <circle cx="44" cy="34" r="18" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+        <path d="M32 30 Q44 22 56 30 Q44 38 32 38 Q44 44 56 38" fill="none" stroke="#b45309" stroke-width="2"/>
+        <text x="44" y="68" font-size="11" font-weight="700" fill="#b45309" text-anchor="middle">光照: ${state.env.light}%</text>
+        <text x="44" y="82" font-size="9" fill="#64748b" text-anchor="middle">光敏 LDR</text>`;
+    case 'button':
+      return `<rect x="0" y="0" width="${w}" height="${h}" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.8"/>
+        <circle cx="44" cy="36" r="20" fill="${state.env.btn?'#7c3aed':'#cbd5e1'}" stroke="#4c1d95" stroke-width="2"/>
+        <text x="44" y="40" font-size="10" font-weight="700" fill="${state.env.btn?'#fff':'#334155'}" text-anchor="middle">${state.env.btn?'按下':'松开'}</text>
+        <text x="44" y="72" font-size="9.5" fill="#64748b" text-anchor="middle">按键模块</text>`;
+    case 'oled':
+      return `<rect x="0" y="0" width="${w}" height="${h}" rx="8" fill="#1e293b" stroke="#475569" stroke-width="1.8"/>
+        <rect x="28" y="12" width="110" height="74" rx="4" fill="#020617" stroke="#334155" stroke-width="1.5"/>
+        <text x="36" y="34" font-size="10.5" font-family="monospace" fill="#38bdf8">${esc(o.oledLines[0]||'OLED 128x64')}</text>
+        <text x="36" y="54" font-size="10.5" font-family="monospace" fill="#4ade80">${esc(o.oledLines[1]||'')}</text>
+        <text x="36" y="74" font-size="10" font-family="monospace" fill="#facc15">${esc(o.oledLines[2]||'')}</text>
+        <text x="82" y="100" font-size="9" fill="#94a3b8" text-anchor="middle">0.96" OLED (I2C)</text>`;
+    case 'led': {
+      const br = o.ledBright;
+      const lit = br > 0.05;
+      return `<rect x="0" y="0" width="${w}" height="${h}" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.8"/>
+        <circle cx="62" cy="36" r="18" fill="${lit?`rgba(250,204,21,${0.25+br*0.75})`:'#e2e8f0'}" stroke="${lit?'#ca8a04':'#94a3b8'}" stroke-width="2" ${lit?'filter="url(#glow)"':''}/>
+        <text x="62" y="71" font-size="10" font-weight="600" fill="${lit?'#b45309':'#64748b'}" text-anchor="middle">${lit?`亮 ${Math.round(br*100)}%`:'LED 熄灭'}</text>`;
+    }
+    case 'rgb': {
+      const lit = o.rgbColor && o.rgbColor !== '#334155';
+      return `<rect x="0" y="0" width="${w}" height="${h}" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.8"/>
+        <circle cx="66" cy="40" r="20" fill="${o.rgbColor||'#e2e8f0'}" stroke="#64748b" stroke-width="2" ${lit?'filter="url(#glow)"':''}/>
+        <text x="66" y="78" font-size="10" font-weight="600" fill="#475569" text-anchor="middle">RGB 全彩灯</text>`;
+    }
+    case 'servo': {
+      const ang = o.servoAngle || 0;
+      return `<rect x="0" y="0" width="${w}" height="${h}" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.8"/>
+        <rect x="34" y="18" width="84" height="52" rx="5" fill="#2563eb" stroke="#1e40af"/>
+        <g transform="translate(86 44) rotate(${-ang})">
+          <circle r="11" fill="#ffffff" stroke="#1e293b" stroke-width="1.5"/>
+          <rect x="-4" y="-32" width="8" height="32" rx="4" fill="#f8fafc" stroke="#1e293b" stroke-width="1.2"/>
+        </g>
+        <text x="76" y="88" font-size="10.5" font-weight="700" fill="#1e40af" text-anchor="middle">SG90 · ${ang}°</text>`;
+    }
+    case 'buzzer': {
+      const on = o.buzzerOn;
+      return `<rect x="0" y="0" width="${w}" height="${h}" rx="8" fill="#ffffff" stroke="${on?'#dc2626':'#cbd5e1'}" stroke-width="1.8"/>
+        <circle cx="64" cy="38" r="20" fill="#1e293b" stroke="${on?'#ef4444':'#475569'}" stroke-width="2.5"/>
+        <circle cx="64" cy="38" r="6" fill="#94a3b8"/>
+        ${on?'<circle cx="64" cy="38" r="27" fill="none" stroke="#ef4444" stroke-width="1.8" stroke-dasharray="5 3"/>':''}
+        <text x="64" y="74" font-size="10" font-weight="700" fill="${on?'#dc2626':'#64748b'}" text-anchor="middle">${on?'🔊 鸣响报警':'蜂鸣器静音'}</text>`;
+    }
+    default: return '';
+  }
+}
+
+function renderComps() {
+  $('#gComps').innerHTML = state.components.map(c => {
+    const def = COMP_CATALOG[c.type];
+    const pinsHtml = def.pins.map(p => {
+      const ref = `${c.id}.${p.id}`;
+      const isPend = pendingPin && pendingPin.ref === ref;
+    const isTutTgt = isTutorialTarget(ref);
+      return `<g class="pin-hit" data-pin="${ref}" data-desc="${esc(def.name + ' · ' + p.label)}">
+        ${isTutTgt?`<circle class="pin-pulse" cx="${p.rx}" cy="${p.ry}" r="7.5"/>`:""}
+        <circle class="pin-dot" cx="${p.rx}" cy="${p.ry}" r="${isPend||isTutTgt?6.8:5}" fill="${isPend?'#facc15':isTutTgt?'#c4b5fd':'#ffffff'}" stroke="${isTutTgt?'#7c3aed':p.color}" stroke-width="${isTutTgt?2.5:2.2}"/>
+        <text x="${p.rx===0?9:p.rx-9}" y="${p.ry+3}" font-size="8.5" font-weight="700" fill="#334155" text-anchor="${p.rx===0?'start':'end'}">${p.label}</text>
+      </g>`;
+    }).join('');
+    return `<g class="comp-node" data-cid="${c.id}" transform="translate(${c.x} ${c.y})">
+      ${compBodySVG(c)}
+      <g class="del-comp" data-del="${c.id}" transform="translate(${def.w-8} 8)" style="cursor:pointer">
+        <circle r="7.5" fill="#fee2e2" stroke="#ef4444" stroke-width="1"/><text y="3" font-size="9" fill="#dc2626" text-anchor="middle" font-weight="700">×</text>
+      </g>
+      ${pinsHtml}
+    </g>`;
+  }).join('');
+}
+
+function wirePathD(p1, p2) {
+  const dx = Math.max(45, Math.abs(p2.x - p1.x) * 0.48);
+  const c1x = p1.x + (p1.side === 'L' ? -dx : dx);
+  const c2x = p2.x + (p2.side === 'L' ? -dx : dx);
+  return `M ${p1.x} ${p1.y} C ${c1x} ${p1.y}, ${c2x} ${p2.y}, ${p2.x} ${p2.y}`;
+}
+
+function renderWires() {
+  $('#gWires').innerHTML = state.wires.map(w => {
+    const p1 = getPinPos(w.from), p2 = getPinPos(w.to);
+    if (!p1 || !p2) return '';
+    const d = wirePathD(p1, p2);
+    return `<path id="wire-${w.id}" class="wire-path" data-wid="${w.id}" d="${d}" fill="none" stroke="${w.color}" stroke-width="3" stroke-linecap="round" opacity=".9"><title>点击删除该连线 (${w.from} ↔ ${w.to})</title></path>`;
+  }).join('');
+  $('#stWires').textContent = state.wires.length;
+  $('#stComps').textContent = state.components.length;
+}
+
+function renderDraftWire() {
+  let guide = '';
+  if (tutorial.active && tutorial.idx < tutorial.steps.length) {
+    const st = tutorial.steps[tutorial.idx];
+    const p1 = getPinPos(st.from), p2 = getPinPos(st.to);
+    if (p1 && p2) {
+      const picked1 = pendingPin && pendingPin.ref === st.from;
+      const picked2 = pendingPin && pendingPin.ref === st.to;
+      const tag1 = picked1 ? '✔ 已选起点' : (picked2 ? '👉 点此完成' : '① 先点这里');
+      const tag2 = picked2 ? '✔ 已选起点' : (picked1 ? '👉 点此完成' : '② 再点这里');
+      const drawTag = (pt, text, col) => {
+        const tx = pt.side === 'L' ? pt.x - 86 : pt.x + 12;
+        const ty = pt.y - 24;
+        return `<g pointer-events="none">
+          <rect x="${tx}" y="${ty}" width="76" height="20" rx="5" fill="${col}" stroke="#fff" stroke-width="1.2"/>
+          <text x="${tx + 38}" y="${ty + 13.5}" font-size="10" font-weight="700" fill="#fff" text-anchor="middle">${text}</text>
+        </g>`;
+      };
+      guide = `<path d="${wirePathD(p1, p2)}" fill="none" stroke="#7c3aed" stroke-width="3.2" stroke-dasharray="8 5" opacity="0.72"/>
+        ${drawTag(p1, tag1, picked1 ? '#16a34a' : '#7c3aed')}
+        ${drawTag(p2, tag2, picked2 ? '#16a34a' : '#2563eb')}`;
+    }
+  }
+  if (!pendingPin) { $('#gDraftWire').innerHTML = guide; return; }
+  const p1 = getPinPos(pendingPin.ref);
+  if (!p1) return;
+  const d = wirePathD(p1, { x: mousePt.x, y: mousePt.y, side: mousePt.x < p1.x ? 'R' : 'L' });
+  $('#gDraftWire').innerHTML = guide + `<path d="${d}" fill="none" stroke="${pendingPin.color||'#2563eb'}" stroke-width="3" stroke-dasharray="6 4"/>`;
+}
+
+/* =====================================================================
+ * 5. 自动编程面板（MicroPython / Arduino C++ 随实际接线实时生成）
+ * ===================================================================== */
+function buildProgramLines() {
+  const mp = state.codeLang === 'micropython';
+  const lines = [];
+  const add = (tx, tag='') => lines.push({ tx, tag });
+
+  const cDht = state.components.find(c => c.type === 'dht11');
+  const cUs  = state.components.find(c => c.type === 'hcsr04');
+  const cLdr = state.components.find(c => c.type === 'ldr');
+  const cBtn = state.components.find(c => c.type === 'button');
+  const cOled= state.components.find(c => c.type === 'oled');
+  const cLed = state.components.find(c => c.type === 'led');
+  const cRgb = state.components.find(c => c.type === 'rgb');
+  const cSrv = state.components.find(c => c.type === 'servo');
+  const cBuz = state.components.find(c => c.type === 'buzzer');
+
+  const pDht = cDht ? gpioNumOf(findBoardPin(cDht.id,'DATA')) : null;
+  const pTrg = cUs  ? gpioNumOf(findBoardPin(cUs.id,'TRIG'))  : null;
+  const pEch = cUs  ? gpioNumOf(findBoardPin(cUs.id,'ECHO'))  : null;
+  const pLdr = cLdr ? gpioNumOf(findBoardPin(cLdr.id,'AO'))   : null;
+  const pBtn = cBtn ? gpioNumOf(findBoardPin(cBtn.id,'SIG'))  : null;
+  const pScl = cOled? gpioNumOf(findBoardPin(cOled.id,'SCL')) : null;
+  const pSda = cOled? gpioNumOf(findBoardPin(cOled.id,'SDA')) : null;
+  const pLed = cLed ? gpioNumOf(findBoardPin(cLed.id,'IN'))   : null;
+  const pRgb = cRgb ? gpioNumOf(findBoardPin(cRgb.id,'DIN'))  : null;
+  const pSrv = cSrv ? gpioNumOf(findBoardPin(cSrv.id,'SIG'))  : null;
+  const pBuz = cBuz ? gpioNumOf(findBoardPin(cBuz.id,'IO'))   : null;
+
+  if (mp) {
+    add('# ESP32 MicroPython 自动生成代码（引脚随画布实时同步）');
+    add('from machine import Pin, PWM, ADC, I2C');
+    add('import time');
+    if (cDht) add('import dht');
+    if (cOled) add('import ssd1306');
+    add('');
+    add('# === 1. 引脚初始化 ===');
+    if (cDht) add(`sensor_dht = dht.DHT11(Pin(${pDht ?? '未接线'}))`);
+    if (cUs)  add(`trig, echo = Pin(${pTrg ?? '未接线'}, Pin.OUT), Pin(${pEch ?? '未接线'}, Pin.IN)`);
+    if (cLdr) add(`ldr = ADC(Pin(${pLdr ?? '未接线'}))`);
+    if (cBtn) add(`btn = Pin(${pBtn ?? '未接线'}, Pin.IN, Pin.PULL_UP)`);
+    if (cOled)add(`oled = ssd1306.SSD1306_I2C(128, 64, I2C(0, scl=Pin(${pScl ?? 22}), sda=Pin(${pSda ?? 21})))`);
+    if (cLed) add(`led = PWM(Pin(${pLed ?? '未接线'}), freq=1000)`);
+    if (cRgb) add(`rgb_pin = Pin(${pRgb ?? '未接线'}, Pin.OUT)`);
+    if (cSrv) add(`servo = PWM(Pin(${pSrv ?? '未接线'}), freq=50)`);
+    if (cBuz) add(`buzzer = Pin(${pBuz ?? '未接线'}, Pin.OUT)`);
+    add('');
+    add('# === 2. 主循环 loop() ===');
+    add('while True:');
+    if (cDht) { add('    sensor_dht.measure()', 'in'); add('    temp, humi = sensor_dht.temperature(), sensor_dht.humidity()', 'in'); }
+    if (cUs)  { add('    dist = read_ultrasonic_cm(trig, echo)', 'in'); }
+    if (cLdr) { add('    light_pct = int(ldr.read() / 4095 * 100)', 'in'); }
+    if (cBtn) { add('    pressed = (btn.value() == 0)', 'in'); }
+    if (cDht && cBuz) {
+      add('    if temp > 30:  # 高温报警逻辑', 'cpu');
+      add('        buzzer.value(1)', 'out');
+      add('    else:', 'cpu');
+      add('        buzzer.value(0)', 'out');
+    }
+    if (cOled && cDht) {
+      add('    oled.fill(0); oled.text(f"T:{temp}C H:{humi}%", 0, 10); oled.show()', 'out');
+    }
+    if (cLdr && cLed) {
+      add('    if light_pct < 40:  # 暗光自动调光', 'cpu');
+      add('        led.duty(int((40 - light_pct) / 40 * 1023))', 'out');
+      add('    else: led.duty(0)', 'out');
+    }
+    if (cUs && cSrv) {
+      add('    if dist < 35:  # 车辆靠近抬杆', 'cpu');
+      add('        set_servo_angle(servo, 90)', 'out');
+      if (cLed) add('        led.duty(1023)', 'out');
+      add('    else:', 'cpu');
+      add('        set_servo_angle(servo, 0)', 'out');
+    }
+    if (cBtn && (cBuz || cLed)) {
+      add('    if pressed:  # 按下触发门铃', 'cpu');
+      if (cBuz) add('        buzzer.value(1)', 'out');
+      if (cLed) add('        led.duty(1023)', 'out');
+      add('    else:', 'cpu');
+      if (cBuz) add('        buzzer.value(0)', 'out');
+      if (cLed) add('        led.duty(0)', 'out');
+    }
+    add('    time.sleep(0.5)');
+  } else {
+    add('// ESP32 Arduino C++ 自动生成代码（引脚随画布实时同步）');
+    if (cDht) add('#include <DHT.h>');
+    if (cOled)add('#include <Adafruit_SSD1306.h>');
+    if (cSrv) add('#include <ESP32Servo.h>');
+    if (cDht) add(`#define PIN_DHT ${pDht ?? -1}`);
+    if (cUs)  add(`#define PIN_TRIG ${pTrg ?? -1}\n#define PIN_ECHO ${pEch ?? -1}`);
+    if (cLdr) add(`#define PIN_LDR ${pLdr ?? -1}`);
+    if (cBtn) add(`#define PIN_BTN ${pBtn ?? -1}`);
+    if (cLed) add(`#define PIN_LED ${pLed ?? -1}`);
+    if (cSrv) add(`#define PIN_SERVO ${pSrv ?? -1}`);
+    if (cBuz) add(`#define PIN_BUZZER ${pBuz ?? -1}`);
+    add('');
+    add('void setup() {');
+    add('  Serial.begin(115200);');
+    if (cBuz) add('  pinMode(PIN_BUZZER, OUTPUT);');
+    if (cLed) add('  pinMode(PIN_LED, OUTPUT);');
+    if (cBtn) add('  pinMode(PIN_BTN, INPUT_PULLUP);');
+    add('}');
+    add('');
+    add('void loop() {');
+    if (cDht) add('  float temp = dht.readTemperature(), humi = dht.readHumidity();', 'in');
+    if (cUs)  add('  int dist = measureDistanceCm(PIN_TRIG, PIN_ECHO);', 'in');
+    if (cLdr) add('  int lightPct = map(analogRead(PIN_LDR), 0, 4095, 0, 100);', 'in');
+    if (cBtn) add('  bool pressed = (digitalRead(PIN_BTN) == LOW);', 'in');
+    if (cDht && cBuz) {
+      add('  if (temp > 30.0) digitalWrite(PIN_BUZZER, HIGH);', 'cpu');
+      add('  else digitalWrite(PIN_BUZZER, LOW);', 'out');
+    }
+    if (cOled && cDht) add('  displayOLED(temp, humi);', 'out');
+    if (cLdr && cLed)  add('  analogWrite(PIN_LED, lightPct < 40 ? (40-lightPct)*6 : 0);', 'out');
+    if (cUs && cSrv)   add('  myServo.write(dist < 35 ? 90 : 0);', 'out');
+    if (cBtn && cBuz)  add('  digitalWrite(PIN_BUZZER, pressed ? HIGH : LOW);', 'out');
+    add('  delay(500);');
+    add('}');
+  }
+  return lines;
+}
+
+function renderCode() {
+  const lines = buildProgramLines();
+  const phaseTag = state.execPhase === 1 ? 'in' : state.execPhase === 2 ? 'cpu' : state.execPhase === 3 ? 'out' : '';
+  $('#codeView').innerHTML = lines.map((l, idx) => {
+    const cls = phaseTag && l.tag === phaseTag ? (phaseTag==='out'?'exec-hit':'exec') : '';
+    return `<div class="code-line ${cls}"><span class="code-ln">${idx+1}</span><span class="code-tx">${esc(l.tx)}</span></div>`;
+  }).join('');
+}
+
+/* =====================================================================
+ * 6. 接线对照表与防烧板电气体检
+ * ===================================================================== */
+function renderWireAudit() {
+  const checks = [];
+  // 1. 短路检测
+  const shortWire = state.wires.find(w => {
+    const a = getPinPos(w.from)?.meta?.kind || '', b = getPinPos(w.to)?.meta?.kind || '';
+    return (a.startsWith('VCC') && b==='GND') || (b.startsWith('VCC') && a==='GND');
+  });
+  checks.push(shortWire
+    ? { lv:'err', txt:`严重警告：检测到电源短路 (${shortWire.from} 直连 ${shortWire.to})，实物通电会烧毁主板！` }
+    : { lv:'ok',  txt:'电源回路安全：未发现 VCC 与 GND 直接短路。' });
+
+  // 2. GPIO 复用冲突检测
+  const usedGpio = {};
+  let conflict = null;
+  state.wires.forEach(w => {
+    const bp = w.from.startsWith('board.') ? w.from.slice(6) : w.to.startsWith('board.') ? w.to.slice(6) : null;
+    if (!bp) return;
+    const m = ALL_BOARD_PINS.find(p => p.id === bp);
+    if (m && m.gpio !== undefined) {
+      if (usedGpio[bp]) conflict = bp;
+      usedGpio[bp] = true;
+    }
+  });
+  checks.push(conflict
+    ? { lv:'err', txt:`引脚冲突：多个外设同时占用了 ${conflict}，请分配不同 GPIO。` }
+    : { lv:'ok',  txt:'GPIO 分配合理：无信号引脚冲突。' });
+
+  // 3. 仅输入引脚误用检测 (GPIO34/35/36/39)
+  let inOnlyErr = null;
+  state.wires.forEach(w => {
+    const pairs = [[w.from, w.to], [w.to, w.from]];
+    pairs.forEach(([a, b]) => {
+      if (a.startsWith('board.') && !b.startsWith('board.')) {
+        const bp = ALL_BOARD_PINS.find(p => p.id === a.slice(6));
+        const cp = getPinPos(b)?.meta;
+        if (bp?.kind === 'ADC_IN' && cp?.kind === 'SIG_OUT') inOnlyErr = `${bp.label} 仅支持输入，不能驱动输出器件`;
+      }
+    });
+  });
+  checks.push(inOnlyErr
+    ? { lv:'err', txt:`电气错误：${inOnlyErr}。` }
+    : { lv:'ok',  txt:'引脚方向匹配：未将仅输入引脚 (34~39) 用于输出驱动。' });
+
+  // 4. 供电完整性
+  const noGnd = state.components.find(c => COMP_CATALOG[c.type].pins.some(p=>p.id==='GND') && !findBoardPin(c.id,'GND'));
+  checks.push(noGnd
+    ? { lv:'warn', txt:`提醒：「${COMP_CATALOG[noGnd.type].name}」尚未连接 GND 共地线，实物将无法稳定工作。` }
+    : { lv:'ok',   txt:'所有外设均已完成 GND 共地连接。' });
+
+  const rows = state.wires.map(w => {
+    const [o1, p1] = w.from.split('.'), [o2, p2] = w.to.split('.');
+    const n1 = o1==='board' ? 'ESP32' : (COMP_CATALOG[state.components.find(c=>c.id===o1)?.type]?.name || o1);
+    const n2 = o2==='board' ? 'ESP32' : (COMP_CATALOG[state.components.find(c=>c.id===o2)?.type]?.name || o2);
+    return `<tr><td><span class="wdot" style="background:${w.color}"></span>${esc(n1)}.<b>${p1}</b></td><td>↔</td><td>${esc(n2)}.<b>${p2}</b></td>
+      <td><button class="btn danger" style="padding:1px 5px" data-delw="${w.id}">删</button></td></tr>`;
+  }).join('');
+
+  $('#wireAuditView').innerHTML = `
+    <div class="card-title">🛡️ 电气安全与接线体检</div>
+    ${checks.map(c => `<div class="audit-item ${c.lv}"><span>${c.lv==='ok'?'✅':c.lv==='warn'?'⚠️':'❌'}</span><span>${c.txt}</span></div>`).join('')}
+    <div class="card-title" style="margin-top:14px">🔌 当前接线对照表 (${state.wires.length})</div>
+    <table class="wtable"><thead><tr><th>起点</th><th></th><th>终点</th><th></th></tr></thead>
+      <tbody>${rows || '<tr><td colspan="4" style="color:var(--muted)">暂无连线，点击任意引脚开始接线</td></tr>'}</tbody></table>`;
+
+  $('#wireAuditView').querySelectorAll('[data-delw]').forEach(b => b.onclick = () => {
+    state.wires = state.wires.filter(w => w.id !== b.dataset.delw);
+    renderAll();
+  });
+}
+
+/* =====================================================================
+ * 7. 实时仿真执行引擎 + 数据流粒子动画
+ * ===================================================================== */
+function spawnParticle(compId, pinId, reverse, label, color) {
+  const ref = `${compId}.${pinId}`;
+  const wire = state.wires.find(w => w.from === ref || w.to === ref);
+  if (!wire) return;
+  const pathEl = document.getElementById('wire-' + wire.id);
+  if (!pathEl) return;
+  const fromComp = wire.from === ref;
+  // reverse=false: comp -> board; reverse=true: board -> comp
+  const dir = reverse ? (fromComp ? -1 : 1) : (fromComp ? 1 : -1);
+  particles.push({ pathEl, t: dir > 0 ? 0 : 1, dir, color, label });
+}
+
+function stepSimulation() {
+  state.execPhase = (state.execPhase % 3) + 1;
+
+  const cDht = state.components.find(c => c.type === 'dht11');
+  const cUs  = state.components.find(c => c.type === 'hcsr04');
+  const cLdr = state.components.find(c => c.type === 'ldr');
+  const cBtn = state.components.find(c => c.type === 'button');
+  const cOled= state.components.find(c => c.type === 'oled');
+  const cLed = state.components.find(c => c.type === 'led');
+  const cRgb = state.components.find(c => c.type === 'rgb');
+  const cSrv = state.components.find(c => c.type === 'servo');
+  const cBuz = state.components.find(c => c.type === 'buzzer');
+
+  $('#dfIn').classList.toggle('active-in', state.execPhase === 1);
+  $('#dfCpu').classList.toggle('active-cpu', state.execPhase === 2);
+  $('#dfOut').classList.toggle('active-out', state.execPhase === 3);
+  $('#dfArr1').classList.toggle('lit', state.execPhase >= 2);
+  $('#dfArr2').classList.toggle('lit', state.execPhase === 3);
+
+  if (state.execPhase === 1) {
+    $('#dfPhase').textContent = '阶段 ①：传感器数据采集 → 流入 ESP32';
+    let inTxt = [], inPin = [];
+    if (cDht && findBoardPin(cDht.id,'DATA')) {
+      inTxt.push(`温度 ${state.env.temp}℃ / 湿度 ${state.env.humi}%`);
+      inPin.push(findBoardPin(cDht.id,'DATA'));
+      spawnParticle(cDht.id, 'DATA', false, `${state.env.temp}℃`, '#16a34a');
+    }
+    if (cUs && findBoardPin(cUs.id,'ECHO')) {
+      inTxt.push(`距离 ${state.env.dist}cm`);
+      inPin.push(findBoardPin(cUs.id,'ECHO'));
+      spawnParticle(cUs.id, 'ECHO', false, `${state.env.dist}cm`, '#0891b2');
+    }
+    if (cLdr && findBoardPin(cLdr.id,'AO')) {
+      inTxt.push(`光照 ${state.env.light}%`);
+      inPin.push(findBoardPin(cLdr.id,'AO'));
+      spawnParticle(cLdr.id, 'AO', false, `ADC:${state.env.light}%`, '#d97706');
+    }
+    if (cBtn && findBoardPin(cBtn.id,'SIG')) {
+      inTxt.push(`按键 ${state.env.btn?'按下(0)':'松开(1)'}`);
+      inPin.push(findBoardPin(cBtn.id,'SIG'));
+      spawnParticle(cBtn.id, 'SIG', false, state.env.btn?'LOW':'HIGH', '#7c3aed');
+    }
+    $('#dfInVal').textContent = inTxt.join(' | ') || '未接入传感器信号';
+    $('#dfInPin').textContent = inPin.join(',') || '—';
+  }
+  else if (state.execPhase === 2) {
+    $('#dfPhase').textContent = '阶段 ②：ESP32 主控执行逻辑判断';
+    const logic = [];
+    if (cDht) logic.push(state.env.temp > 30 ? `temp(${state.env.temp}) > 30 ➔ 高温报警` : `temp(${state.env.temp}) ≤ 30 ➔ 温度正常`);
+    if (cLdr) logic.push(state.env.light < 40 ? `light(${state.env.light}%) < 40% ➔ 开启夜灯` : `light(${state.env.light}%) 充足 ➔ 关闭夜灯`);
+    if (cUs)  logic.push(state.env.dist < 35 ? `dist(${state.env.dist}cm) < 35 ➔ 抬杆90°` : `dist(${state.env.dist}cm) ≥ 35 ➔ 落杆0°`);
+    if (cBtn) logic.push(state.env.btn ? 'btn == LOW ➔ 触发门铃声光' : 'btn == HIGH ➔ 保持静音');
+    $('#dfCpuVal').textContent = logic.join('；') || '空循环等待指令';
+  }
+  else if (state.execPhase === 3) {
+    $('#dfPhase').textContent = '阶段 ③：ESP32 输出控制指令 → 驱动外设';
+    const outTxt = [], outPin = [];
+
+    // 计算各执行器新状态
+    let buz = false, ledB = 0, rgbC = '#334155', srvA = 0;
+    if (cDht && state.env.temp > 30) buz = true;
+    if (cBtn && state.env.btn) { buz = true; ledB = 1; }
+    if (cLdr && state.env.light < 40) {
+      ledB = Math.max(ledB, (40 - state.env.light) / 40);
+      rgbC = state.env.light < 20 ? '#38bdf8' : '#a855f7';
+    }
+    if (cUs && state.env.dist < 35) { srvA = 90; ledB = 1; }
+
+    state.simOut = {
+      oledLines: cDht
+        ? [`Temp: ${state.env.temp}.0 C`, `Humi: ${state.env.humi} %`, state.env.temp>30?'ALERT: TOO HOT!':'Status: OK']
+        : ['ESP32 Running', `Dist:${state.env.dist}cm`, `Light:${state.env.light}%`],
+      ledBright: ledB, rgbColor: rgbC, servoAngle: srvA, buzzerOn: buz
+    };
+
+    if (cOled && findBoardPin(cOled.id,'SDA')) {
+      outTxt.push('OLED 刷新显示'); outPin.push('I2C');
+      spawnParticle(cOled.id, 'SDA', true, 'I2C帧', '#2563eb');
+    }
+    if (cBuz && findBoardPin(cBuz.id,'IO')) {
+      outTxt.push(buz ? '蜂鸣器鸣响' : '蜂鸣器静音'); outPin.push(findBoardPin(cBuz.id,'IO'));
+      if (buz) spawnParticle(cBuz.id, 'IO', true, 'HIGH', '#ef4444');
+    }
+    if (cLed && findBoardPin(cLed.id,'IN')) {
+      outTxt.push(`LED PWM ${Math.round(ledB*100)}%`); outPin.push(findBoardPin(cLed.id,'IN'));
+      if (ledB>0) spawnParticle(cLed.id, 'IN', true, `PWM ${Math.round(ledB*100)}%`, '#f59e0b');
+    }
+    if (cRgb && findBoardPin(cRgb.id,'DIN')) {
+      outTxt.push(rgbC!=='#334155'?'RGB 点亮':'RGB 关闭'); outPin.push(findBoardPin(cRgb.id,'DIN'));
+      if (rgbC!=='#334155') spawnParticle(cRgb.id, 'DIN', true, 'RGB', '#ec4899');
+    }
+    if (cSrv && findBoardPin(cSrv.id,'SIG')) {
+      outTxt.push(`舵机 ${srvA}°`); outPin.push(findBoardPin(cSrv.id,'SIG'));
+      spawnParticle(cSrv.id, 'SIG', true, `${srvA}°`, '#ea580c');
+    }
+    $('#dfOutVal').textContent = outTxt.join(' | ') || '无输出外设接线';
+    $('#dfOutPin').textContent = outPin.join(',') || '—';
+
+    addSerial(`IN[${$('#dfInVal').textContent}] => OUT[${$('#dfOutVal').textContent}]`);
+  }
+
+  renderBoard();
+  renderComps();
+  renderCode();
+}
+
+function startSim() {
+  if (state.running) return;
+  state.running = true;
+  $('#btnRun').textContent = '⏸ 暂停仿真';
+  $('#btnRun').className = 'btn stop';
+  $('#stExec').textContent = '仿真运行中...';
+  stepSimulation();
+  simTimer = setInterval(stepSimulation, state.slow ? 1600 : 850);
+}
+function stopSim() {
+  state.running = false;
+  clearInterval(simTimer); simTimer = null;
+  $('#btnRun').textContent = '▶ 运行仿真';
+  $('#btnRun').className = 'btn run';
+  $('#stExec').textContent = '已暂停';
+  renderBoard();
+}
+
+// 粒子动画循环
+function animLoop() {
+  requestAnimationFrame(animLoop);
+  if (!particles.length) { $('#gParticles').innerHTML = ''; return; }
+  const step = state.slow ? 0.014 : 0.028;
+  particles.forEach(p => { p.t += p.dir * step; });
+  particles = particles.filter(p => p.t >= 0 && p.t <= 1);
+  $('#gParticles').innerHTML = particles.map(p => {
+    const L = p.pathEl.getTotalLength();
+    const pt = p.pathEl.getPointAtLength(p.t * L);
+    return `<g transform="translate(${pt.x} ${pt.y})">
+      <rect x="-24" y="-10" width="48" height="20" rx="10" fill="${p.color}" stroke="#fff" stroke-width="1.5"/>
+      <text y="3.5" font-size="9.5" font-weight="700" fill="#fff" text-anchor="middle">${esc(p.label)}</text>
+    </g>`;
+  }).join('');
+}
+
+/* =====================================================================
+ * 8. 左侧素材库、环境模拟器与画布交互
+ * ===================================================================== */
+function buildLibrary() {
+  const buckets = { sensor:'#libSensors', display:'#libDisplays', actuator:'#libActuators' };
+  Object.values(buckets).forEach(sel => $(sel).innerHTML = '');
+  Object.entries(COMP_CATALOG).forEach(([type, c]) => {
+    const card = document.createElement('div');
+    card.className = 'comp-card';
+    card.innerHTML = `<div class="ic">${c.ic}</div><b>${c.name}</b><small>${c.pins.length} 引脚</small>`;
+    card.title = c.desc;
+    card.onclick = () => {
+      const isLeft = c.cat === 'sensor';
+      const x = isLeft ? 80 + Math.random()*70 : 730 + Math.random()*70;
+      const y = 100 + Math.random()*340;
+      state.components.push({ id:uid('c'), type, x:Math.round(x), y:Math.round(y) });
+      renderAll();
+      toast(`已添加「${c.name}」，点击引脚即可与 ESP32 接线`);
+    };
+    $(buckets[c.cat]).appendChild(card);
+  });
+}
+
+function renderEnvControls() {
+  const box = $('#envControls');
+  const types = new Set(state.components.map(c => c.type));
+  let html = '';
+  if (types.has('dht11')) {
+    html += `<div class="env-ctrl"><label><span>🌡️ 环境温度</span><b id="vTemp">${state.env.temp} ℃</b></label>
+      <input type="range" id="inTemp" min="15" max="45" value="${state.env.temp}"></div>
+      <div class="env-ctrl"><label><span>💧 环境湿度</span><b id="vHumi">${state.env.humi} %</b></label>
+      <input type="range" id="inHumi" min="20" max="90" value="${state.env.humi}"></div>`;
+  }
+  if (types.has('hcsr04')) {
+    html += `<div class="env-ctrl"><label><span>📡 障碍物距离</span><b id="vDist">${state.env.dist} cm</b></label>
+      <input type="range" id="inDist" min="5" max="150" value="${state.env.dist}"></div>`;
+  }
+  if (types.has('ldr')) {
+    html += `<div class="env-ctrl"><label><span>☀️ 环境光照强度</span><b id="vLight">${state.env.light} %</b></label>
+      <input type="range" id="inLight" min="0" max="100" value="${state.env.light}"></div>`;
+  }
+  if (types.has('button')) {
+    html += `<div class="env-ctrl"><label><span>🔘 模拟访客按键</span><b>${state.env.btn?'已按下':'未按下'}</b></label>
+      <button class="btn ${state.env.btn?'primary':'chip'}" id="inBtn" style="width:100%;border:1px solid var(--line)">${state.env.btn?'松开按键':'按下按键测试'}</button></div>`;
+  }
+  box.innerHTML = html || '<div style="font-size:11.5px;color:var(--muted)">添加传感器后，可在此实时调节环境参数触发仿真。</div>';
+
+  if ($('#inTemp')) $('#inTemp').oninput = e => { state.env.temp = +e.target.value; $('#vTemp').textContent = state.env.temp+' ℃'; renderComps(); };
+  if ($('#inHumi')) $('#inHumi').oninput = e => { state.env.humi = +e.target.value; $('#vHumi').textContent = state.env.humi+' %'; renderComps(); };
+  if ($('#inDist')) $('#inDist').oninput = e => { state.env.dist = +e.target.value; $('#vDist').textContent = state.env.dist+' cm'; renderComps(); };
+  if ($('#inLight'))$('#inLight').oninput = e => { state.env.light = +e.target.value; $('#vLight').textContent = state.env.light+' %'; renderComps(); };
+  if ($('#inBtn'))  $('#inBtn').onclick = () => { state.env.btn = !state.env.btn; renderEnvControls(); renderComps(); };
+}
+
+function addSerial(msg) {
+  const box = $('#serialView');
+  const ts = new Date().toLocaleTimeString('zh-CN', { hour12:false });
+  const div = document.createElement('div');
+  div.className = 'serial-line';
+  div.innerHTML = `<span class="serial-ts">[${ts}]</span>${esc(msg)}`;
+  box.appendChild(div);
+  if (box.children.length > 60) box.removeChild(box.firstChild);
+  box.scrollTop = box.scrollHeight;
+}
+
+function renderAll() {
+  renderBoard(); renderComps(); renderWires(); renderDraftWire();
+  renderEnvControls(); renderCode(); renderWireAudit();
+  if (typeof renderTutorialCard === 'function') renderTutorialCard();
+  if (typeof sync3DScene === 'function' && state.viewMode === '3d') sync3DScene();
+}
+
+// SVG 交互：引脚连线 / 拖动器件 / 删除线 / 悬停提示
+const svg = $('#boardSvg');
+function svgPt(e) {
+  const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+  return pt.matrixTransform(svg.getScreenCTM().inverse());
+}
+
+let dragComp = null;
+svg.addEventListener('pointerdown', e => {
+  const delC = e.target.closest('[data-del]');
+  if (delC) {
+    const cid = delC.dataset.del;
+    pushHistory();
+    state.components = state.components.filter(c => c.id !== cid);
+    state.wires = state.wires.filter(w => !w.from.startsWith(cid+'.') && !w.to.startsWith(cid+'.'));
+    renderAll(); toast('已移除该元器件及其连线'); return;
+  }
+
+  const wireEl = e.target.closest('[data-wid]');
+  if (wireEl && !pendingPin) {
+    pushHistory();
+    state.wires = state.wires.filter(w => w.id !== wireEl.dataset.wid);
+    renderAll(); toast('已删除该杜邦线（可点「↩ 撤销」复原）'); return;
+  }
+
+  const pinEl = e.target.closest('[data-pin]');
+  if (pinEl) {
+    const ref = pinEl.dataset.pin;
+    const pos = getPinPos(ref);
+    if (!pendingPin) {
+      pendingPin = { ref, color: pos?.meta?.color || '#2563eb' };
+      renderBoard(); renderComps(); renderDraftWire();
+      updateWireBubble(e, ref);
+    } else if (pendingPin.ref === ref) {
+      pendingPin = null; $('#pinTip').style.display = 'none'; renderBoard(); renderComps(); renderDraftWire();
+    } else {
+      const a = pendingPin.ref, b = ref;
+      if (tutorial.active && tutorial.idx < tutorial.steps.length) {
+        const st = tutorial.steps[tutorial.idx];
+        const match = (a === st.from && b === st.to) || (a === st.to && b === st.from);
+        if (!match) {
+          pendingPin = null; $('#pinTip').style.display = 'none'; renderBoard(); renderComps(); renderDraftWire();
+          toast('💡 教学提示：本步请连接紫色闪烁的两个目标引脚哦！');
+          return;
+        }
+        state.wires.push({ id:uid('w'), from:st.from, to:st.to, color:st.color });
+        pendingPin = null;
+        tutorial.idx++;
+        renderAll();
+        toast(tutorial.idx >= tutorial.steps.length ? '🎉 太棒了！本课全部接线已完成！' : `✅ 第 ${tutorial.idx} 步接线正确，请继续下一步！`);
+        return;
+      }
+      pushHistory();
+      const col = pendingPin.color !== '#2563eb' ? pendingPin.color : (pos?.meta?.color || '#2563eb');
+      state.wires.push({ id:uid('w'), from:a, to:b, color:col });
+      pendingPin = null;
+      renderAll();
+      toast('接线完成，右侧代码与体检已同步更新');
+    }
+    return;
+  }
+
+  const compEl = e.target.closest('[data-cid]');
+  if (compEl) {
+    const comp = state.components.find(c => c.id === compEl.dataset.cid);
+    const p = svgPt(e);
+    dragComp = { comp, ox: p.x - comp.x, oy: p.y - comp.y };
+    svg.setPointerCapture(e.pointerId);
+    return;
+  }
+
+  if (pendingPin) { pendingPin = null; $('#pinTip').style.display = 'none'; renderBoard(); renderComps(); renderDraftWire(); }
+});
+
+svg.addEventListener('pointermove', e => {
+  mousePt = svgPt(e);
+  if (pendingPin) renderDraftWire();
+  if (dragComp) {
+    dragComp.comp.x = Math.round(mousePt.x - dragComp.ox);
+    dragComp.comp.y = Math.round(mousePt.y - dragComp.oy);
+    renderComps(); renderWires();
+    return;
+  }
+  const pinEl = e.target.closest('[data-pin]');
+  updateWireBubble(e, pinEl ? pinEl.dataset.pin : null);
+});
+svg.addEventListener('pointerup', () => { dragComp = null; });
+svg.addEventListener('wheel', e => {
+  e.preventDefault();
+  const k = Math.exp(e.deltaY * 0.001);
+  const nw = Math.max(500, Math.min(1800, view.w * k));
+  const nh = nw * (620 / 1000);
+  view.x -= (nw - view.w) / 2; view.y -= (nh - view.h) / 2;
+  view.w = nw; view.h = nh;
+  svg.setAttribute('viewBox', `${view.x} ${view.y} ${view.w} ${view.h}`);
+}, { passive:false });
+
+/* =====================================================================
+ * 9. 顶部按钮与右侧面板事件绑定
+ * ===================================================================== */
+let toastT;
+function toast(m) { const t=$('#toast'); t.textContent=m; t.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),2000); }
+
+$('#courseSelect').addEventListener('change', e => loadCourse(e.target.value));
+$('#btnRun').addEventListener('click', () => state.running ? stopSim() : startSim());
+$('#btnStep').addEventListener('click', () => { if (state.running) stopSim(); stepSimulation(); });
+$('#btnSlow').addEventListener('click', () => {
+  state.slow = !state.slow;
+  $('#btnSlow').classList.toggle('on', state.slow);
+  if (state.running) { stopSim(); startSim(); }
+});
+$('#btnFit').addEventListener('click', () => { view = {x:0,y:0,w:1000,h:620}; svg.setAttribute('viewBox','0 0 1000 620'); });
+const wireHistory = [];
+function pushHistory() {
+  wireHistory.push({
+    components: state.components.map(c => ({ ...c })),
+    wires: state.wires.map(w => ({ ...w }))
+  });
+  if (wireHistory.length > 30) wireHistory.shift();
+}
+function undoWiring() {
+  if (!wireHistory.length) { toast('没有可撤销的操作'); return; }
+  const snap = wireHistory.pop();
+  state.components = snap.components;
+  state.wires = snap.wires;
+  pendingPin = null;
+  $('#pinTip').style.display = 'none';
+  renderAll();
+  toast('↩ 已撤销上一步接线操作');
+}
+function restoreCourseWires() {
+  const c = COURSES[state.courseId];
+  if (!c || !c.wires || !c.wires.length) {
+    toast('空白实验台无预设连线，可使用「↩ 撤销」恢复之前的操作');
+    return;
+  }
+  pushHistory();
+  if (tutorial.active) exitTutorial(true);
+  state.components = c.components.map(x => ({ ...x }));
+  state.wires = c.wires.map(w => ({ ...w }));
+  pendingPin = null;
+  $('#pinTip').style.display = 'none';
+  renderAll();
+  toast(`🔄 已恢复「${c.title}」标准默认接线`);
+}
+$('#btnUndo').addEventListener('click', undoWiring);
+$('#btnRestoreWires').addEventListener('click', restoreCourseWires);
+$('#btnClearWires').addEventListener('click', () => {
+  if (!state.wires.length) { toast('当前已无连线'); return; }
+  pushHistory();
+  if (tutorial.active) exitTutorial(true);
+  state.wires = [];
+  pendingPin = null;
+  $('#pinTip').style.display = 'none';
+  renderAll();
+  toast('已清空连线，可点「↩ 撤销」或「🔄 复原」随时恢复');
+});
+
+document.querySelectorAll('#rtabs .rtab').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#rtabs .rtab').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.rpane').forEach(p => p.classList.toggle('on', p.id === 'rpane-' + b.dataset.rt));
+}));
+document.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => {
+  state.codeLang = b.dataset.lang;
+  document.querySelectorAll('[data-lang]').forEach(x => x.classList.toggle('on', x === b));
+  renderCode();
+}));
+$('#btnCopyCode').addEventListener('click', () => {
+  const txt = buildProgramLines().map(l => l.tx).join('\n');
+  if (navigator.clipboard) navigator.clipboard.writeText(txt).then(()=>toast('代码已复制')).catch(()=>fallbackCopy(txt));
+  else fallbackCopy(txt);
+});
+function fallbackCopy(txt) {
+  const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); toast('代码已复制'); } catch(e) {}
+  ta.remove();
+}
+$('#btnClearSerial').addEventListener('click', () => { $('#serialView').innerHTML = ''; });
+
+$('#btnExport').addEventListener('click', () => {
+  const clone = svg.cloneNode(true);
+  clone.setAttribute('viewBox', '0 0 1000 620');
+  clone.setAttribute('width', 2000); clone.setAttribute('height', 1240);
+  const bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+  bg.setAttribute('width','1000'); bg.setAttribute('height','620'); bg.setAttribute('fill','#f8fafc');
+  clone.insertBefore(bg, clone.firstChild);
+  const img = new Image();
+  img.onload = () => {
+    const cv = document.createElement('canvas'); cv.width = 2000; cv.height = 1240;
+    cv.getContext('2d').drawImage(img, 0, 0);
+    cv.toBlob(b => {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(b);
+      a.download = `ESP32_${state.courseId}_接线图.png`; a.click();
+      setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
+      toast('已导出高清课程接线图 PNG');
+    });
+  };
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(clone));
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && pendingPin) {
+    pendingPin = null; $('#pinTip').style.display = 'none';
+    renderBoard(); renderComps(); renderDraftWire();
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+    e.preventDefault(); undoWiring();
+  }
+});
+svg.addEventListener('pointerleave', () => { if (!pendingPin) $('#pinTip').style.display = 'none'; });
+
+
+/* =====================================================================
+ * 10. V2.0 进阶模块 A：分步接线教学模式（Step-by-step）
+ * ===================================================================== */
+state.viewMode = '2d';
+const tutorial = { active: false, idx: 0, steps: [] };
+
+const WIRE_COLOR_NAME = {
+  '#dc2626':'红色（电源 VCC）', '#334155':'黑色（接地 GND）', '#16a34a':'绿色（数据/信号）',
+  '#7c3aed':'紫色（I2C SCL / 按键）', '#2563eb':'蓝色（I2C SDA / 触发）', '#0ea5e9':'天蓝色（控制信号）',
+  '#d97706':'橙黄色（模拟输入 ADC）', '#f59e0b':'黄色（PWM 输出）', '#ec4899':'粉色（RGB 数据线）',
+  '#0891b2':'青色（回波信号）', '#ea580c':'橙色（舵机 PWM）'
+};
+
+function describePinRef(ref) {
+  const [owner, pid] = ref.split('.');
+  if (owner === 'board') {
+    const bp = ALL_BOARD_PINS.find(p => p.id === pid);
+    return bp ? `ESP32 的 ${bp.label}` : `ESP32.${pid}`;
+  }
+  const comp = state.components.find(c => c.id === owner);
+  if (!comp) return ref;
+  const def = COMP_CATALOG[comp.type];
+  return `${def.name} 的 ${pid}`;
+}
+
+function explainWireStep(w) {
+  const [o1, p1] = w.from.split('.');
+  const [o2, p2] = w.to.split('.');
+  const bPin = o1 === 'board' ? p1 : p2;
+  const cPin = o1 === 'board' ? p2 : p1;
+  if (cPin === 'VCC' || bPin === 'V33' || bPin === 'VIN') {
+    return bPin === 'VIN'
+      ? '供电步骤：连接到 VIN 5V 引脚，为大电流/5V 外设提供充足电力（切勿反接正负极）。'
+      : '供电步骤：连接到 3V3 引脚，为传感器或模块提供稳定的 3.3V 直流电源。';
+  }
+  if (cPin === 'GND' || bPin.startsWith('GND')) {
+    return '共地步骤：所有外设必须与 ESP32 共享 GND 负极回路，电路才能正常工作。';
+  }
+  if (cPin === 'SCL' || cPin === 'SDA') {
+    return 'I2C 通信总线：ESP32 默认硬件 I2C 使用 GPIO22(SCL 时钟) 与 GPIO21(SDA 数据)。';
+  }
+  if (cPin === 'AO') {
+    return '模拟量采集：连接至 ADC 模拟输入引脚（GPIO34 仅支持输入，适合读取连续光照电压）。';
+  }
+  if (cPin === 'SIG' || cPin === 'IO' || cPin === 'IN' || cPin === 'DIN' || cPin === 'DATA' || cPin === 'TRIG' || cPin === 'ECHO') {
+    return '数字/PWM 信号线：负责在传感器与 ESP32 主控之间传输控制指令或采集数据。';
+  }
+  return '请用鼠标依次点击画布上紫色闪烁的两个目标引脚完成连接。';
+}
+
+function isTutorialTarget(ref) {
+  if (!tutorial.active || tutorial.idx >= tutorial.steps.length) return false;
+  const st = tutorial.steps[tutorial.idx];
+  return st.from === ref || st.to === ref;
+}
+
+function startTutorial() {
+  const c = COURSES[state.courseId];
+  if (!c || !c.wires || !c.wires.length) {
+    toast('当前为空白实验台，请先在顶部选择一个课程场景再开启分步教学');
+    return;
+  }
+  if (state.viewMode === '3d') switchViewMode('2d');
+  stopSim();
+  state.components = c.components.map(x => ({ ...x }));
+  state.wires = [];
+  tutorial.active = true;
+  tutorial.idx = 0;
+  tutorial.steps = c.wires.map(w => ({ ...w }));
+  pendingPin = null;
+  $('#courseBadge').style.display = 'none';
+  $('#btnTutorial').textContent = '🧭 退出教学';
+  renderAll();
+  toast(`已开启「${c.title}」分步接线教学，共 ${tutorial.steps.length} 步`);
+}
+
+function exitTutorial(silent) {
+  tutorial.active = false;
+  tutorial.idx = 0;
+  tutorial.steps = [];
+  $('#tutCard').classList.remove('show');
+  $('#courseBadge').style.display = 'block';
+  $('#btnTutorial').textContent = '🧭 分步教学';
+  if (!silent) renderAll();
+}
+
+function renderTutorialCard() {
+  const card = $('#tutCard');
+  if (!tutorial.active) { card.classList.remove('show'); return; }
+  card.classList.add('show');
+  const total = tutorial.steps.length;
+  const done = tutorial.idx >= total;
+  const pct = Math.round((Math.min(tutorial.idx, total) / total) * 100);
+  if (done) {
+    card.innerHTML = `
+      <div class="tut-top">
+        <span class="tut-badge" style="background:#16a34a">全部完成 ${total}/${total}</span>
+        <div class="tut-prog"><div class="tut-prog-bar" style="width:100%;background:#16a34a"></div></div>
+      </div>
+      <div class="tut-title">🎉 恭喜！本课 ${total} 根杜邦线已全部正确接好</div>
+      <div class="tut-desc">右侧 MicroPython / Arduino 代码已自动匹配当前引脚。你可以直接运行仿真，观察数据流和外设反馈！</div>
+      <div class="tut-actions">
+        <button class="btn do-step" style="background:#16a34a;border-color:#16a34a" id="tutRunNow">▶ 立即运行仿真</button>
+        <button class="btn" id="tutRestart">🔄 重新练习</button>
+        <button class="btn" id="tutExit">✕ 退出教学</button>
+      </div>`;
+    $('#tutRunNow').onclick = () => { exitTutorial(); startSim(); };
+    $('#tutRestart').onclick = () => startTutorial();
+    $('#tutExit').onclick = () => exitTutorial();
+    return;
+  }
+  const st = tutorial.steps[tutorial.idx];
+  const colName = WIRE_COLOR_NAME[st.color] || '杜邦线';
+  card.innerHTML = `
+    <div class="tut-top">
+      <span class="tut-badge">分步接线 ${tutorial.idx + 1} / ${total}</span>
+      <div class="tut-prog"><div class="tut-prog-bar" style="width:${pct}%"></div></div>
+    </div>
+    <div class="tut-title">连接：${esc(describePinRef(st.from))} ➔ ${esc(describePinRef(st.to))}</div>
+    <div class="tut-howto">👉 <b>操作方法：</b>在下方画布中，先点击 <b>① 先点这里</b> 紫色闪烁引脚，再点击 <b>② 再点这里</b> 引脚即可连线（或直接点下方「⚡ 自动演示本步」）。</div>
+    <div class="tut-desc">
+      <span class="wdot" style="background:${st.color}"></span><b>建议线色：${colName}</b><br>
+      ${esc(explainWireStep(st))}
+    </div>
+    <div class="tut-actions">
+      <button class="btn" id="tutPrev" ${tutorial.idx===0?'disabled style="opacity:.45"':''}>⬅ 上一步</button>
+      <button class="btn do-step" id="tutAuto">⚡ 自动演示本步</button>
+      <button class="btn" id="tutExit">✕ 退出教学</button>
+    </div>`;
+  $('#tutPrev').onclick = () => {
+    if (tutorial.idx > 0) {
+      tutorial.idx--;
+      state.wires.pop();
+      renderAll();
+    }
+  };
+  $('#tutAuto').onclick = () => {
+    state.wires.push({ id:uid('w'), from:st.from, to:st.to, color:st.color });
+    tutorial.idx++;
+    renderAll();
+    toast(tutorial.idx >= total ? '🎉 本课全部接线演示完成！' : `已演示第 ${tutorial.idx} 步连线`);
+  };
+  $('#tutExit').onclick = () => exitTutorial();
+}
+
+$('#btnTutorial').addEventListener('click', () => {
+  if (tutorial.active) exitTutorial(); else startTutorial();
+});
+
+/* =====================================================================
+ * 11. V2.0 进阶模块 B：3D 立体接线翻转视图 (Three.js)
+ * ===================================================================== */
+const v3d = {
+  inited: false, renderer: null, scene: null, camera: null,
+  rootGrp: null, dynGrp: null, wireCurves: [], pktMeshes: [],
+  oledCanvas: null, oledTex: null,
+  camTarget: { theta: 0.55, phi: 0.88, radius: 13.5, tx: 0, ty: 0, tz: 0 },
+  camCurr:   { theta: 0.55, phi: 0.88, radius: 13.5, tx: 0, ty: 0, tz: 0 },
+  flipped: false, flipAngle: 0,
+  drag: null, rafId: null
+};
+
+// 将 2D SVG 坐标 (0..1000, 0..620) 映射到 3D 工作台平面 (-6.5..6.5, -4..4)
+function to3DPos(sx, sy) {
+  return { x: (sx - 500) * 0.015, z: (sy - 310) * 0.015 };
+}
+
+function makeCanvasTex(w, h, drawFn) {
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  drawFn(cv.getContext('2d'), w, h);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.needsUpdate = true;
+  return { cv, tex };
+}
+
+function init3D() {
+  if (v3d.inited) return true;
+  if (!window.THREE) {
+    toast('3D 引擎加载中或网络受限，请稍后重试');
+    return false;
+  }
+  const canvas = $('#canvas3d');
+  const wrap = $('#stage3dWrap');
+  const w = wrap.clientWidth || 800, h = wrap.clientHeight || 500;
+  v3d.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  v3d.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  v3d.renderer.setSize(w, h, false);
+  v3d.renderer.shadowMap.enabled = true;
+  v3d.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  v3d.scene = new THREE.Scene();
+  v3d.camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 100);
+
+  // 工作室三点柔光
+  const hemi = new THREE.HemisphereLight(0xffffff, 0xcbd5e1, 0.95);
+  v3d.scene.add(hemi);
+  const dir = new THREE.DirectionalLight(0xffffff, 0.85);
+  dir.position.set(7, 14, 9);
+  dir.castShadow = true;
+  dir.shadow.mapSize.set(1024, 1024);
+  dir.shadow.camera.left = -10; dir.shadow.camera.right = 10;
+  dir.shadow.camera.top = 10; dir.shadow.camera.bottom = -10;
+  v3d.scene.add(dir);
+  const fill = new THREE.DirectionalLight(0x93c5fd, 0.35);
+  fill.position.set(-8, -6, -6);
+  v3d.scene.add(fill);
+
+  // 极淡防静电硅胶实验垫网格（不遮挡背面翻转视角，翻转时半透明）
+  const grid = new THREE.GridHelper(18, 24, 0x94a3b8, 0xcbd5e1);
+  grid.position.y = -0.35;
+  grid.material.opacity = 0.45; grid.material.transparent = true;
+  v3d.scene.add(grid);
+
+  v3d.rootGrp = new THREE.Group();
+  v3d.scene.add(v3d.rootGrp);
+  v3d.dynGrp = new THREE.Group();
+  v3d.rootGrp.add(v3d.dynGrp);
+
+  // 鼠标旋转/平移/缩放交互
+  canvas.addEventListener('pointerdown', e => {
+    v3d.drag = { x: e.clientX, y: e.clientY, btn: e.button };
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!v3d.drag) return;
+    const dx = e.clientX - v3d.drag.x, dy = e.clientY - v3d.drag.y;
+    v3d.drag.x = e.clientX; v3d.drag.y = e.clientY;
+    if (v3d.drag.btn === 2 || e.shiftKey) {
+      v3d.camTarget.tx -= dx * 0.012;
+      v3d.camTarget.tz -= dy * 0.012;
+    } else {
+      v3d.camTarget.theta -= dx * 0.008;
+      v3d.camTarget.phi = Math.max(0.12, Math.min(Math.PI - 0.12, v3d.camTarget.phi - dy * 0.008));
+    }
+  });
+  canvas.addEventListener('pointerup', () => { v3d.drag = null; });
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    v3d.camTarget.radius = Math.max(5.5, Math.min(24, v3d.camTarget.radius * Math.exp(e.deltaY * 0.001)));
+  }, { passive: false });
+
+  window.addEventListener('resize', () => {
+    if (state.viewMode !== '3d' || !v3d.renderer) return;
+    const nw = wrap.clientWidth || 800, nh = wrap.clientHeight || 500;
+    v3d.camera.aspect = nw / nh;
+    v3d.camera.updateProjectionMatrix();
+    v3d.renderer.setSize(nw, nh, false);
+  });
+
+  v3d.inited = true;
+  loop3D();
+  return true;
+}
+
+function clear3DGroup(g) {
+  while (g.children.length) {
+    const ch = g.children[0];
+    g.remove(ch);
+  }
+}
+
+function build3DBoard() {
+  const grp = new THREE.Group();
+  const b = state.board;
+  const cx = (b.x + b.w / 2 - 500) * 0.015;
+  const cz = (b.y + b.h / 2 - 310) * 0.015;
+  const bw = b.w * 0.015, bd = b.h * 0.015, bh = 0.14;
+  grp.position.set(cx, 0, cz);
+
+  // 背面丝印与金色焊盘纹理
+  const backTex = makeCanvasTex(320, 720, (ctx, w, h) => {
+    ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#334155'; ctx.lineWidth = 4; ctx.strokeRect(8, 8, w - 16, h - 16);
+    ctx.fillStyle = '#94a3b8'; ctx.font = 'bold 20px monospace'; ctx.textAlign = 'center';
+    ctx.fillText('ESP32-DEVKIT-V1', w/2, 270);
+    ctx.font = '15px sans-serif'; ctx.fillStyle = '#64748b';
+    ctx.fillText('背面焊盘与引脚丝印', w/2, 305);
+    ctx.fillText('FCC ID: 2AC7Z-ESPWROOM32', w/2, 338);
+    ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2;
+    for (let y = 370; y < 600; y += 22) { ctx.beginPath(); ctx.moveTo(95, y); ctx.lineTo(225, y); ctx.stroke(); }
+    // 背面左右各 15 个金手指焊盘 + 丝印标签（镜像对齐）
+    ESP32_LEFT.forEach((p, i) => {
+      const py = 115 + i * 39.5;
+      ctx.fillStyle = '#eab308'; ctx.beginPath(); ctx.arc(w - 22, py, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.arc(w - 22, py, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 13px monospace'; ctx.textAlign = 'right';
+      ctx.fillText(p.label, w - 38, py + 5);
+    });
+    ESP32_RIGHT.forEach((p, i) => {
+      const py = 115 + i * 39.5;
+      ctx.fillStyle = '#eab308'; ctx.beginPath(); ctx.arc(22, py, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.arc(22, py, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 13px monospace'; ctx.textAlign = 'left';
+      ctx.fillText(p.label, 38, py + 5);
+    });
+  }).tex;
+
+  const sideMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 });
+  const topMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.55 });
+  const botMat = new THREE.MeshStandardMaterial({ map: backTex, roughness: 0.5 });
+  const pcb = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), [sideMat, sideMat, topMat, botMat, sideMat, sideMat]);
+  pcb.castShadow = true; pcb.receiveShadow = true;
+  grp.add(pcb);
+
+  // ESP-WROOM-32 金属屏蔽罩
+  const rfTex = makeCanvasTex(256, 280, (ctx, w, h) => {
+    ctx.fillStyle = '#cbd5e1'; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#334155'; ctx.fillRect(8, 8, w - 16, 68);
+    ctx.fillStyle = '#94a3b8'; ctx.font = 'bold 16px monospace'; ctx.textAlign = 'center';
+    ctx.fillText('2.4GHz ANTENNA', w/2, 48);
+    ctx.fillStyle = '#0f172a'; ctx.font = 'bold 24px sans-serif';
+    ctx.fillText('ESP-WROOM-32', w/2, 145);
+    ctx.font = '16px sans-serif'; ctx.fillStyle = '#475569';
+    ctx.fillText('Wi-Fi + BLE Dual-Core', w/2, 185);
+    ctx.fillText(state.running ? '● RUNNING' : '○ STANDBY', w/2, 232);
+  }).tex;
+  const rfMat = [
+    new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.65, roughness: 0.3 }),
+    new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.65, roughness: 0.3 }),
+    new THREE.MeshStandardMaterial({ map: rfTex, metalness: 0.35, roughness: 0.35 }),
+    new THREE.MeshStandardMaterial({ color: 0x94a3b8 }),
+    new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.65, roughness: 0.3 }),
+    new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.65, roughness: 0.3 })
+  ];
+  const shield = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.24, 1.78), rfMat);
+  shield.position.set(0, bh/2 + 0.12, -bd/2 + 1.32);
+  shield.castShadow = true;
+  grp.add(shield);
+
+  // USB-C 金属接口 + EN/BOOT 按键 + PWR/IO2 LED
+  const usb = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.2, 0.48), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.8, roughness: 0.25 }));
+  usb.position.set(0, bh/2 + 0.1, bd/2 - 0.14);
+  grp.add(usb);
+
+  const pwrLed = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 12),
+    new THREE.MeshStandardMaterial({ color: state.running ? 0xef4444 : 0x7f1d1d, emissive: state.running ? 0xef4444 : 0x000000, emissiveIntensity: 1.5 }));
+  pwrLed.position.set(-0.38, bh/2 + 0.06, -0.55);
+  grp.add(pwrLed);
+
+  // 两侧 30 根金色排针（正面向上 + 背面焊锡微凸）
+  const hdrBaseGeo = new THREE.BoxGeometry(0.18, 0.14, bd - 1.3);
+  const hdrBaseMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.7 });
+  [-bw/2 + 0.18, bw/2 - 0.18].forEach(hx => {
+    const hb = new THREE.Mesh(hdrBaseGeo, hdrBaseMat);
+    hb.position.set(hx, bh/2 + 0.07, 0.22);
+    grp.add(hb);
+  });
+  const pinGeo = new THREE.CylinderGeometry(0.028, 0.028, 0.36, 8);
+  const pinMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.85, roughness: 0.2 });
+  ALL_BOARD_PINS.forEach(p => {
+    const pos2d = getBoardPinPos(p.id);
+    if (!pos2d) return;
+    const p3 = to3DPos(pos2d.x, pos2d.y);
+    const pin = new THREE.Mesh(pinGeo, pinMat);
+    pin.position.set(p3.x - cx, bh/2 + 0.18, p3.z - cz);
+    grp.add(pin);
+  });
+  return grp;
+}
+
+function build3DComponent(comp) {
+  const def = COMP_CATALOG[comp.type];
+  const grp = new THREE.Group();
+  const cx = (comp.x + def.w / 2 - 500) * 0.015;
+  const cz = (comp.y + def.h / 2 - 310) * 0.015;
+  const cw = def.w * 0.015, cd = def.h * 0.015, ch = 0.12;
+  grp.position.set(cx, 0, cz);
+
+  const pcbCol = comp.type === 'oled' ? 0x1e293b : comp.type === 'hcsr04' || comp.type === 'servo' ? 0x1d4ed8 : comp.type === 'ldr' ? 0xd97706 : comp.type === 'button' ? 0x7c3aed : 0x0284c7;
+  const pcb = new THREE.Mesh(new THREE.BoxGeometry(cw, ch, cd), new THREE.MeshStandardMaterial({ color: pcbCol, roughness: 0.5 }));
+  pcb.castShadow = true; pcb.receiveShadow = true;
+  grp.add(pcb);
+
+  const o = state.simOut;
+  if (comp.type === 'dht11') {
+    const body = new THREE.Mesh(new THREE.BoxGeometry(cw * 0.62, 0.46, cd * 0.56), new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.4 }));
+    body.position.set(0, ch/2 + 0.23, -0.08); body.castShadow = true; grp.add(body);
+  } else if (comp.type === 'hcsr04') {
+    const cylGeo = new THREE.CylinderGeometry(0.28, 0.28, 0.42, 20);
+    const cylMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.75, roughness: 0.25 });
+    [-0.38, 0.38].forEach(ox => {
+      const c = new THREE.Mesh(cylGeo, cylMat);
+      c.position.set(ox, ch/2 + 0.21, -0.05); c.castShadow = true; grp.add(c);
+    });
+  } else if (comp.type === 'oled') {
+    const oTex = makeCanvasTex(256, 160, (ctx, w, h) => {
+      ctx.fillStyle = '#020617'; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3; ctx.strokeRect(4, 4, w - 8, h - 8);
+      ctx.font = 'bold 22px monospace';
+      ctx.fillStyle = '#38bdf8'; ctx.fillText(o.oledLines[0] || 'OLED 128x64', 16, 48);
+      ctx.fillStyle = '#4ade80'; ctx.fillText(o.oledLines[1] || '', 16, 92);
+      ctx.fillStyle = '#facc15'; ctx.fillText(o.oledLines[2] || '', 16, 134);
+    }).tex;
+    const scr = new THREE.Mesh(new THREE.BoxGeometry(cw * 0.76, 0.08, cd * 0.66),
+      new THREE.MeshStandardMaterial({ map: oTex, emissiveMap: oTex, emissive: 0xffffff, emissiveIntensity: 0.55 }));
+    scr.position.set(0.1, ch/2 + 0.05, -0.05); grp.add(scr);
+  } else if (comp.type === 'led') {
+    const br = o.ledBright || 0;
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.26, 20, 16),
+      new THREE.MeshStandardMaterial({ color: br > 0.05 ? 0xfacc15 : 0xe2e8f0, emissive: 0xfacc15, emissiveIntensity: br * 1.6, transparent: true, opacity: 0.9 }));
+    dome.position.set(0.12, ch/2 + 0.22, 0); grp.add(dome);
+  } else if (comp.type === 'rgb') {
+    const lit = o.rgbColor && o.rgbColor !== '#334155';
+    const col = new THREE.Color(lit ? o.rgbColor : '#cbd5e1');
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.28, 20, 16),
+      new THREE.MeshStandardMaterial({ color: col, emissive: lit ? col : new THREE.Color(0x000000), emissiveIntensity: lit ? 1.2 : 0 }));
+    dome.position.set(0.12, ch/2 + 0.22, 0); grp.add(dome);
+  } else if (comp.type === 'servo') {
+    const box = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.58, 0.62), new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.4 }));
+    box.position.set(0.08, ch/2 + 0.29, 0); box.castShadow = true; grp.add(box);
+    const pivot = new THREE.Group();
+    pivot.position.set(0.32, ch/2 + 0.62, 0);
+    pivot.rotation.y = ((o.servoAngle || 0) * Math.PI) / 180;
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.12, 16), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.07, 0.72), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
+    arm.position.set(0, 0.04, -0.32);
+    pivot.add(hub, arm); grp.add(pivot);
+  } else if (comp.type === 'buzzer') {
+    const on = o.buzzerOn;
+    const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.46, 22),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, emissive: on ? 0xef4444 : 0x000000, emissiveIntensity: on ? 0.5 : 0 }));
+    cyl.position.set(0.12, ch/2 + 0.23, 0); cyl.castShadow = true; grp.add(cyl);
+  } else if (comp.type === 'button') {
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, state.env.btn ? 0.14 : 0.28, 18),
+      new THREE.MeshStandardMaterial({ color: state.env.btn ? 0x7c3aed : 0x334155 }));
+    cap.position.set(0, ch/2 + (state.env.btn ? 0.07 : 0.14), 0); grp.add(cap);
+  } else if (comp.type === 'ldr') {
+    const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.16, 18),
+      new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.35 }));
+    disc.position.set(0, ch/2 + 0.12, 0); grp.add(disc);
+  }
+
+  // 外设排针
+  const pGeo = new THREE.CylinderGeometry(0.025, 0.025, 0.28, 8);
+  const pMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.85, roughness: 0.2 });
+  def.pins.forEach(p => {
+    const p3 = to3DPos(comp.x + p.rx, comp.y + p.ry);
+    const m = new THREE.Mesh(pGeo, pMat);
+    m.position.set(p3.x - cx, ch/2 + 0.14, p3.z - cz);
+    grp.add(m);
+  });
+  return grp;
+}
+
+function sync3DScene() {
+  if (!v3d.inited || !v3d.dynGrp) return;
+  clear3DGroup(v3d.dynGrp);
+  v3d.wireCurves = [];
+  v3d.pktMeshes = [];
+
+  v3d.dynGrp.add(build3DBoard());
+  state.components.forEach(c => v3d.dynGrp.add(build3DComponent(c)));
+
+  // 3D 拱形杜邦线 + 黑色塑料插头
+  const plugGeo = new THREE.BoxGeometry(0.11, 0.24, 0.11);
+  const plugMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.7 });
+  state.wires.forEach((w, idx) => {
+    const p1 = getPinPos(w.from), p2 = getPinPos(w.to);
+    if (!p1 || !p2) return;
+    const a = to3DPos(p1.x, p1.y), b = to3DPos(p2.x, p2.y);
+    const dist = Math.hypot(b.x - a.x, b.z - a.z);
+    const archH = Math.min(2.4, 0.72 + dist * 0.22 + (idx % 4) * 0.14);
+
+    // 杜邦头
+    [a, b].forEach(pt => {
+      const plug = new THREE.Mesh(plugGeo, plugMat);
+      plug.position.set(pt.x, 0.34, pt.z);
+      v3d.dynGrp.add(plug);
+    });
+
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(a.x, 0.44, a.z),
+      new THREE.Vector3(a.x + (b.x - a.x) * 0.25, archH, a.z + (b.z - a.z) * 0.25),
+      new THREE.Vector3(a.x + (b.x - a.x) * 0.75, archH, a.z + (b.z - a.z) * 0.75),
+      new THREE.Vector3(b.x, 0.44, b.z)
+    ]);
+    const tube = new THREE.Mesh(
+      new THREE.TubeGeometry(curve, 24, 0.036, 8, false),
+      new THREE.MeshStandardMaterial({ color: new THREE.Color(w.color || '#2563eb'), roughness: 0.42 })
+    );
+    tube.castShadow = true;
+    v3d.dynGrp.add(tube);
+
+    // 仿真运行时在信号线上添加流动光球
+    if (state.running && w.color !== '#dc2626' && w.color !== '#334155') {
+      const sp = new THREE.Mesh(
+        new THREE.SphereGeometry(0.09, 10, 10),
+        new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x38bdf8, emissiveIntensity: 1.8 })
+      );
+      v3d.dynGrp.add(sp);
+      v3d.wireCurves.push({ curve, mesh: sp, t: (idx * 0.23) % 1 });
+    }
+  });
+}
+
+function loop3D() {
+  v3d.rafId = requestAnimationFrame(loop3D);
+  if (state.viewMode !== '3d' || !v3d.renderer) return;
+  const c = v3d.camCurr, t = v3d.camTarget;
+  c.theta += (t.theta - c.theta) * 0.12;
+  c.phi += (t.phi - c.phi) * 0.12;
+  c.radius += (t.radius - c.radius) * 0.12;
+  c.tx += (t.tx - c.tx) * 0.12;
+  c.tz += (t.tz - c.tz) * 0.12;
+
+  // 平滑翻转 PCB 180°（背面焊盘视图）
+  const tgtFlip = v3d.flipped ? Math.PI : 0;
+  v3d.flipAngle += (tgtFlip - v3d.flipAngle) * 0.12;
+  if (v3d.rootGrp) v3d.rootGrp.rotation.z = v3d.flipAngle;
+
+  v3d.camera.position.set(
+    c.tx + c.radius * Math.sin(c.phi) * Math.sin(c.theta),
+    c.radius * Math.cos(c.phi),
+    c.tz + c.radius * Math.sin(c.phi) * Math.cos(c.theta)
+  );
+  v3d.camera.lookAt(c.tx, 0.2, c.tz);
+
+  // 驱动 3D 线缆数据流光球
+  v3d.wireCurves.forEach(item => {
+    item.t = (item.t + (state.slow ? 0.008 : 0.018)) % 1;
+    const pt = item.curve.getPoint(item.t);
+    item.mesh.position.copy(pt);
+  });
+
+  v3d.renderer.render(v3d.scene, v3d.camera);
+}
+
+function switchViewMode(mode) {
+  state.viewMode = mode;
+  $('#btnView2D').classList.toggle('on', mode === '2d');
+  $('#btnView3D').classList.toggle('on', mode === '3d');
+  const wrap = $('#stage3dWrap');
+  if (mode === '3d') {
+    wrap.classList.add('show');
+    if (init3D()) {
+      const nw = wrap.clientWidth || 800, nh = wrap.clientHeight || 500;
+      v3d.camera.aspect = nw / nh;
+      v3d.camera.updateProjectionMatrix();
+      v3d.renderer.setSize(nw, nh, false);
+      sync3DScene();
+    }
+  } else {
+    wrap.classList.remove('show');
+  }
+}
+
+$('#btnView2D').addEventListener('click', () => switchViewMode('2d'));
+$('#btnView3D').addEventListener('click', () => switchViewMode('3d'));
+
+function set3DPreset(name) {
+  ['#btn3dIso', '#btn3dTop', '#btn3dFlip'].forEach(id => $(id).classList.remove('on'));
+  if (name === 'iso') {
+    v3d.flipped = false;
+    Object.assign(v3d.camTarget, { theta: 0.55, phi: 0.88, radius: 13.5, tx: 0, tz: 0 });
+    $('#btn3dIso').classList.add('on');
+  } else if (name === 'top') {
+    v3d.flipped = false;
+    Object.assign(v3d.camTarget, { theta: 0.001, phi: 0.14, radius: 14.2, tx: 0, tz: 0 });
+    $('#btn3dTop').classList.add('on');
+  } else if (name === 'flip') {
+    v3d.flipped = !v3d.flipped;
+    Object.assign(v3d.camTarget, { theta: 0.25, phi: 0.65, radius: 12.2, tx: 0, tz: 0 });
+    $('#btn3dFlip').classList.toggle('on', v3d.flipped);
+    if (!v3d.flipped) $('#btn3dIso').classList.add('on');
+    toast(v3d.flipped ? '已翻转至 PCB 背面，可清晰查看焊盘与引脚丝印' : '已翻转回正面接线视角');
+  }
+}
+$('#btn3dIso').addEventListener('click', () => set3DPreset('iso'));
+$('#btn3dTop').addEventListener('click', () => set3DPreset('top'));
+$('#btn3dFlip').addEventListener('click', () => set3DPreset('flip'));
+
+/* =====================================================================
+ * 12. V2.0 进阶模块 C：单页 A4 课程实验指导单导出与打印
+ * ===================================================================== */
+const COURSE_QUESTIONS = {
+  temp_monitor: [
+    '1. 为什么 OLED 屏幕要接在 ESP32 的 GPIO21(SDA) 和 GPIO22(SCL) 上？它们属于什么通信协议？',
+    '2. 尝试将高温报警阈值从 30℃ 改为 35℃，写出需要修改的代码行，并记录测试现象：'
+  ],
+  smart_light: [
+    '1. 光敏传感器 AO 引脚连接到 GPIO34（ADC 引脚），如果把它改接到输出引脚会发生什么？',
+    '2. 当环境光照逐渐变暗时，PWM 占空比是如何变化从而控制 LED 亮度的？'
+  ],
+  ultra_gate: [
+    '1. HC-SR04 超声波模块为什么要接在 VIN (5V) 而不是 3V3？TRIG 和 ECHO 分别起什么作用？',
+    '2. 若希望车辆距离小于 25cm 才抬杆，并在抬杆后延迟 3 秒落杆，请写出你的修改思路：'
+  ],
+  doorbell: [
+    '1. 轻触按键为什么只需要接信号线和 GND（无需接 VCC）？代码中的「上拉输入 (PULL_UP)」有什么作用？',
+    '2. 请尝试在按下按键时让蜂鸣器响两声短音（滴-滴），记录你的延时参数：'
+  ],
+  blank: [
+    '1. 请简述你本次自主搭建的 ESP32 创客作品的功能目标与核心传感器工作原理：',
+    '2. 在接线与调试过程中，你遇到了什么问题？你是如何排查解决的？'
+  ]
+};
+
+function buildCleanSVGMarkup() {
+  const clone = svg.cloneNode(true);
+  // 移除临时引导线与粒子
+  const gDraft = clone.querySelector('#gDraftWire'); if (gDraft) gDraft.innerHTML = '';
+  const gPart = clone.querySelector('#gParticles'); if (gPart) gPart.innerHTML = '';
+  // 计算内容包围盒，让 A4 接线图饱满居中
+  let minX = state.board.x - 24, minY = state.board.y - 24;
+  let maxX = state.board.x + state.board.w + 24, maxY = state.board.y + state.board.h + 24;
+  state.components.forEach(c => {
+    const d = COMP_CATALOG[c.type];
+    minX = Math.min(minX, c.x - 24); minY = Math.min(minY, c.y - 24);
+    maxX = Math.max(maxX, c.x + d.w + 24); maxY = Math.max(maxY, c.y + d.h + 24);
+  });
+  clone.setAttribute('viewBox', `${minX} ${minY} ${maxX - minX} ${maxY - minY}`);
+  clone.removeAttribute('width'); clone.removeAttribute('height');
+  // 去掉点阵底色大矩形，改为干净浅灰底
+  const bgRect = clone.querySelector('rect[data-bg]');
+  if (bgRect) bgRect.setAttribute('fill', '#f8fafc');
+  return new XMLSerializer().serializeToString(clone);
+}
+
+function buildA4SheetHTML() {
+  const c = COURSES[state.courseId] || COURSES.blank;
+  const langLabel = state.codeLang === 'micropython' ? 'MicroPython' : 'Arduino C++';
+  const codeText = buildProgramLines().map(l => l.tx).join('\n');
+  const bomCounts = {};
+  state.components.forEach(comp => {
+    const name = COMP_CATALOG[comp.type].name;
+    bomCounts[name] = (bomCounts[name] || 0) + 1;
+  });
+  const bomHTML = `<span>ESP32-WROOM-32 主板 ×1</span>` +
+    Object.entries(bomCounts).map(([k, v]) => `<span>${esc(k)} ×${v}</span>`).join('');
+
+  const rowsHTML = state.wires.length
+    ? state.wires.map((w, i) => {
+        const [o1, p1] = w.from.split('.'), [o2, p2] = w.to.split('.');
+        const isFromBoard = o1 === 'board';
+        const compRef = isFromBoard ? w.to : w.from;
+        const boardPinId = isFromBoard ? p1 : p2;
+        const [cid, cpid] = compRef.split('.');
+        const comp = state.components.find(x => x.id === cid);
+        const cname = comp ? COMP_CATALOG[comp.type].name : cid;
+        const bp = ALL_BOARD_PINS.find(p => p.id === boardPinId);
+        const bLabel = bp ? bp.label : boardPinId;
+        const role = cpid === 'VCC' ? '电源正极' : cpid === 'GND' ? '电源负极(共地)' : (bp?.desc || '信号线');
+        return `<tr>
+          <td style="text-align:center">${i + 1}</td>
+          <td><b>${esc(cname)}</b></td>
+          <td><code>${esc(cpid)}</code></td>
+          <td><b style="color:#1d4ed8">${esc(bLabel)}</b></td>
+          <td><span class="wdot" style="background:${w.color}"></span>${esc(role.split('·')[0])}</td>
+        </tr>`;
+      }).join('')
+    : `<tr><td colspan="5" style="text-align:center;color:#64748b">当前暂无连线，请在画布中完成接线后导出</td></tr>`;
+
+  const qs = COURSE_QUESTIONS[state.courseId] || COURSE_QUESTIONS.blank;
+  return `
+    <div class="a4-hd">
+      <div>
+        <h1>${esc(c.title)} · 课堂实验指导单</h1>
+        <div class="a4-sub">ESP32 青少年创客实验工作台 v2.0 · 标准教学讲义</div>
+      </div>
+      <div class="a4-meta">
+        班级：____________ &nbsp; 姓名：____________<br>
+        日期：____年___月___日 &nbsp; 评分：________
+      </div>
+    </div>
+    <div class="a4-goal">
+      <b>一、实验目标：</b>${esc(c.goal)}
+      <div class="a4-bom"><b>器材清单：</b>${bomHTML}</div>
+    </div>
+    <div class="a4-sec-t"><span>二、ESP32 硬件接线示意图</span><span style="font-weight:400;font-size:10px;color:#64748b">共 ${state.wires.length} 根杜邦线 · 请对照颜色核对正负极</span></div>
+    <div class="a4-diag">${buildCleanSVGMarkup()}</div>
+    <div class="a4-grid">
+      <div>
+        <div class="a4-sec-t"><span>三、引脚接线对照表</span></div>
+        <table class="a4-tbl">
+          <thead><tr><th style="width:24px">#</th><th>外设模块</th><th>外设脚</th><th>ESP32脚</th><th>信号说明</th></tr></thead>
+          <tbody>${rowsHTML}</tbody>
+        </table>
+      </div>
+      <div>
+        <div class="a4-sec-t"><span>四、核心程序代码（${langLabel}）</span></div>
+        <pre class="a4-code">${esc(codeText)}</pre>
+      </div>
+    </div>
+    <div class="a4-think">
+      <b>五、课堂思考与实验观察记录：</b><br>
+      ${esc(qs[0])}<div class="a4-line"></div>
+      ${esc(qs[1])}<div class="a4-line"></div>
+    </div>`;
+}
+
+$('#btnExportA4').addEventListener('click', () => {
+  $('#a4Sheet').innerHTML = buildA4SheetHTML();
+  $('#a4Modal').classList.add('show');
+});
+$('#btnA4Close').addEventListener('click', () => $('#a4Modal').classList.remove('show'));
+$('#a4Modal').addEventListener('click', e => { if (e.target === $('#a4Modal')) $('#a4Modal').classList.remove('show'); });
+$('#btnA4Print').addEventListener('click', () => window.print());
+$('#btnA4Download').addEventListener('click', () => {
+  const c = COURSES[state.courseId] || COURSES.blank;
+  const standalone = `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>${esc(c.title)} - A4实验指导单</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e2e8f0;padding:16px;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+.a4-sheet{width:210mm;min-height:297mm;margin:0 auto;background:#fff;color:#0f172a;padding:11mm 12mm;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.a4-hd{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #0f172a;padding-bottom:6px;margin-bottom:8px}
+.a4-hd h1{margin:0;font-size:17px}.a4-sub{font-size:10.5px;color:#475569;margin-top:2px}.a4-meta{font-size:10.5px;color:#334155;text-align:right;line-height:1.6}
+.a4-goal{background:#f8fafc;border:1px solid #cbd5e1;border-left:3.5px solid #2563eb;border-radius:4px;padding:6px 9px;font-size:11px;margin-bottom:8px;line-height:1.45}
+.a4-bom{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}.a4-bom span{background:#e0f2fe;color:#0369a1;padding:1px 7px;border-radius:4px;font-size:10px;font-weight:600}
+.a4-sec-t{font-size:11.5px;font-weight:700;margin:8px 0 4px;display:flex;justify-content:space-between;border-bottom:1px solid #e2e8f0;padding-bottom:2px}
+.a4-diag{border:1px solid #cbd5e1;border-radius:6px;background:#f8fafc;padding:4px;height:68mm;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.a4-diag svg{width:100%;height:100%}.a4-grid{display:grid;grid-template-columns:1.05fr 1fr;gap:8px;margin-top:6px}
+.a4-tbl{width:100%;border-collapse:collapse;font-size:9.8px}.a4-tbl th{background:#f1f5f9;text-align:left;padding:3.5px 4px;border:1px solid #cbd5e1}.a4-tbl td{padding:3px 4px;border:1px solid #cbd5e1}
+.wdot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.a4-code{background:#f8fafc;border:1px solid #cbd5e1;border-radius:5px;padding:6px 8px;font:9.2px/1.42 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word;margin:0}
+.a4-think{margin-top:8px;border:1px dashed #94a3b8;border-radius:6px;padding:7px 9px;font-size:10.5px;line-height:1.6}.a4-line{border-bottom:1px dotted #94a3b8;height:16px;margin-top:2px}
+.print-btn{position:fixed;right:20px;bottom:20px;background:#16a34a;color:#fff;border:0;padding:10px 18px;border-radius:8px;font-weight:700;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+@media print{@page{size:A4 portrait;margin:8mm}body{background:#fff;padding:0}.a4-sheet{box-shadow:none;padding:0;width:100%}.print-btn{display:none}}
+</style></head><body><button class="print-btn" onclick="window.print()">🖨 打印 / 另存 PDF</button><div class="a4-sheet">${$('#a4Sheet').innerHTML}</div></body></html>`;
+  const blob = new Blob([standalone], { type: 'text/html;charset=utf-8' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = `ESP32_${state.courseId}_A4实验指导单.html`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  toast('已下载可独立打印的 A4 实验指导单 HTML');
+});
+
+
+/* =====================================================================
+ * 13. V2.1 智能接线气泡提示与实时规则校验
+ * ===================================================================== */
+function getPinRuleInfo(ref) {
+  const [owner, pid] = ref.split('.');
+  if (owner === 'board') {
+    const bp = ALL_BOARD_PINS.find(p => p.id === pid);
+    if (!bp) return { title: ref, kind: 'SIG', rule: 'ESP32 主板引脚' };
+    let rule = bp.desc || '';
+    if (bp.kind === 'VCC33') rule = '3.3V 稳压电源输出：适合给 DHT11、OLED、光敏等 3.3V 模块 VCC 供电（切勿直连 GND）。';
+    else if (bp.kind === 'VCC5') rule = '5V 电源引脚 (VIN)：适合给超声波 HC-SR04、SG90 舵机等 5V 外设 VCC 供电。';
+    else if (bp.kind === 'GND') rule = '电源负极 (接地)：所有外设的 GND 引脚都必须与主板 GND 共地连接。';
+    else if (bp.kind === 'ADC_IN') rule = '仅输入引脚 (ADC1)：适合接光敏/电位器等模拟传感器，⚠️ 不能用于驱动 LED/蜂鸣器/舵机！';
+    else if (bp.kind === 'I2C_SCL') rule = '默认 I2C 时钟线 (SCL)：连接 OLED 等 I2C 显示屏的 SCL 引脚。';
+    else if (bp.kind === 'I2C_SDA') rule = '默认 I2C 数据线 (SDA)：连接 OLED 等 I2C 显示屏的 SDA 引脚。';
+    else rule = `${bp.desc}：通用数字/PWM 引脚，可连接各类传感器信号线或 LED/舵机/蜂鸣器控制脚。`;
+    return { title: `ESP32 · ${bp.label}`, kind: bp.kind, rule };
+  }
+  const comp = state.components.find(c => c.id === owner);
+  if (!comp) return { title: ref, kind: 'SIG', rule: '外设引脚' };
+  const def = COMP_CATALOG[comp.type];
+  const pin = def.pins.find(p => p.id === pid);
+  const pname = pin ? pin.label : pid;
+  let rule = '信号引脚：连接至 ESP32 对应的 GPIO 数字/PWM 引脚。', kind = 'SIG';
+  if (pid === 'VCC') {
+    kind = 'VCC';
+    rule = (comp.type === 'hcsr04' || comp.type === 'servo')
+      ? '5V 电源正极：请连至 ESP32 的 VIN (5V) 引脚（红线），切勿反接 GND！'
+      : '3.3V 电源正极：请连至 ESP32 的 3V3 引脚（红线），切勿直连 GND 短路！';
+  } else if (pid === 'GND') {
+    kind = 'GND';
+    rule = '电源负极：请连至 ESP32 任意 GND 引脚（黑线）形成共地回路。';
+  } else if (pid === 'SCL') {
+    kind = 'I2C_SCL'; rule = 'I2C 时钟脚：请连至 ESP32 的 D22 (SCL) 引脚。';
+  } else if (pid === 'SDA') {
+    kind = 'I2C_SDA'; rule = 'I2C 数据脚：请连至 ESP32 的 D21 (SDA) 引脚。';
+  } else if (pid === 'AO') {
+    kind = 'ADC'; rule = '模拟电压输出：请连至 ESP32 的 ADC 引脚（如 D34 / D35 / D32）。';
+  } else if (comp.type === 'led' || comp.type === 'buzzer' || comp.type === 'servo' || comp.type === 'rgb') {
+    kind = 'OUT'; rule = '执行器控制脚：请连至支持输出的 GPIO（如 D2 / D5 / D18），避开仅输入的 D34~D39。';
+  }
+  return { title: `${def.name} · ${pname}`, kind, rule };
+}
+
+function evaluatePinPair(refA, refB) {
+  const a = getPinRuleInfo(refA), b = getPinRuleInfo(refB);
+  const isVcc = k => k === 'VCC' || k === 'VCC33' || k === 'VCC5';
+  const isGnd = k => k === 'GND';
+  if ((isVcc(a.kind) && isGnd(b.kind)) || (isGnd(a.kind) && isVcc(b.kind))) {
+    return { cls: 'tip-warn', hd: '⚠️ 危险警告：电源正负极短路！', msg: 'VCC 严禁直接连接 GND，否则会烧毁 ESP32 主板或导致 USB 过流保护！' };
+  }
+  if ((a.kind === 'OUT' && b.kind === 'ADC_IN') || (b.kind === 'OUT' && a.kind === 'ADC_IN')) {
+    return { cls: 'tip-warn', hd: '⚠️ 引脚规则冲突：仅支持输入！', msg: 'ESP32 的 GPIO34~39 只能读取输入，无法输出电流驱动 LED / 蜂鸣器 / 舵机，请换接普通 GPIO。' };
+  }
+  if ((a.kind === 'VCC' && !isVcc(b.kind) && refB.startsWith('board.')) || (b.kind === 'VCC' && !isVcc(a.kind) && refA.startsWith('board.'))) {
+    return { cls: 'tip-warn', hd: '⚠️ 供电接线提醒', msg: '外设的 VCC 电源脚应连接到 ESP32 的 3V3 或 VIN(5V) 电源引脚，而非普通信号脚。' };
+  }
+  if ((a.kind === 'GND' && !isGnd(b.kind) && refB.startsWith('board.')) || (b.kind === 'GND' && !isGnd(a.kind) && refA.startsWith('board.'))) {
+    return { cls: 'tip-warn', hd: '⚠️ 共地接线提醒', msg: '外设的 GND 接地脚应连接到 ESP32 的 GND 引脚。' };
+  }
+  if ((a.kind === 'I2C_SCL' && b.kind === 'I2C_SDA') || (a.kind === 'I2C_SDA' && b.kind === 'I2C_SCL')) {
+    return { cls: 'tip-warn', hd: '⚠️ I2C 引脚接反提醒', msg: 'SCL 应连接 D22(SCL)，SDA 应连接 D21(SDA)，请勿交叉接反。' };
+  }
+  return { cls: 'tip-ok', hd: `✅ 规则匹配：${a.title} ➔ ${b.title}`, msg: '引脚电气属性兼容，点击即可完成规范接线！' };
+}
+
+function positionTip(e, tip) {
+  const r = $('#stageWrap').getBoundingClientRect();
+  let lx = e.clientX - r.left + 16;
+  let ty = e.clientY - r.top + 14;
+  if (lx + 295 > r.width) lx = Math.max(8, e.clientX - r.left - 300);
+  if (ty + 115 > r.height) ty = Math.max(8, e.clientY - r.top - 115);
+  tip.style.left = lx + 'px';
+  tip.style.top = ty + 'px';
+}
+
+function updateWireBubble(e, hoverRef) {
+  const tip = $('#pinTip');
+  if (!pendingPin) {
+    if (!hoverRef) { tip.style.display = 'none'; return; }
+    const info = getPinRuleInfo(hoverRef);
+    tip.className = 'pin-tip';
+    tip.innerHTML = `<div class="pt-hd">📌 ${esc(info.title)}</div><div class="pt-rule">${esc(info.rule)}</div><div class="pt-act">💡 点击此引脚开始拉出杜邦线</div>`;
+    tip.style.display = 'block';
+    positionTip(e, tip);
+    return;
+  }
+  const src = getPinRuleInfo(pendingPin.ref);
+  if (hoverRef && hoverRef !== pendingPin.ref) {
+    const ev = evaluatePinPair(pendingPin.ref, hoverRef);
+    tip.className = 'pin-tip ' + ev.cls;
+    tip.innerHTML = `<div class="pt-hd">${esc(ev.hd)}</div><div class="pt-rule">${esc(ev.msg)}</div><div class="pt-act">点击完成连接 · 按 Esc 或点空白处取消</div>`;
+  } else {
+    tip.className = 'pin-tip tip-info';
+    tip.innerHTML = `<div class="pt-hd">🔌 正在拉线：${esc(src.title)}</div><div class="pt-rule"><b>接线规则：</b>${esc(src.rule)}</div><div class="pt-act">请点击目标引脚完成连接 · 按 Esc 或点空白处取消</div>`;
+  }
+  tip.style.display = 'block';
+  positionTip(e, tip);
+}
+
+// 初始化启动
+buildLibrary();
+loadCourse('temp_monitor');
+animLoop();
+</script>
+</body>
+</html>

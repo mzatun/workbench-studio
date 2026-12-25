@@ -1,0 +1,1976 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>人工智能学习板 v1.0 · 全四季 17 课创客实验工作台 v3.1</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+:root{
+  --bg:#f1f5f9; --panel:#ffffff; --line:#cbd5e1; --ink:#0f172a; --muted:#64748b;
+  --accent:#2563eb; --accent-soft:#dbeafe; --green:#16a34a; --green-soft:#dcfce7;
+  --warn:#d97706; --danger:#dc2626; --purple:#7c3aed; --teal:#0d9488;
+  --code-bg:#0f172a; --code-ink:#e2e8f0;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;
+  font:13px/1.45 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+button,input,select{font:inherit;color:inherit}
+
+.app{display:grid;grid-template-rows:auto 34px minmax(0,1fr) 26px;grid-template-columns:260px minmax(0,1fr) 416px;height:100vh;height:100dvh;user-select:none}
+input,select,code,pre{user-select:text}
+
+/* Header */
+header{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:7px 12px;background:var(--panel);border-bottom:1px solid var(--line);z-index:20}
+.brand{display:flex;align-items:center;gap:8px;margin-right:4px}
+.brand-ic{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#0f172a,#2563eb);color:#facc15;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;border:1px solid #334155}
+.brand-t{display:flex;flex-direction:column;line-height:1.15}
+.brand-t b{font-size:13.5px;color:var(--ink)}
+.brand-t span{font-size:10.5px;color:var(--muted)}
+
+.grp{display:flex;align-items:center;gap:3px;padding:2px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.btn{border:0;background:transparent;padding:4px 8px;border-radius:6px;cursor:pointer;white-space:nowrap;font-size:12px;transition:all .15s}
+.btn:hover{background:#f1f5f9}
+.btn.on{background:var(--ink);color:#fff}
+.btn.chip.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.btn.run{background:var(--green);color:#fff;font-weight:600}
+.btn.run:hover{background:#15803d}
+.btn.stop{background:var(--danger);color:#fff;font-weight:600}
+.btn.primary{background:var(--accent);color:#fff;font-weight:500}
+.btn.primary:hover{background:#1d4ed8}
+.btn.purple{background:var(--purple);color:#fff;font-weight:600}
+.btn.purple:hover{background:#6d28d9}
+.btn.teal{background:var(--teal);color:#fff;font-weight:600}
+.btn.teal:hover{background:#0f766e}
+.btn.danger{color:var(--danger)}
+select.course-sel{border:1.5px solid var(--accent);background:#eff6ff;color:#1e40af;font-weight:600;border-radius:7px;padding:4px 8px;font-size:12px;outline:none;cursor:pointer;max-width:270px}
+.spacer{flex:1}
+
+/* SOP Step Bar */
+.sop-bar{grid-column:1/-1;display:flex;align-items:center;gap:6px;padding:0 12px;background:#f8fafc;border-bottom:1px solid var(--line);overflow-x:auto;font-size:11.5px}
+.sop-step{display:flex;align-items:center;gap:5px;padding:3px 10px;border-radius:99px;cursor:pointer;color:var(--muted);font-weight:500;border:1px solid transparent;white-space:nowrap}
+.sop-step:hover{background:#e2e8f0;color:var(--ink)}
+.sop-step.active{background:#eff6ff;color:#1d4ed8;border-color:#93c5fd;font-weight:700}
+.sop-step.done{color:#15803d}
+.sop-step .num{width:16px;height:16px;border-radius:50%;background:#cbd5e1;color:#fff;font-size:10px;display:inline-flex;align-items:center;justify-content:center;font-weight:700}
+.sop-step.active .num{background:#2563eb}
+.sop-step.done .num{background:#16a34a}
+.sop-sep{color:#cbd5e1;font-size:11px}
+.sop-meta{margin-left:auto;font-size:11px;color:var(--muted);white-space:nowrap}
+
+/* Left Sidebar */
+aside.left{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
+.aside-scroll{flex:1;overflow-y:auto;padding-bottom:10px}
+.sec-hd{padding:8px 11px 4px;font-size:11px;font-weight:700;color:var(--muted);display:flex;align-items:center;justify-content:space-between;background:var(--panel);position:sticky;top:0;z-index:2}
+.comp-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:0 9px 6px}
+.comp-card{border:1px solid var(--line);border-radius:8px;padding:5px 4px;background:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px;transition:.15s;text-align:center}
+.comp-card:hover{border-color:var(--accent);background:#f8fafc;transform:translateY(-1px)}
+.comp-card .ic{font-size:17px;line-height:1.1}
+.comp-card b{font-size:10.5px;font-weight:600;color:var(--ink)}
+.comp-card small{font-size:9px;color:var(--muted)}
+.zone-tag{font-size:9px;padding:1px 5px;border-radius:4px;font-weight:700}
+.zt-y{background:#fef9c3;color:#854d0e}.zt-b{background:#dbeafe;color:#1e40af}.zt-w{background:#fef3c7;color:#92400e}
+
+/* Interactive Env Box */
+.env-box{border-top:1px solid var(--line);background:#f8fafc;padding:8px 10px;max-height:44%;overflow-y:auto}
+.env-box h4{margin:0 0 6px;font-size:11.5px;color:var(--ink);display:flex;align-items:center;justify-content:space-between}
+.env-ctrl{margin-bottom:6px;background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:6px 8px}
+.env-ctrl label{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:3px}
+.env-ctrl label b{color:var(--accent)}
+.env-ctrl input[type=range]{width:100%;accent-color:var(--accent);cursor:pointer}
+.btn-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:4px}
+.pad-key{border:0;border-radius:6px;padding:7px 3px;font-size:11px;font-weight:700;color:#fff;cursor:pointer;box-shadow:0 2px 0 rgba(0,0,0,.22)}
+.pad-key:active{transform:translateY(2px);box-shadow:none}
+.pk-blue{background:#2563eb}.pk-red{background:#dc2626}.pk-yellow{background:#d97706}.pk-green{background:#16a34a}.pk-purple{background:#7c3aed}
+
+/* Center Stage */
+main{position:relative;display:flex;flex-direction:column;overflow:hidden;background:#f8fafc}
+.stage-wrap{position:relative;flex:1;overflow:hidden}
+#boardSvg{width:100%;height:100%;display:block;touch-action:none;cursor:default}
+.pin-hit{cursor:crosshair}
+.pin-hit:hover .pin-dot{r:7;stroke-width:2.5}
+.comp-node{cursor:move}
+.wire-path{cursor:pointer;transition:stroke-width .15s}
+.wire-path:hover{stroke-width:5}
+
+.stage-badge{position:absolute;left:12px;top:10px;background:rgba(255,255,255,.95);border:1px solid var(--line);border-radius:10px;padding:6px 11px;font-size:11.5px;box-shadow:0 2px 10px rgba(15,23,42,.07);max-width:460px;pointer-events:none;z-index:5}
+.stage-badge b{color:var(--accent)}
+.pin-tip{position:absolute;display:none;background:rgba(15,23,42,.95);color:#f8fafc;padding:8px 11px;border-radius:9px;font-size:11.5px;line-height:1.45;pointer-events:none;z-index:30;max-width:295px;box-shadow:0 8px 22px rgba(15,23,42,.28);border:1.5px solid #334155}
+.pin-tip.tip-info{background:rgba(30,58,138,.96);border-color:#60a5fa}
+.pin-tip .pt-hd{font-weight:700;font-size:12px;margin-bottom:2px;color:#fff}
+.pin-tip .pt-rule{color:#e2e8f0;font-size:11px}
+
+.tut-card{position:absolute;left:12px;top:10px;width:430px;max-width:calc(100% - 24px);background:rgba(255,255,255,.97);border:2px solid var(--purple);border-radius:12px;padding:10px 13px;box-shadow:0 8px 24px rgba(124,58,237,.16);z-index:16;display:none}
+.tut-card.show{display:block}
+.tut-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;gap:8px}
+.tut-badge{background:var(--purple);color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px}
+.tut-prog{flex:1;height:6px;background:#e2e8f0;border-radius:99px;overflow:hidden}
+.tut-prog-bar{height:100%;background:linear-gradient(90deg,#7c3aed,#2563eb);transition:width .25s}
+.tut-title{font-size:13px;font-weight:700;color:var(--ink);margin-bottom:3px}
+.tut-desc{font-size:11.5px;color:#475569;line-height:1.45;margin-bottom:8px}
+.tut-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.tut-actions .btn{border:1px solid var(--line);background:#fff;padding:4px 9px;font-size:11.5px}
+.tut-actions .btn.do-step{background:var(--purple);color:#fff;border-color:var(--purple);font-weight:600}
+@keyframes pinPulse{0%{transform:scale(1);opacity:.95}70%{transform:scale(2.1);opacity:0}100%{transform:scale(2.1);opacity:0}}
+.pin-pulse{fill:none;stroke:#7c3aed;stroke-width:2.5;transform-box:fill-box;transform-origin:center;animation:pinPulse 1.3s ease-out infinite;pointer-events:none}
+@keyframes spinBlade{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+.spin-fast{animation:spinBlade .35s linear infinite;transform-origin:center;transform-box:fill-box}
+.spin-slow{animation:spinBlade .9s linear infinite;transform-origin:center;transform-box:fill-box}
+
+/* 3D View */
+#stage3dWrap{position:absolute;inset:0;display:none;background:radial-gradient(circle at 50% 35%, #f8fafc 0%, #e2e8f0 100%);z-index:14}
+#stage3dWrap.show{display:block}
+#canvas3d{width:100%;height:100%;display:block;cursor:grab}
+#canvas3d:active{cursor:grabbing}
+.v3d-bar{position:absolute;top:10px;right:12px;display:flex;flex-wrap:wrap;gap:4px;background:rgba(255,255,255,.94);padding:4px;border-radius:10px;border:1px solid var(--line);box-shadow:0 4px 12px rgba(15,23,42,.08);z-index:16}
+.v3d-hint{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);background:rgba(15,23,42,.82);color:#fff;padding:4px 12px;border-radius:99px;font-size:11px;pointer-events:none;z-index:16;white-space:nowrap}
+
+/* Dataflow Bottom Panel */
+.dataflow-bar{height:106px;background:#fff;border-top:1px solid var(--line);display:flex;flex-direction:column;padding:6px 12px;overflow:hidden}
+.df-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+.df-head b{font-size:11.5px;color:var(--ink)}
+.df-head span{font-size:11px;color:var(--muted)}
+.df-flow{display:grid;grid-template-columns:1fr 26px 1.2fr 26px 1fr;align-items:center;gap:4px;flex:1;min-height:0}
+.df-stage{border:1.5px solid #e2e8f0;border-radius:9px;padding:4px 9px;background:#f8fafc;height:100%;display:flex;flex-direction:column;justify-content:center;gap:2px;transition:all .2s;overflow:hidden}
+.df-stage.active-in{border-color:#0284c7;background:#f0f9ff}
+.df-stage.active-cpu{border-color:#7c3aed;background:#f5f3ff}
+.df-stage.active-out{border-color:#16a34a;background:#f0fdf4}
+.df-stage .st-title{font-size:10px;font-weight:700;color:var(--muted);display:flex;justify-content:space-between}
+.df-stage .st-val{font-size:11.5px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.df-stage .st-sub{font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.df-arrow{text-align:center;font-size:15px;color:#94a3b8;font-weight:700}
+.df-arrow.lit{color:var(--accent)}
+
+/* Right Panel */
+aside.right{background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
+.rtabs{display:flex;border-bottom:1px solid var(--line);background:#f8fafc}
+.rtab{flex:1;border:0;background:transparent;padding:8px 4px;font-size:11.5px;font-weight:500;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent}
+.rtab.on{color:var(--accent);border-bottom-color:var(--accent);background:#fff;font-weight:700}
+.rpane{display:none;flex:1;flex-direction:column;overflow:hidden}
+.rpane.on{display:flex}
+
+/* Blocks */
+.blk-toolbar{display:flex;align-items:center;justify-content:space-between;padding:6px 9px;border-bottom:1px solid #e2e8f0;background:#f8fafc;gap:4px}
+.blk-palette{display:flex;flex-wrap:wrap;gap:4px;padding:6px 9px;border-bottom:1px solid #e2e8f0;background:#f8fafc}
+.pal-btn{border:0;border-radius:6px;padding:3px 7px;font-size:10.5px;font-weight:600;color:#fff;cursor:pointer}
+.pal-btn:hover{opacity:.88}
+.pal-ctrl{background:#d97706}.pal-out{background:#2563eb}.pal-io{background:#0d9488}.pal-iot{background:#7c3aed}.pal-game{background:#db2777}
+.blk-workspace{flex:1;overflow-y:auto;padding:9px;background:radial-gradient(#cbd5e1 1px, transparent 1px) 0 0 / 16px 16px #f8fafc}
+.blk-hat{background:#d97706;color:#fff;font-weight:700;font-size:11.5px;padding:6px 10px;border-radius:14px 14px 4px 4px;display:inline-flex;align-items:center;gap:6px;box-shadow:0 2px 0 #b45309;margin-bottom:4px}
+.blk-stack{display:flex;flex-direction:column;gap:4px;padding-left:9px;border-left:4px solid #f59e0b;margin-left:8px;padding-top:4px;padding-bottom:6px}
+.blk-item{display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding:5.5px 8px;border-radius:7px;color:#fff;font-size:11px;font-weight:600;box-shadow:0 2px 0 rgba(0,0,0,.18);transition:transform .12s}
+.blk-item.running{outline:3px solid #facc15;box-shadow:0 0 0 4px rgba(250,204,21,.35);transform:translateX(4px)}
+.blk-item select,.blk-item input{background:rgba(255,255,255,.92);color:#0f172a;border:0;border-radius:4px;padding:1.5px 4px;font-size:10.5px;font-weight:700;outline:none}
+.blk-item input[type=number]{width:52px}
+.blk-item input[type=text]{width:86px}
+.blk-ops{margin-left:auto;display:flex;gap:2px}
+.blk-ops button{border:0;background:rgba(0,0,0,.22);color:#fff;width:18px;height:18px;border-radius:4px;cursor:pointer;font-size:10px;line-height:1}
+
+/* Code / Audit / Console */
+.code-bar{display:flex;align-items:center;justify-content:space-between;padding:6px 10px;border-bottom:1px solid #e2e8f0;background:#f8fafc;gap:6px}
+.code-wrap{flex:1;overflow:auto;background:var(--code-bg);color:var(--code-ink);font:11.5px/1.6 ui-monospace,Menlo,Consolas,monospace;padding:8px 0}
+.code-line{display:flex;padding:0 10px 0 0;border-left:3px solid transparent}
+.code-line.exec{background:rgba(37,99,235,.32);border-left-color:#38bdf8}
+.code-ln{width:30px;text-align:right;padding-right:8px;color:#64748b;flex:none}
+.code-tx{white-space:pre;flex:1}
+
+.scroll-pad{flex:1;overflow-y:auto;padding:11px}
+.card-title{font-size:12px;font-weight:700;margin:0 0 7px;color:var(--ink);display:flex;justify-content:space-between;align-items:center}
+.audit-item{display:flex;gap:6px;padding:6px 8px;border-radius:8px;font-size:11.5px;margin-bottom:5px;border:1px solid transparent}
+.audit-item.ok{background:#f0fdf4;border-color:#bbf7d0;color:#166534}
+.audit-item.err{background:#fef2f2;border-color:#fecaca;color:#991b1b}
+table.wtable{width:100%;border-collapse:collapse;font-size:11px;margin-bottom:12px}
+table.wtable th{text-align:left;padding:5px 4px;background:#f1f5f9;color:var(--muted);border-bottom:1px solid var(--line)}
+table.wtable td{padding:4.5px 4px;border-bottom:1px dashed #e2e8f0}
+.wdot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+
+.serial-box{flex:1;overflow-y:auto;background:#0f172a;color:#86efac;font:11.5px/1.55 ui-monospace,Menlo,monospace;padding:9px}
+.serial-line{margin-bottom:2px;word-break:break-all}
+.serial-line.tx{color:#38bdf8}.serial-line.warn{color:#facc15}.serial-line.err{color:#f87171}
+.serial-ts{color:#64748b;margin-right:5px}
+.console-in{border-top:1px solid #334155;background:#1e293b;padding:7px 9px;display:flex;flex-direction:column;gap:5px}
+.console-quick{display:flex;gap:4px;flex-wrap:wrap}
+.q-cmd{border:1px solid #475569;background:#0f172a;color:#cbd5e1;padding:2px 6px;border-radius:5px;font-size:10.5px;cursor:pointer;font-family:monospace}
+.q-cmd:hover{border-color:#38bdf8;color:#fff}
+.console-row{display:flex;gap:5px}
+.console-row input{flex:1;background:#0f172a;border:1px solid #475569;border-radius:6px;padding:5px 8px;color:#f8fafc;font-family:monospace;font-size:11.5px;outline:none}
+
+/* Modals */
+.modal-mask{position:fixed;inset:0;background:rgba(15,23,42,.62);z-index:200;display:none;flex-direction:column;align-items:center;overflow-y:auto;padding:18px 16px 32px}
+.modal-mask.show{display:flex}
+.bom-dialog{width:820px;max-width:100%;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 16px 40px rgba(0,0,0,.3)}
+.bom-hd{background:#0f172a;color:#fff;padding:11px 16px;display:flex;justify-content:space-between;align-items:center}
+.bom-body{padding:14px 16px;max-height:78vh;overflow-y:auto}
+.bom-scene{background:#eff6ff;border:1px solid #bfdbfe;border-left:4px solid #2563eb;border-radius:8px;padding:9px 12px;margin-bottom:10px;font-size:12px;line-height:1.5}
+.bom-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:12px}
+.bom-item{border:1.5px solid #cbd5e1;border-radius:8px;padding:6px 8px;cursor:pointer;display:flex;align-items:center;gap:6px;transition:.15s}
+.bom-item.sel{border-color:#2563eb;background:#eff6ff}
+.bom-item .ic{font-size:18px}.bom-item b{font-size:11px;display:block}.bom-item small{font-size:9.5px;color:var(--muted)}
+.bom-res{padding:8px 12px;border-radius:8px;font-size:12px;margin-bottom:10px;display:none}
+.bom-res.ok{display:block;background:#f0fdf4;border:1px solid #86efac;color:#166534}
+.bom-res.err{display:block;background:#fef2f2;border:1px solid #fca5a5;color:#991b1b}
+
+.modal-bar{width:210mm;max-width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;background:#0f172a;color:#fff;padding:10px 14px;border-radius:10px 10px 0 0;position:sticky;top:0;z-index:5}
+.a4-sheet{width:210mm;min-height:297mm;max-width:100%;background:#fff;color:#0f172a;padding:11mm 12mm;box-shadow:0 12px 36px rgba(0,0,0,.35);border-radius:0 0 8px 8px}
+.a4-hd{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #0f172a;padding-bottom:6px;margin-bottom:8px}
+.a4-hd h1{margin:0;font-size:16px}
+.a4-goal{background:#f8fafc;border:1px solid #cbd5e1;border-left:3.5px solid #2563eb;border-radius:4px;padding:6px 9px;font-size:11px;margin-bottom:8px}
+.a4-sec-t{font-size:11.5px;font-weight:700;margin:8px 0 4px;border-bottom:1px solid #e2e8f0;padding-bottom:2px;display:flex;justify-content:space-between}
+.a4-diag{border:1px solid #cbd5e1;border-radius:6px;background:#f8fafc;height:66mm;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.a4-diag svg{width:100%;height:100%}
+.a4-grid{display:grid;grid-template-columns:1fr 1.05fr;gap:8px;margin-top:6px}
+.a4-tbl{width:100%;border-collapse:collapse;font-size:9.8px}
+.a4-tbl th,.a4-tbl td{padding:3px 4px;border:1px solid #cbd5e1;text-align:left}
+.a4-tbl th{background:#f1f5f9}
+.a4-code{background:#f8fafc;border:1px solid #cbd5e1;border-radius:5px;padding:6px 8px;font:9px/1.4 ui-monospace,Menlo,monospace;white-space:pre-wrap;margin:0;max-height:108mm;overflow:hidden}
+
+footer{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:0 12px;background:var(--panel);border-top:1px solid var(--line);font-size:11px;color:var(--muted)}
+footer b{color:var(--ink)}
+#toast{position:fixed;left:50%;bottom:40px;transform:translateX(-50%) translateY(14px);background:#0f172a;color:#fff;padding:7px 14px;border-radius:8px;font-size:12px;opacity:0;transition:.2s;pointer-events:none;z-index:300}
+#toast.show{opacity:1;transform:translateX(-50%)}
+
+@media print{
+  @page{size:A4 portrait;margin:8mm}
+  body{background:#fff !important;overflow:visible !important}
+  .app,#toast,.modal-bar,#bomModal{display:none !important}
+  #a4Modal{position:static !important;background:none !important;padding:0 !important;display:block !important}
+  .a4-sheet{width:100% !important;box-shadow:none !important;padding:0 !important}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="brand-ic">AI</div>
+      <div class="brand-t">
+        <b>人工智能学习板 v1.0 · 全四季工作台 v3.1</b>
+        <span>4季17课全覆盖 · 2D/3D木板装配 · 积木编程 · 双向控制台</span>
+      </div>
+    </div>
+
+    <select class="course-sel" id="courseSelect" title="选择第1~4季全部配套课案">
+      <optgroup label="第1季：智能硬件基础篇（6大项目）">
+        <option value="flow_led">S1·项目1：六齿炫彩流水灯</option>
+        <option value="coin_box">S1·项目2：硬币计数存钱罐</option>
+        <option value="smart_fan">S1·项目3：摇头换挡智能风扇</option>
+        <option value="mp3_player">S1·项目4：MP3 音乐播放器</option>
+        <option value="lottery_machine">S1·项目5：炫彩幸运抽奖机</option>
+        <option value="password_lock">S1·项目6：电子密码保险锁</option>
+      </optgroup>
+      <optgroup label="第2季：智能硬件进阶篇（6大场景）">
+        <option value="distance_meter">S2·项目7：超声波距离测量仪</option>
+        <option value="auto_watering">S2·项目8：智慧自动浇花机</option>
+        <option value="smart_car">S2·项目9：语音避障智能小车</option>
+        <option value="game_mole">S2·项目10：游戏机（打地鼠）</option>
+        <option value="game_memory">S2·项目10：游戏机（记忆力·同硬件）</option>
+        <option value="game_rps">S2·项目11~13：游戏机（石头剪刀布·同硬件）</option>
+      </optgroup>
+      <optgroup label="第3季：智能硬件物联网篇（4大项目）">
+        <option value="fm_radio">S3·项目1：云朵 FM 网络收音机</option>
+        <option value="iot_home">S3·项目2：物联网家电控制盒</option>
+        <option value="weather_pen">S3·项目3：桌面天气诗词笔筒</option>
+        <option value="iot_switch">S3·项目4：物联网智能继电器开关</option>
+      </optgroup>
+      <optgroup label="第4季：人脸识别与远程监控篇">
+        <option value="face_cam">S4·项目5：ESP32-CAM 人脸识别开灯</option>
+      </optgroup>
+      <optgroup label="自由实验">
+        <option value="blank">自由搭建实验台</option>
+      </optgroup>
+    </select>
+
+    <button class="btn primary" id="btnOpenBom">🧩 场景选型</button>
+
+    <div class="grp">
+      <button class="btn on" id="btnView2D">2D 接线</button>
+      <button class="btn" id="btnView3D">🧊 3D 装配</button>
+    </div>
+
+    <button class="btn purple" id="btnTutorial">🧭 分步接线</button>
+
+    <div class="grp">
+      <button class="btn run" id="btnRun">▶ 运行积木</button>
+      <button class="btn" id="btnStep">⏭ 单步</button>
+      <button class="btn chip" id="btnSound">🔊 音效开</button>
+    </div>
+
+    <div class="grp">
+      <button class="btn" id="btnUndo">↩ 撤销</button>
+      <button class="btn danger" id="btnClearWires">清空</button>
+      <button class="btn" id="btnRestoreWires" style="color:var(--accent);font-weight:600">🔄 复原</button>
+    </div>
+
+    <div class="spacer"></div>
+    <button class="btn" id="btnExportJson">{ } 资产JSON</button>
+    <button class="btn teal" id="btnExportA4">🖨 A4实验单</button>
+  </header>
+
+  <!-- 全链路 SOP 步骤导航栏 -->
+  <div class="sop-bar" id="sopBar">
+    <div class="sop-step active" data-sop="1"><span class="num">1</span> 业务场景与BOM选型</div>
+    <span class="sop-sep">❯</span>
+    <div class="sop-step" data-sop="2"><span class="num">2</span> 木板定型件与3P线束接线</div>
+    <span class="sop-sep">❯</span>
+    <div class="sop-step" data-sop="3"><span class="num">3</span> 图形化积木编程</div>
+    <span class="sop-sep">❯</span>
+    <div class="sop-step" data-sop="4"><span class="num">4</span> 软硬联调与控制台验收</div>
+    <div class="sop-meta" id="sopStatus">共 17 个课程场景 · 人工智能学习板 v1.0</div>
+  </div>
+
+  <!-- 左侧：全季器材素材库 + 动态环境与交互模拟器 -->
+  <aside class="left">
+    <div class="aside-scroll">
+      <div class="sec-hd"><span>木板定型件 (7种)</span><span class="zone-tag zt-w">结构</span></div>
+      <div class="comp-grid" id="libWood"></div>
+      <div class="sec-hd"><span>输出与显示模块 (14种)</span><span class="zone-tag zt-y">数字/I2C</span></div>
+      <div class="comp-grid" id="libOut"></div>
+      <div class="sec-hd"><span>传感与输入模块 (11种)</span><span class="zone-tag zt-b">数字/模拟</span></div>
+      <div class="comp-grid" id="libIn"></div>
+    </div>
+    <div class="env-box">
+      <h4>🎛️ 场景交互与环境模拟 <small style="color:var(--muted);font-weight:400">实时驱动</small></h4>
+      <div id="envControls"></div>
+    </div>
+  </aside>
+
+  <!-- 中间：2D/3D 实验台 + 实时数据流 -->
+  <main>
+    <div class="stage-wrap" id="stageWrap">
+      <svg id="boardSvg" viewBox="0 0 1000 620">
+        <defs>
+          <pattern id="dotGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+            <circle cx="2" cy="2" r="1.2" fill="#cbd5e1"/>
+          </pattern>
+          <pattern id="woodPat" width="40" height="40" patternUnits="userSpaceOnUse">
+            <rect width="40" height="40" fill="#e6cfa8"/>
+            <path d="M0 8 Q20 4 40 8 M0 22 Q20 26 40 22 M0 35 Q20 31 40 35" stroke="#d4b483" stroke-width="1.2" fill="none" opacity=".65"/>
+          </pattern>
+          <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="5" result="b"/>
+            <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+        </defs>
+        <rect x="-2000" y="-2000" width="5000" height="5000" fill="url(#dotGrid)" data-bg="1"/>
+        <g id="gWood"></g>
+        <g id="gBoard"></g>
+        <g id="gComps"></g>
+        <g id="gWires"></g>
+        <g id="gDraftWire" pointer-events="none"></g>
+        <g id="gParticles" pointer-events="none"></g>
+      </svg>
+
+      <div class="stage-badge" id="courseBadge"></div>
+      <div class="tut-card" id="tutCard"></div>
+      <div class="pin-tip" id="pinTip"></div>
+
+      <div id="stage3dWrap">
+        <canvas id="canvas3d"></canvas>
+        <div class="v3d-bar">
+          <button class="btn chip on" id="btn3dIso">斜视全览</button>
+          <button class="btn chip" id="btn3dTop">正面俯视</button>
+          <button class="btn chip" id="btn3dXray">🔍 木板透视</button>
+          <button class="btn chip" id="btn3dExplode">💥 爆炸拆解</button>
+          <button class="btn chip" id="btn3dFlip">🔄 背面翻转</button>
+        </div>
+        <div class="v3d-hint">左键旋转 · 右键平移 · 滚轮缩放 · 支持木板透视与爆炸视图查看内部 3P 线束</div>
+      </div>
+    </div>
+
+    <div class="dataflow-bar">
+      <div class="df-head">
+        <b>⚡ 实时软硬件协同数据流（积木 ➔ 学习板 Pin Register ➔ 2D/3D 外设）</b>
+        <span id="dfPhase">待机：点击「▶ 运行积木」或「⏭ 单步」观察执行</span>
+      </div>
+      <div class="df-flow">
+        <div class="df-stage" id="dfIn">
+          <div class="st-title"><span>① 输入感知 / 控制台</span><span id="dfInPin">—</span></div>
+          <div class="st-val" id="dfInVal">等待输入事件...</div>
+          <div class="st-sub" id="dfInSub">传感器滑块 / 按键 / 语音 / 人脸 / 控制台</div>
+        </div>
+        <div class="df-arrow" id="dfArr1">➔</div>
+        <div class="df-stage" id="dfCpu">
+          <div class="st-title"><span>② 图形化积木解释器</span><span id="dfCpuBlk">IDLE</span></div>
+          <div class="st-val" id="dfCpuVal">等待执行积木...</div>
+          <div class="st-sub" id="dfCpuSub">实时高亮右侧积木与同步代码</div>
+        </div>
+        <div class="df-arrow" id="dfArr2">➔</div>
+        <div class="df-stage" id="dfOut">
+          <div class="st-title"><span>③ 3P/4P 线束输出驱动</span><span id="dfOutPin">—</span></div>
+          <div class="st-val" id="dfOutVal">等待输出指令...</div>
+          <div class="st-sub" id="dfOutSub">驱动 LED / 数码管 / 风扇 / 舵机 / 水泵 / TFT</div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- 右侧：图形化积木 / 同步代码 / 接线体检 / 双向控制台 -->
+  <aside class="right">
+    <div class="rtabs" id="rtabs">
+      <button class="rtab on" data-rt="blocks">🧩 图形化积木</button>
+      <button class="rtab" data-rt="code">💻 同步代码</button>
+      <button class="rtab" data-rt="wire">📋 接线体检</button>
+      <button class="rtab" data-rt="serial">📟 控制台</button>
+    </div>
+
+    <div class="rpane on" id="rpane-blocks">
+      <div class="blk-toolbar">
+        <span style="font-size:11px;font-weight:700;color:#475569">添加积木到主循环：</span>
+        <div style="display:flex;gap:4px">
+          <button class="btn chip" id="btnResetBlocks">📥 本课标准积木</button>
+          <button class="btn danger" id="btnClearBlocks">清空</button>
+        </div>
+      </div>
+      <div class="blk-palette" id="blkPalette">
+        <button class="pal-btn pal-out" data-addblk="led_set">+ 设LED</button>
+        <button class="pal-btn pal-out" data-addblk="led_all">+ 全LED</button>
+        <button class="pal-btn pal-out" data-addblk="seg_show">+ 数码管</button>
+        <button class="pal-btn pal-out" data-addblk="servo_set">+ 舵机角度</button>
+        <button class="pal-btn pal-out" data-addblk="buzzer_beep">+ 蜂鸣器</button>
+        <button class="pal-btn pal-out" data-addblk="oled_show">+ OLED</button>
+        <button class="pal-btn pal-iot" data-addblk="tft_show">+ TFT彩屏</button>
+        <button class="pal-btn pal-ctrl" data-addblk="wait_ms">+ 等待</button>
+        <button class="pal-btn pal-io" data-addblk="serial_print">+ 串口打印</button>
+      </div>
+      <div class="blk-workspace" id="blkWorkspace"></div>
+    </div>
+
+    <div class="rpane" id="rpane-code">
+      <div class="code-bar">
+        <div class="grp">
+          <button class="btn chip on" data-lang="micropython">MicroPython</button>
+          <button class="btn chip" data-lang="arduino">Arduino C++</button>
+        </div>
+        <button class="btn" id="btnCopyCode">📋 复制代码</button>
+      </div>
+      <div class="code-wrap" id="codeView"></div>
+    </div>
+
+    <div class="rpane" id="rpane-wire">
+      <div class="scroll-pad" id="wireAuditView"></div>
+    </div>
+
+    <div class="rpane" id="rpane-serial">
+      <div class="code-bar">
+        <span style="font-size:11px;color:var(--muted)">双向串口终端 · 115200 bps</span>
+        <button class="btn" id="btnClearSerial">清空日志</button>
+      </div>
+      <div class="serial-box" id="serialView"></div>
+      <div class="console-in">
+        <div class="console-quick">
+          <span style="font-size:10px;color:#94a3b8;align-self:center">快捷:</span>
+          <button class="q-cmd" data-cmd="HELP">HELP</button>
+          <button class="q-cmd" data-cmd="FAST">FAST</button>
+          <button class="q-cmd" data-cmd="SLOW">SLOW</button>
+          <button class="q-cmd" data-cmd="TEST">TEST</button>
+          <button class="q-cmd" data-cmd="VOICE:前进">语音:前进</button>
+          <button class="q-cmd" data-cmd="RESET">RESET</button>
+        </div>
+        <div class="console-row">
+          <input type="text" id="serialInput" placeholder="输入指令 (如 FAST / VOICE:开灯 / LED:27:1) 回车...">
+          <button class="btn primary" id="btnSendSerial">发送</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <footer>
+    <span>线束 <b id="stWires">0</b> 根</span>
+    <span>模块 <b id="stComps">0</b> 个</span>
+    <span>提示：<b>点模块白口 ➔ 点学习板排针完成 3P/4P 插接</b> · <b>点线可删</b> · <b>左侧可实时模拟环境与按键</b></span>
+    <span class="spacer"></span>
+    <span id="stExec">就绪</span>
+  </footer>
+</div>
+
+<!-- BOM 选型弹窗 -->
+<div class="modal-mask" id="bomModal">
+  <div class="bom-dialog">
+    <div class="bom-hd">
+      <b id="bomModalTitle">🧩 业务场景分析与器材方案设计 (BOM)</b>
+      <button class="btn" style="background:#334155;color:#fff" id="btnBomClose">✕ 关闭</button>
+    </div>
+    <div class="bom-body">
+      <div class="bom-scene" id="bomSceneDesc"></div>
+      <div style="font-size:12px;font-weight:700;margin-bottom:8px;color:#334155">请根据上方业务需求，勾选本次作品所需的木板定型件与电子模块：</div>
+      <div class="bom-grid" id="bomGrid"></div>
+      <div class="bom-res" id="bomResult"></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px">
+        <button class="btn" style="border:1px solid var(--line)" id="btnBomAuto">💡 一键勾选标准BOM</button>
+        <button class="btn primary" id="btnBomCheck">✅ 评审方案并装配上台</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- A4 实验单弹窗 -->
+<div class="modal-mask" id="a4Modal">
+  <div class="modal-bar">
+    <b>🖨 单页 A4 课堂实验指导单</b>
+    <div style="display:flex;gap:6px">
+      <button class="btn run" id="btnA4Print">🖨 打印 / 另存 PDF</button>
+      <button class="btn" style="background:#334155;color:#fff" id="btnA4Close">✕ 关闭</button>
+    </div>
+  </div>
+  <div class="a4-sheet" id="a4Sheet"></div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* =====================================================================
+ * 1. 全四季完整 JSON 资产注册中心（学习板 v1.0 + 7种木板 + 25种电子模块）
+ * ===================================================================== */
+const ASSET_REGISTRY = {
+  schemaVersion: "3.1.0",
+  board: {
+    id: "ai_board_v1", name: "人工智能学习板 v1.0", mcu: "ESP-WROOM-32",
+    size: { w: 280, h: 196 },
+    zones: {
+      digital: { label: "数字信号区 (3-Pin GVS)", color: "#eab308", pins: [27, 26, 25, 14, 13, 12, 4, 15, 16, 17, 21, 22] },
+      spi:     { label: "SPI 通信区 (3-Pin GVS)", color: "#22c55e", pins: [5, 18, 19, 23] },
+      analog:  { label: "模拟信号区 (ADC1)", color: "#3b82f6", pins: [32, 33, 34, 35, 36, 39] }
+    },
+    inputOnlyPins: [34, 35, 36, 39]
+  },
+  woodParts: {
+    wood_hex_gear:    { id:"wood_hex_gear",    name:"六齿花瓣木板",   ic:"⚙️", desc:"外圈6个LED安装齿 + 中心理线孔（流水灯/抽奖机）" },
+    wood_coin_box:    { id:"wood_coin_box",    name:"榫卯存钱罐木盒", ic:"📦", desc:"带投币口与数码管视窗的立方体木盒（硬币计数/密码锁/家电盒）" },
+    wood_game_pad:    { id:"wood_game_pad",    name:"手持游戏机木板", ic:"🎮", desc:"3路LED孔 + 3路按键槽 + OLED视窗（打地鼠/记忆力/猜拳）" },
+    wood_car_chassis: { id:"wood_car_chassis", name:"椭圆小车底盘",   ic:"🚗", desc:"双轮驱动+万向轮+超声波/测速安装孔（智能小车）" },
+    wood_cloud_radio: { id:"wood_cloud_radio", name:"云朵收音机木盒", ic:"☁️", desc:"云朵造型顶盖 + 按键槽 + 天线孔 + TFT彩屏窗（FM收音机）" },
+    wood_pen_holder:  { id:"wood_pen_holder",  name:"桌面笔筒木盒",   ic:"✏️", desc:"榫卯笔筒结构 + 前置TFT彩屏斜窗（桌面天气笔筒）" },
+    wood_stand_board: { id:"wood_stand_board", name:"多功能安装立板", ic:"🪵", desc:"阵列安装孔立板（换挡风扇/测距仪/浇花机/智能开关/摄像头）" }
+  },
+  modules: {
+    // 输出与显示 (14)
+    led_red:     { id:"led_red",     cat:"out", name:"红色 LED",     ic:"🔴", zone:"digital", wireType:"3P_GVS", color:"#ef4444", ledHex:"#ef4444", w:72, h:50, desc:"高电平点亮" },
+    led_yellow:  { id:"led_yellow",  cat:"out", name:"黄色 LED",     ic:"🟡", zone:"digital", wireType:"3P_GVS", color:"#eab308", ledHex:"#facc15", w:72, h:50, desc:"高电平点亮" },
+    led_green:   { id:"led_green",   cat:"out", name:"绿色 LED",     ic:"🟢", zone:"digital", wireType:"3P_GVS", color:"#22c55e", ledHex:"#22c55e", w:72, h:50, desc:"高电平点亮" },
+    buzzer:      { id:"buzzer",      cat:"out", name:"蜂鸣器模块",   ic:"🔔", zone:"digital", wireType:"3P_GVS", color:"#0ea5e9", w:78, h:52, desc:"有源蜂鸣器提示音" },
+    oled:        { id:"oled",        cat:"out", name:"0.96\" OLED",  ic:"🖥️", zone:"i2c",     wireType:"4P_I2C", color:"#8b5cf6", w:124, h:72, desc:"I2C 128×64 像素屏" },
+    seg4:        { id:"seg4",        cat:"out", name:"4位数码管",    ic:"🔢", zone:"digital", wireType:"4P_DIO", color:"#dc2626", w:114, h:54, desc:"TM1637 4位红色数码管" },
+    tft_screen:  { id:"tft_screen",  cat:"out", name:"TFT 彩色屏",   ic:"📱", zone:"spi",     wireType:"SPI_8P", color:"#0284c7", w:126, h:94, desc:"彩色 UI 屏（天气/诗词/电台）" },
+    fan:         { id:"fan",         cat:"out", name:"风扇模块",     ic:"🌀", zone:"digital", wireType:"3P_GVS", color:"#06b6d4", w:86, h:74, desc:"PWM 调速直流风扇" },
+    servo:       { id:"servo",       cat:"out", name:"SG90 舵机",    ic:"🦾", zone:"digital", wireType:"3P_GVS", color:"#ea580c", w:96, h:64, desc:"0~180° 角度控制（摇头/锁舌）" },
+    pump:        { id:"pump",        cat:"out", name:"水泵水管",     ic:"💧", zone:"digital", wireType:"3P_GVS", color:"#0284c7", w:92, h:62, desc:"微型潜水泵自动浇水" },
+    mp3_module:  { id:"mp3_module",  cat:"out", name:"MP3 模块",     ic:"🎵", zone:"digital", wireType:"4P_UART",color:"#7c3aed", w:92, h:54, desc:"串口音频解码播放模块" },
+    speaker:     { id:"speaker",     cat:"out", name:"扬声器喇叭",   ic:"🔊", zone:"digital", wireType:"2P_SPK", color:"#475569", w:84, h:52, desc:"音频外放喇叭" },
+    motor_drv:   { id:"motor_drv",   cat:"out", name:"2路电机驱动",  ic:"⚡", zone:"digital", wireType:"4P_PWM", color:"#d97706", w:102, h:60, desc:"双路小车直流电机驱动板" },
+    relay:       { id:"relay",       cat:"out", name:"继电器开关",   ic:"🔌", zone:"digital", wireType:"3P_GVS", color:"#2563eb", w:90, h:56, desc:"弱电控强电智能开关" },
+
+    // 输入与传感 (11)
+    btn_blue:    { id:"btn_blue",    cat:"in",  name:"蓝色按键",     ic:"🔵", zone:"digital", wireType:"3P_GVS", color:"#2563eb", btnHex:"#2563eb", w:72, h:50, desc:"轻触按键 1" },
+    btn_red:     { id:"btn_red",     cat:"in",  name:"红色按键",     ic:"🛑", zone:"digital", wireType:"3P_GVS", color:"#dc2626", btnHex:"#dc2626", w:72, h:50, desc:"轻触按键 2" },
+    btn_yellow:  { id:"btn_yellow",  cat:"in",  name:"黄色按键",     ic:"🟨", zone:"digital", wireType:"3P_GVS", color:"#d97706", btnHex:"#f59e0b", w:72, h:50, desc:"轻触按键 3" },
+    photo_sensor:{ id:"photo_sensor",cat:"in",  name:"光电传感器",   ic:"👁️", zone:"digital", wireType:"3P_GVS", color:"#0d9488", w:88, h:52, desc:"红外对射/遮挡检测（投币计数）" },
+    ultrasonic:  { id:"ultrasonic",  cat:"in",  name:"超声波传感器", ic:"📡", zone:"digital", wireType:"4P_IO",  color:"#2563eb", w:104, h:58, desc:"2~200cm 距离测量" },
+    soil_sensor: { id:"soil_sensor", cat:"in",  name:"土壤温湿度",   ic:"🌱", zone:"analog",  wireType:"3P_GVS", color:"#16a34a", w:98, h:54, desc:"土壤湿度模拟输出（接蓝色区）" },
+    water_level: { id:"water_level", cat:"in",  name:"水位传感器",   ic:"🌊", zone:"analog",  wireType:"3P_GVS", color:"#0284c7", w:94, h:54, desc:"水箱液位检测（接蓝色区）" },
+    speed_sensor:{ id:"speed_sensor",cat:"in",  name:"2路测速模块",  ic:"⏱️", zone:"digital", wireType:"4P_IO",  color:"#475569", w:94, h:54, desc:"码盘红外测速/巡线" },
+    voice_rec:   { id:"voice_rec",   cat:"in",  name:"语音识别模块", ic:"🎙️", zone:"digital", wireType:"4P_UART",color:"#db2777", w:96, h:56, desc:"离线关键词语音识别" },
+    fm_module:   { id:"fm_module",   cat:"in",  name:"FM 收音模块",  ic:"📻", zone:"i2c",     wireType:"4P_I2C", color:"#0ea5e9", w:94, h:54, desc:"调频广播接收模块" },
+    ir_module:   { id:"ir_module",   cat:"in",  name:"红外收发模块", ic:"📶", zone:"digital", wireType:"3P_GVS", color:"#6366f1", w:94, h:54, desc:"家电红外遥控发射与接收" },
+    dht11:       { id:"dht11",       cat:"in",  name:"温湿度传感器", ic:"🌡️", zone:"digital", wireType:"3P_GVS", color:"#0ea5e9", w:90, h:54, desc:"室内环境温湿度采集" },
+    esp32_cam:   { id:"esp32_cam",   cat:"in",  name:"ESP32-CAM",    ic:"📷", zone:"spi",     wireType:"UART_CAM",color:"#0f172a", w:106, h:66, desc:"摄像头与端侧人脸识别模组" }
+  }
+};
+
+const BOARD_PINS = [];
+ASSET_REGISTRY.board.zones.digital.pins.forEach((gpio, i) => BOARD_PINS.push({ id:`D${gpio}`, gpio, zone:'digital', color:'#eab308', side:'T', idx:i, desc:`D${gpio} · 黄色数字区 (3-Pin GVS)` }));
+ASSET_REGISTRY.board.zones.spi.pins.forEach((gpio, i) => BOARD_PINS.push({ id:`D${gpio}`, gpio, zone:'spi', color:'#22c55e', side:'BL', idx:i, desc:`D${gpio} · 绿色 SPI 通信区` }));
+ASSET_REGISTRY.board.zones.analog.pins.forEach((gpio, i) => {
+  const inOnly = ASSET_REGISTRY.board.inputOnlyPins.includes(gpio);
+  BOARD_PINS.push({ id:`D${gpio}`, gpio, zone:'analog', color:'#3b82f6', side:'BR', idx:i, inOnly, desc:`D${gpio} · 蓝色模拟区 (ADC1)${inOnly?' · ⚠️仅输入':''}` });
+});
+
+/* =====================================================================
+ * 2. 全四季 17 个课程场景 + 自由模式（统一声明式配置）
+ * ===================================================================== */
+const COURSES = {
+  flow_led: {
+    title: "S1·项目1：六齿炫彩流水灯",
+    scene: "6 颗红黄绿 LED 围成正六边形装在六齿木板上，通过 3P 排线接入黄色数字区，编写循环积木实现流水追逐灯效。",
+    requiredBom: ["wood_hex_gear","led_red","led_yellow","led_green"],
+    wood: { type:"wood_hex_gear", x:545, y:120 },
+    components: [
+      { id:"led1", type:"led_yellow", label:"LED1", x:585, y:126 },
+      { id:"led2", type:"led_green",  label:"LED2", x:728, y:126 },
+      { id:"led3", type:"led_red",    label:"LED3", x:786, y:244 },
+      { id:"led4", type:"led_green",  label:"LED4", x:728, y:362 },
+      { id:"led5", type:"led_yellow", label:"LED5", x:585, y:362 },
+      { id:"led6", type:"led_red",    label:"LED6", x:524, y:244 }
+    ],
+    wires: [
+      { id:"w1", from:"led1.GVS", to:"board.D27", color:"#eab308" },
+      { id:"w2", from:"led2.GVS", to:"board.D26", color:"#22c55e" },
+      { id:"w3", from:"led3.GVS", to:"board.D25", color:"#ef4444" },
+      { id:"w4", from:"led4.GVS", to:"board.D14", color:"#22c55e" },
+      { id:"w5", from:"led5.GVS", to:"board.D13", color:"#eab308" },
+      { id:"w6", from:"led6.GVS", to:"board.D12", color:"#ef4444" }
+    ],
+    defaultBlocks: [
+      { type:"serial_print", text:"流水灯循环开始" },
+      { type:"led_set", pin:"D27", val:1 }, { type:"wait_ms", ms:200 }, { type:"led_set", pin:"D27", val:0 },
+      { type:"led_set", pin:"D26", val:1 }, { type:"wait_ms", ms:200 }, { type:"led_set", pin:"D26", val:0 },
+      { type:"led_set", pin:"D25", val:1 }, { type:"wait_ms", ms:200 }, { type:"led_set", pin:"D25", val:0 },
+      { type:"led_set", pin:"D14", val:1 }, { type:"wait_ms", ms:200 }, { type:"led_set", pin:"D14", val:0 },
+      { type:"led_set", pin:"D13", val:1 }, { type:"wait_ms", ms:200 }, { type:"led_set", pin:"D13", val:0 },
+      { type:"led_set", pin:"D12", val:1 }, { type:"wait_ms", ms:200 }, { type:"led_set", pin:"D12", val:0 }
+    ]
+  },
+  coin_box: {
+    title: "S1·项目2：硬币计数存钱罐",
+    scene: "在榫卯木盒顶部投币口下方安装光电传感器；每投入一枚硬币遮挡红外光束，4 位数码管自动累加计数并触发蜂鸣器清脆提示。",
+    requiredBom: ["wood_coin_box","photo_sensor","seg4","buzzer"],
+    wood: { type:"wood_coin_box", x:540, y:125 },
+    components: [
+      { id:"c_photo", type:"photo_sensor", label:"投币光电", x:635, y:145 },
+      { id:"c_seg",   type:"seg4",         label:"4位数码管", x:620, y:235 },
+      { id:"c_buz",   type:"buzzer",       label:"蜂鸣器",   x:640, y:325 }
+    ],
+    wires: [
+      { id:"w1", from:"c_photo.GVS", to:"board.D27", color:"#0d9488" },
+      { id:"w2", from:"c_seg.DIO",   to:"board.D26", color:"#dc2626" },
+      { id:"w3", from:"c_buz.GVS",   to:"board.D18", color:"#0ea5e9" }
+    ],
+    defaultBlocks: [
+      { type:"scene_logic", mode:"coin_box", desc:"检测光电投币 ➔ 累加硬币数 ➔ 数码管显示 + 蜂鸣提示" },
+      { type:"wait_ms", ms:200 }
+    ]
+  },
+  smart_fan: {
+    title: "S1·项目3：摇头换挡智能风扇",
+    scene: "使用 3 个按键控制风扇 0/1/2 挡位调速与舵机自动摇头，综合练习按键消抖、PWM 调速与舵机角度循环控制。",
+    requiredBom: ["wood_stand_board","fan","servo","btn_blue","btn_red","btn_yellow"],
+    wood: { type:"wood_stand_board", x:530, y:120 },
+    components: [
+      { id:"f_fan", type:"fan",        label:"风扇",   x:575, y:145 },
+      { id:"f_srv", type:"servo",      label:"摇头舵机",x:710, y:150 },
+      { id:"f_b1",  type:"btn_blue",   label:"关/1挡", x:555, y:290 },
+      { id:"f_b2",  type:"btn_red",    label:"2挡强风",x:650, y:290 },
+      { id:"f_b3",  type:"btn_yellow", label:"摇头开关",x:745, y:290 }
+    ],
+    wires: [
+      { id:"w1", from:"f_fan.GVS", to:"board.D27", color:"#06b6d4" },
+      { id:"w2", from:"f_srv.GVS", to:"board.D26", color:"#ea580c" },
+      { id:"w3", from:"f_b1.GVS",  to:"board.D14", color:"#2563eb" },
+      { id:"w4", from:"f_b2.GVS",  to:"board.D13", color:"#dc2626" },
+      { id:"w5", from:"f_b3.GVS",  to:"board.D12", color:"#d97706" }
+    ],
+    defaultBlocks: [
+      { type:"scene_logic", mode:"smart_fan", desc:"读取按键切换风速挡位(0/1/2) + 控制舵机左右摇头" },
+      { type:"wait_ms", ms:250 }
+    ]
+  },
+  mp3_player: {
+    title: "S1·项目4：MP3 音乐播放器",
+    scene: "通过串口控制 MP3 解码模块与扬声器外放音乐，3 个按键实现上一曲、播放/暂停、下一曲切换，OLED 同步显示曲目。",
+    requiredBom: ["wood_coin_box","mp3_module","speaker","oled","btn_blue","btn_red","btn_yellow"],
+    wood: { type:"wood_coin_box", x:535, y:120 },
+    components: [
+      { id:"m_oled", type:"oled",       label:"曲目屏", x:680, y:130 },
+      { id:"m_mp3",  type:"mp3_module", label:"MP3模块",x:555, y:140 },
+      { id:"m_spk",  type:"speaker",    label:"扬声器", x:555, y:215 },
+      { id:"m_b1",   type:"btn_blue",   label:"上一曲", x:555, y:305 },
+      { id:"m_b2",   type:"btn_red",    label:"播/停",  x:648, y:305 },
+      { id:"m_b3",   type:"btn_yellow", label:"下一曲", x:740, y:305 }
+    ],
+    wires: [
+      { id:"w1", from:"m_mp3.UART", to:"board.D16", color:"#7c3aed" },
+      { id:"w2", from:"m_spk.SPK",  to:"board.D17", color:"#475569" },
+      { id:"w3", from:"m_oled.I2C", to:"board.D21", color:"#8b5cf6" },
+      { id:"w4", from:"m_b1.GVS",   to:"board.D14", color:"#2563eb" },
+      { id:"w5", from:"m_b2.GVS",   to:"board.D13", color:"#dc2626" },
+      { id:"w6", from:"m_b3.GVS",   to:"board.D12", color:"#d97706" }
+    ],
+    defaultBlocks: [
+      { type:"scene_logic", mode:"mp3_player", desc:"监听切歌/播放按键 ➔ 播放提示旋律 + OLED更新曲目" },
+      { type:"wait_ms", ms:250 }
+    ]
+  },
+  lottery_machine: {
+    title: "S1·项目5：炫彩幸运抽奖机",
+    scene: "按下抽奖按键后，6 颗 LED 高速跑马灯并伴随蜂鸣器音效逐渐减速，最终随机停在某个幸运数字并显示在 4 位数码管上。",
+    requiredBom: ["wood_hex_gear","led_red","led_yellow","led_green","btn_red","seg4","buzzer"],
+    wood: { type:"wood_hex_gear", x:545, y:120 },
+    components: [
+      { id:"l1",   type:"led_yellow", label:"1号奖", x:585, y:126 },
+      { id:"l2",   type:"led_green",  label:"2号奖", x:728, y:126 },
+      { id:"l3",   type:"led_red",    label:"3号奖", x:786, y:244 },
+      { id:"l4",   type:"led_green",  label:"4号奖", x:728, y:362 },
+      { id:"l_btn",type:"btn_red",    label:"抽奖键",x:560, y:362 },
+      { id:"l_seg",type:"seg4",       label:"中奖号",x:635, y:244 },
+      { id:"l_buz",type:"buzzer",     label:"音效",  x:520, y:244 }
+    ],
+    wires: [
+      { id:"w1", from:"l1.GVS",    to:"board.D27", color:"#eab308" },
+      { id:"w2", from:"l2.GVS",    to:"board.D26", color:"#22c55e" },
+      { id:"w3", from:"l3.GVS",    to:"board.D25", color:"#ef4444" },
+      { id:"w4", from:"l4.GVS",    to:"board.D14", color:"#22c55e" },
+      { id:"w5", from:"l_btn.GVS", to:"board.D13", color:"#dc2626" },
+      { id:"w6", from:"l_seg.DIO", to:"board.D15", color:"#dc2626" },
+      { id:"w7", from:"l_buz.GVS", to:"board.D18", color:"#0ea5e9" }
+    ],
+    defaultBlocks: [
+      { type:"scene_logic", mode:"lottery", desc:"等待按下抽奖键 ➔ 随机跑马灯减速 ➔ 公布中奖号码" },
+      { type:"wait_ms", ms:200 }
+    ]
+  },
+  password_lock: {
+    title: "S1·项目6：电子密码保险锁",
+    scene: "用 3 个按键依次输入 3 位密码（默认 1-2-3）；密码正确时舵机旋转 90° 开锁、OLED 显示 UNLOCKED；错误则蜂鸣报警。",
+    requiredBom: ["wood_coin_box","btn_blue","btn_red","btn_yellow","servo","oled","buzzer"],
+    wood: { type:"wood_coin_box", x:535, y:120 },
+    components: [
+      { id:"p_oled", type:"oled",       label:"密码屏", x:670, y:130 },
+      { id:"p_srv",  type:"servo",      label:"锁舌舵机",x:555, y:140 },
+      { id:"p_buz",  type:"buzzer",     label:"报警器", x:565, y:220 },
+      { id:"p_b1",   type:"btn_blue",   label:"密码1",  x:555, y:305 },
+      { id:"p_b2",   type:"btn_red",    label:"密码2",  x:650, y:305 },
+      { id:"p_b3",   type:"btn_yellow", label:"密码3",  x:745, y:305 }
+    ],
+    wires: [
+      { id:"w1", from:"p_srv.GVS",  to:"board.D27", color:"#ea580c" },
+      { id:"w2", from:"p_oled.I2C", to:"board.D21", color:"#8b5cf6" },
+      { id:"w3", from:"p_buz.GVS",  to:"board.D18", color:"#0ea5e9" },
+      { id:"w4", from:"p_b1.GVS",   to:"board.D14", color:"#2563eb" },
+      { id:"w5", from:"p_b2.GVS",   to:"board.D13", color:"#dc2626" },
+      { id:"w6", from:"p_b3.GVS",   to:"board.D12", color:"#d97706" }
+    ],
+    defaultBlocks: [
+      { type:"scene_logic", mode:"password_lock", desc:"采集3位按键密码(默认1-2-3) ➔ 正确舵机开锁 / 错误报警" },
+      { type:"wait_ms", ms:200 }
+    ]
+  },
+  distance_meter: {
+    title: "S2·项目7：超声波距离测量仪",
+    scene: "实时读取 HC-SR04 超声波传感器测距值并显示在 OLED 屏上；当障碍物距离小于 25cm 时触发蜂鸣器近距倒车预警。",
+    requiredBom: ["wood_stand_board","ultrasonic","oled","buzzer"],
+    wood: { type:"wood_stand_board", x:535, y:125 },
+    components: [
+      { id:"d_us",   type:"ultrasonic", label:"超声波", x:570, y:155 },
+      { id:"d_oled", type:"oled",       label:"测距屏", x:695, y:150 },
+      { id:"d_buz",  type:"buzzer",     label:"预警蜂鸣",x:630, y:275 }
+    ],
+    wires: [
+      { id:"w1", from:"d_us.IO",    to:"board.D27", color:"#2563eb" },
+      { id:"w2", from:"d_oled.I2C", to:"board.D21", color:"#8b5cf6" },
+      { id:"w3", from:"d_buz.GVS",  to:"board.D18", color:"#0ea5e9" }
+    ],
+    defaultBlocks: [
+      { type:"scene_logic", mode:"distance_meter", desc:"读取超声波距离 ➔ OLED实时显示 + 小于25cm蜂鸣报警" },
+      { type:"wait_ms", ms:300 }
+    ]
+  },
+  auto_watering: {
+    title: "S2·项目8：智慧自动浇花机",
+    scene: "蓝色模拟区采集土壤湿度与水箱水位：土壤偏干(<35%)且水箱有水(>15%)时自动启动水泵浇花；若水箱缺水则 OLED 告警停泵。",
+    requiredBom: ["wood_stand_board","soil_sensor","water_level","pump","oled"],
+    wood: { type:"wood_stand_board", x:535, y:120 },
+    components: [
+      { id:"a_soil", type:"soil_sensor", label:"土壤湿度", x:555, y:150 },
+      { id:"a_wat",  type:"water_level", label:"水箱水位", x:555, y:235 },
+      { id:"a_pump", type:"pump",        label:"自动水泵", x:710, y:245 },
+      { id:"a_oled", type:"oled",        label:"监测屏",   x:690, y:135 }
+    ],
+    wires: [
+      { id:"w1", from:"a_soil.GVS", to:"board.D34", color:"#16a34a" },
+      { id:"w2", from:"a_wat.GVS",  to:"board.D35", color:"#0284c7" },
+      { id:"w3", from:"a_pump.GVS", to:"board.D27", color:"#0ea5e9" },
+      { id:"w4", from:"a_oled.I2C", to:"board.D21", color:"#8b5cf6" }
+    ],
+    defaultBlocks: [
+      { type:"scene_logic", mode:"auto_watering", desc:"读取模拟区土壤/水位 ➔ 缺水保护 + 干土自动抽水" },
+      { type:"wait_ms", ms:350 }
+    ]
+  },
+  smart_car: {
+    title: "S2·项目9：语音避障智能小车",
+    scene: "椭圆小车底盘搭载 2 路电机驱动、超声波与语音识别模块；支持语音指令（前进/左转/停止）及障碍物小于 25cm 自动避障转向。",
+    requiredBom: ["wood_car_chassis","motor_drv","ultrasonic","voice_rec","speed_sensor"],
+    wood: { type:"wood_car_chassis", x:520, y:130 },
+    components: [
+      { id:"c_us",    type:"ultrasonic",   label:"避障超声", x:765, y:225 },
+      { id:"c_mot",   type:"motor_drv",    label:"2路电机",  x:555, y:175 },
+      { id:"c_spd",   type:"speed_sensor", label:"测速模块", x:555, y:270 },
+      { id:"c_voice", type:"voice_rec",    label:"语音识别", x:670, y:150 }
+    ],
+    wires: [
+      { id:"w1", from:"c_mot.PWM",    to:"board.D27", color:"#d97706" },
+      { id:"w2", from:"c_us.IO",      to:"board.D26", color:"#2563eb" },
+      { id:"w3", from:"c_voice.UART", to:"board.D16", color:"#db2777" },
+      { id:"w4", from:"c_spd.IO",     to:"board.D14", color:"#475569" }
+    ],
+    defaultBlocks: [
+      { type:"scene_logic", mode:"smart_car", desc:"融合超声波避障 + 语音指令控制小车前进/转向/停止" },
+      { type:"wait_ms", ms:300 }
+    ]
+  },
+  game_mole: {
+    title: "S2·项目10：多功能游戏机（打地鼠）",
+    scene: "手持游戏机木板装配 3 颗 LED、3 个按键、蜂鸣器与 OLED；随机点亮地鼠灯，限时按下对应按键得分！",
+    requiredBom: ["wood_game_pad","led_red","led_yellow","led_green","btn_blue","btn_red","btn_yellow","buzzer","oled"],
+    wood: { type:"wood_game_pad", x:525, y:145 },
+    components: [
+      { id:"g_oled", type:"oled",       label:"OLED",  x:680, y:102 },
+      { id:"g_buz",  type:"buzzer",     label:"蜂鸣器", x:548, y:106 },
+      { id:"g_l1",   type:"led_red",    label:"红灯1", x:552, y:194 },
+      { id:"g_l2",   type:"led_yellow", label:"黄灯2", x:656, y:194 },
+      { id:"g_l3",   type:"led_green",  label:"绿灯3", x:760, y:194 },
+      { id:"g_b1",   type:"btn_blue",   label:"键1",   x:552, y:294 },
+      { id:"g_b2",   type:"btn_red",    label:"键2",   x:656, y:294 },
+      { id:"g_b3",   type:"btn_yellow", label:"键3",   x:760, y:294 }
+    ],
+    wires: [
+      { id:"w1", from:"g_l1.GVS",   to:"board.D27", color:"#ef4444" },
+      { id:"w2", from:"g_l2.GVS",   to:"board.D26", color:"#eab308" },
+      { id:"w3", from:"g_l3.GVS",   to:"board.D25", color:"#22c55e" },
+      { id:"w4", from:"g_b1.GVS",   to:"board.D14", color:"#2563eb" },
+      { id:"w5", from:"g_b2.GVS",   to:"board.D13", color:"#dc2626" },
+      { id:"w6", from:"g_b3.GVS",   to:"board.D12", color:"#d97706" },
+      { id:"w7", from:"g_buz.GVS",  to:"board.D18", color:"#0ea5e9" },
+      { id:"w8", from:"g_oled.I2C", to:"board.D21", color:"#8b5cf6" }
+    ],
+    defaultBlocks: [
+      { type:"oled_show", line1:"WHACK-A-MOLE", line2:"Ready! Press Key" },
+      { type:"game_mole_round", ms:1400 },
+      { type:"wait_ms", ms:300 }
+    ]
+  },
+  game_memory: {
+    title: "S2·项目10：游戏机（记忆力·同硬件）",
+    scene: "一机多课：完全复用打地鼠硬件与接线，切换记忆力积木，看灯记顺序并按相同顺序回按按键闯关！",
+    requiredBom: ["wood_game_pad","led_red","led_yellow","led_green","btn_blue","btn_red","btn_yellow","buzzer","oled"],
+    wood: { type:"wood_game_pad", x:525, y:145 },
+    components: [
+      { id:"g_oled", type:"oled",       label:"OLED",  x:680, y:102 },
+      { id:"g_buz",  type:"buzzer",     label:"蜂鸣器", x:548, y:106 },
+      { id:"g_l1",   type:"led_red",    label:"红灯1", x:552, y:194 },
+      { id:"g_l2",   type:"led_yellow", label:"黄灯2", x:656, y:194 },
+      { id:"g_l3",   type:"led_green",  label:"绿灯3", x:760, y:194 },
+      { id:"g_b1",   type:"btn_blue",   label:"键1",   x:552, y:294 },
+      { id:"g_b2",   type:"btn_red",    label:"键2",   x:656, y:294 },
+      { id:"g_b3",   type:"btn_yellow", label:"键3",   x:760, y:294 }
+    ],
+    wires: [
+      { id:"w1", from:"g_l1.GVS",   to:"board.D27", color:"#ef4444" },
+      { id:"w2", from:"g_l2.GVS",   to:"board.D26", color:"#eab308" },
+      { id:"w3", from:"g_l3.GVS",   to:"board.D25", color:"#22c55e" },
+      { id:"w4", from:"g_b1.GVS",   to:"board.D14", color:"#2563eb" },
+      { id:"w5", from:"g_b2.GVS",   to:"board.D13", color:"#dc2626" },
+      { id:"w6", from:"g_b3.GVS",   to:"board.D12", color:"#d97706" },
+      { id:"w7", from:"g_buz.GVS",  to:"board.D18", color:"#0ea5e9" },
+      { id:"w8", from:"g_oled.I2C", to:"board.D21", color:"#8b5cf6" }
+    ],
+    defaultBlocks: [
+      { type:"oled_show", line1:"MEMORY MASTER", line2:"Watch LEDs..." },
+      { type:"game_mem_round", ms:550 },
+      { type:"wait_ms", ms:400 }
+    ]
+  },
+  game_rps: {
+    title: "S2·项目11~13：游戏机（石头剪刀布·同硬件）",
+    scene: "一机多课扩展：复用同一套游戏机硬件！键1=石头、键2=剪刀、键3=布，按下后与 ESP32 随机出招对决并计分。",
+    requiredBom: ["wood_game_pad","led_red","led_yellow","led_green","btn_blue","btn_red","btn_yellow","buzzer","oled"],
+    wood: { type:"wood_game_pad", x:525, y:145 },
+    components: [
+      { id:"g_oled", type:"oled",       label:"OLED",  x:680, y:102 },
+      { id:"g_buz",  type:"buzzer",     label:"蜂鸣器", x:548, y:106 },
+      { id:"g_l1",   type:"led_red",    label:"石头灯", x:552, y:194 },
+      { id:"g_l2",   type:"led_yellow", label:"剪刀灯", x:656, y:194 },
+      { id:"g_l3",   type:"led_green",  label:"布灯",   x:760, y:194 },
+      { id:"g_b1",   type:"btn_blue",   label:"石头",   x:552, y:294 },
+      { id:"g_b2",   type:"btn_red",    label:"剪刀",   x:656, y:294 },
+      { id:"g_b3",   type:"btn_yellow", label:"布",     x:760, y:294 }
+    ],
+    wires: [
+      { id:"w1", from:"g_l1.GVS",   to:"board.D27", color:"#ef4444" },
+      { id:"w2", from:"g_l2.GVS",   to:"board.D26", color:"#eab308" },
+      { id:"w3", from:"g_l3.GVS",   to:"board.D25", color:"#22c55e" },
+      { id:"w4", from:"g_b1.GVS",   to:"board.D14", color:"#2563eb" },
+      { id:"w5", from:"g_b2.GVS",   to:"board.D13", color:"#dc2626" },
+      { id:"w6", from:"g_b3.GVS",   to:"board.D12", color:"#d97706" },
+      { id:"w7", from:"g_buz.GVS",  to:"board.D18", color:"#0ea5e9" },
+      { id:"w8", from:"g_oled.I2C", to:"board.D21", color:"#8b5cf6" }
+    ],
+    defaultBlocks: [
+      { type:"scene_logic", mode:"game_rps", desc:"等待玩家出招(键1石头/键2剪刀/键3布) ➔ AI对决判胜负" },
+      { type:"wait_ms", ms:250 }
+    ]
+  },
+  fm_radio: {
+    title: "S3·项目1：云朵 FM 网络收音机",
+    scene: "云朵造型木盒装配 FM 收音模块、TFT 彩屏、扬声器与 3 按键，支持切换本地 FM 频道与 Wi-Fi 网络电台 UI 交互。",
+    requiredBom: ["wood_cloud_radio","fm_module","tft_screen","speaker","btn_blue","btn_red","btn_yellow"],
+    wood: { type:"wood_cloud_radio", x:525, y:120 },
+    components: [
+      { id:"r_tft", type:"tft_screen", label:"TFT彩屏", x:675, y:135 },
+      { id:"r_fm",  type:"fm_module",  label:"FM模块",  x:550, y:145 },
+      { id:"r_spk", type:"speaker",    label:"扬声器",  x:550, y:220 },
+      { id:"r_b1",  type:"btn_blue",   label:"上一台",  x:550, y:305 },
+      { id:"r_b2",  type:"btn_red",    label:"FM/网络", x:645, y:305 },
+      { id:"r_b3",  type:"btn_yellow", label:"下一台",  x:740, y:305 }
+    ],
+    wires: [
+      { id:"w1", from:"r_tft.SPI", to:"board.D18", color:"#0284c7" },
+      { id:"w2", from:"r_fm.I2C",  to:"board.D21", color:"#0ea5e9" },
+      { id:"w3", from:"r_spk.SPK", to:"board.D25", color:"#475569" },
+      { id:"w4", from:"r_b1.GVS",  to:"board.D14", color:"#2563eb" },
+      { id:"w5", from:"r_b2.GVS",  to:"board.D13", color:"#dc2626" },
+      { id:"w6", from:"r_b3.GVS",  to:"board.D12", color:"#d97706" }
+    ],
+    defaultBlocks: [
+      { type:"scene_logic", mode:"fm_radio", desc:"按键切换FM/网络电台频道 ➔ TFT彩屏渲染电台界面" },
+      { type:"wait_ms", ms:250 }
+    ]
+  },
+  iot_home: {
+    title: "S3·项目2：物联网家电控制盒",
+    scene: "整合语音识别、红外收发与 Wi-Fi/MQTT，通过语音指令或控制台远程发送红外码控制空调/灯光并上报状态。",
+    requiredBom: ["wood_coin_box","voice_rec","ir_module","oled","led_green"],
+    wood: { type:"wood_coin_box", x:535, y:125 },
+    components: [
+      { id:"h_voice", type:"voice_rec", label:"语音识别", x:555, y:150 },
+      { id:"h_ir",    type:"ir_module", label:"红外发射", x:555, y:235 },
+      { id:"h_oled",  type:"oled",      label:"状态屏",   x:690, y:145 },
+      { id:"h_led",   type:"led_green", label:"空调指示", x:715, y:255 }
+    ],
+    wires: [
+      { id:"w1", from:"h_voice.UART", to:"board.D16", color:"#db2777" },
+      { id:"w2", from:"h_ir.GVS",     to:"board.D27", color:"#6366f1" },
+      { id:"w3", from:"h_oled.I2C",   to:"board.D21", color:"#8b5cf6" },
+      { id:"w4", from:"h_led.GVS",    to:"board.D26", color:"#22c55e" }
+    ],
+    defaultBlocks: [
+      { type:"scene_logic", mode:"iot_home", desc:"监听语音/物联网指令 ➔ 红外发射控制家电 + OLED回显" },
+      { type:"wait_ms", ms:300 }
+    ]
+  },
+  weather_pen: {
+    title: "S3·项目3：桌面天气诗词笔筒",
+    scene: "榫卯笔筒前置 TFT 彩屏并接温湿度传感器，通过 Wi-Fi 拉取天气与每日古诗（如李白《侠客行》），与室内温湿度同屏轮播。",
+    requiredBom: ["wood_pen_holder","tft_screen","dht11"],
+    wood: { type:"wood_pen_holder", x:540, y:125 },
+    components: [
+      { id:"w_tft", type:"tft_screen", label:"TFT彩屏", x:575, y:165 },
+      { id:"w_dht", type:"dht11",      label:"温湿度",  x:730, y:190 }
+    ],
+    wires: [
+      { id:"w1", from:"w_tft.SPI", to:"board.D18", color:"#0284c7" },
+      { id:"w2", from:"w_dht.GVS", to:"board.D27", color:"#0ea5e9" }
+    ],
+    defaultBlocks: [
+      { type:"scene_logic", mode:"weather_pen", desc:"采集温湿度 + 轮播天气/《侠客行》古诗词至TFT彩屏" },
+      { type:"wait_ms", ms:1200 }
+    ]
+  },
+  iot_switch: {
+    title: "S3·项目4：物联网智能继电器开关",
+    scene: "通过继电器模块实现弱电控制强电，支持根据环境温度自动吸合或通过物联网/控制台指令远程开关负载。",
+    requiredBom: ["wood_stand_board","relay","dht11","led_yellow"],
+    wood: { type:"wood_stand_board", x:535, y:125 },
+    components: [
+      { id:"s_rel", type:"relay",      label:"继电器",   x:570, y:165 },
+      { id:"s_dht", type:"dht11",      label:"温湿度",   x:710, y:165 },
+      { id:"s_led", type:"led_yellow", label:"负载灯",   x:645, y:275 }
+    ],
+    wires: [
+      { id:"w1", from:"s_rel.GVS", to:"board.D27", color:"#2563eb" },
+      { id:"w2", from:"s_dht.GVS", to:"board.D26", color:"#0ea5e9" },
+      { id:"w3", from:"s_led.GVS", to:"board.D25", color:"#eab308" }
+    ],
+    defaultBlocks: [
+      { type:"scene_logic", mode:"iot_switch", desc:"监测温度/远程开关指令 ➔ 吸合继电器驱动负载灯" },
+      { type:"wait_ms", ms:300 }
+    ]
+  },
+  face_cam: {
+    title: "S4·项目5：ESP32-CAM 人脸识别开灯",
+    scene: "连接 ESP32-CAM 摄像头进行端侧人脸识别与远程监控：识别到已录入主人人脸自动开灯并绿灯通行，陌生人则报警提示。",
+    requiredBom: ["wood_stand_board","esp32_cam","led_green","oled","buzzer"],
+    wood: { type:"wood_stand_board", x:535, y:125 },
+    components: [
+      { id:"c_cam",  type:"esp32_cam", label:"ESP32-CAM", x:555, y:150 },
+      { id:"c_oled", type:"oled",      label:"识别屏",    x:695, y:145 },
+      { id:"c_led",  type:"led_green", label:"门厅灯",    x:585, y:270 },
+      { id:"c_buz",  type:"buzzer",    label:"警报器",    x:715, y:270 }
+    ],
+    wires: [
+      { id:"w1", from:"c_cam.CAM",  to:"board.D18", color:"#0f172a" },
+      { id:"w2", from:"c_oled.I2C", to:"board.D21", color:"#8b5cf6" },
+      { id:"w3", from:"c_led.GVS",  to:"board.D27", color:"#22c55e" },
+      { id:"w4", from:"c_buz.GVS",  to:"board.D26", color:"#0ea5e9" }
+    ],
+    defaultBlocks: [
+      { type:"scene_logic", mode:"face_cam", desc:"ESP32-CAM人脸识别 ➔ 主人自动开灯 / 陌生人蜂鸣告警" },
+      { type:"wait_ms", ms:350 }
+    ]
+  },
+  blank: {
+    title: "自由搭建实验台",
+    scene: "从左侧自由添加全四季 7 种木板与 25 种电子模块，连线后拼接右侧积木运行测试。",
+    requiredBom: [],
+    wood: null,
+    components: [],
+    wires: [],
+    defaultBlocks: [
+      { type:"serial_print", text:"AI Board v1.0 Ready" },
+      { type:"wait_ms", ms:500 }
+    ]
+  }
+};
+
+/* =====================================================================
+ * 3. 全局状态、传感器模拟环境与 Pin Register
+ * ===================================================================== */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let _uid = 1;
+const uid = p => p + (_uid++);
+
+let state = {
+  courseId: "flow_led",
+  sopStep: 1,
+  viewMode: "2d",
+  soundOn: true,
+  speedScale: 1.0,
+  board: { x: 88, y: 200, w: 280, h: 196 },
+  wood: null,
+  components: [],
+  wires: [],
+  blocks: [],
+  pinReg: {},
+  // 统一外设显示/动作状态
+  oledLines: ["AI Board v1.0", "ESP-WROOM-32", "Standby..."],
+  tftLines:  ["侠客行 · 李白", "十步杀一人", "千里不留行", "26℃ 晴 58%"],
+  segText:   "0000",
+  fanSpeed:  0,   // 0, 1, 2
+  fanSwing:  false,
+  servoAngle:0,
+  pumpOn:    false,
+  relayOn:   false,
+  carState:  "停止",
+  buzzerOn:  false,
+  // 环境模拟与交互输入
+  env: {
+    dist: 42, soil: 28, water: 70, temp: 27, humi: 56,
+    voiceCmd: "待机", faceState: "none", // none | owner | stranger
+    iotSwitchCmd: false, coinCount: 0, mp3Track: 0, mp3Playing: false,
+    fmIdx: 0, fmNetMode: false, pwdInput: "", penPage: 0
+  },
+  btnPressed: { 0:false, 1:false, 2:false },
+  lastBtnQueue: [],
+  gameScore: 0,
+  gameLevel: 1,
+  running: false,
+  execBlkIdx: -1,
+  codeLang: "micropython"
+};
+
+let pendingPin = null, mousePt = { x:0, y:0 }, particles = [], runToken = 0, audioCtx = null;
+const wireHistory = [];
+const tutorial = { active:false, idx:0, steps:[] };
+
+function playTone(freq = 880, durMs = 120) {
+  if (!state.soundOn) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.type = "square"; osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + durMs / 1000);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + durMs / 1000);
+  } catch (e) {}
+}
+
+function getBoardPinPos(pinId) {
+  const b = state.board, p = BOARD_PINS.find(x => x.id === pinId);
+  if (!p) return null;
+  if (p.side === 'T')  return { x: b.x + 84 + p.idx * 15.5, y: b.y + 18, side:'T', meta:p };
+  if (p.side === 'BL') return { x: b.x + 114 + p.idx * 16,  y: b.y + b.h - 16, side:'B', meta:p };
+  if (p.side === 'BR') return { x: b.x + 182 + p.idx * 15.5,y: b.y + b.h - 16, side:'B', meta:p };
+  return null;
+}
+function getPinPos(ref) {
+  const [owner, pid] = ref.split('.');
+  if (owner === 'board') return getBoardPinPos(pid);
+  const c = state.components.find(x => x.id === owner);
+  if (!c) return null;
+  const def = ASSET_REGISTRY.modules[c.type];
+  return { x: c.x + 8, y: c.y + def.h / 2, side:'L', meta:{ id:pid, color:def.color, wireType:def.wireType } };
+}
+function findBoardPinForComp(compId) {
+  for (const w of state.wires) {
+    if (w.from.startsWith(compId + '.') && w.to.startsWith('board.')) return w.to.slice(6);
+    if (w.to.startsWith(compId + '.') && w.from.startsWith('board.')) return w.from.slice(6);
+  }
+  return null;
+}
+
+function loadCourse(id) {
+  stopSim();
+  const c = COURSES[id] || COURSES.flow_led;
+  state.courseId = id;
+  state.wood = c.wood ? { ...c.wood } : null;
+  state.components = c.components.map(x => ({ ...x }));
+  state.wires = c.wires.map(w => ({ ...w }));
+  state.blocks = c.defaultBlocks.map(b => ({ id:uid('blk'), ...b }));
+  state.pinReg = {};
+  state.oledLines = [c.title.slice(0,14), "Ready to Run", "Press Run..."];
+  state.tftLines  = ["侠客行 · 李白", "十步杀一人", "千里不留行", `${state.env.temp}℃ 晴 ${state.env.humi}%`];
+  state.segText   = "0000"; state.fanSpeed = 0; state.servoAngle = 0; state.pumpOn = false; state.relayOn = false; state.carState = "停止";
+  state.env.coinCount = 0; state.env.pwdInput = ""; state.env.voiceCmd = "待机"; state.env.faceState = "none";
+  state.gameScore = 0; state.gameLevel = 1; state.execBlkIdx = -1;
+  pendingPin = null; particles = [];
+  if (tutorial.active) exitTutorial(true);
+  $('#courseSelect').value = id;
+  $('#courseBadge').innerHTML = `<b>${esc(c.title)}</b><br><span style="color:var(--muted)">${esc(c.scene)}</span>`;
+  setSopStep(2);
+  renderAll();
+  addSerial(`已加载课案：${c.title}`);
+}
+
+function setSopStep(step) {
+  state.sopStep = step;
+  document.querySelectorAll('#sopBar .sop-step').forEach(el => {
+    const s = +el.dataset.sop;
+    el.classList.toggle('active', s === step);
+    el.classList.toggle('done', s < step);
+  });
+}
+
+/* =====================================================================
+ * 4. 2D SVG 渲染：7种木板 + 学习板 v1.0 + 25种电子模块
+ * ===================================================================== */
+function renderWood() {
+  if (!state.wood) { $('#gWood').innerHTML = ''; return; }
+  const { type, x, y } = state.wood;
+  let html = '';
+  if (type === 'wood_hex_gear') {
+    const cx = x + 150, cy = y + 150; let pts = [];
+    for (let i = 0; i < 6; i++) {
+      const a0=(i*60-18)*Math.PI/180, a1=(i*60+18)*Math.PI/180, a2=(i*60+30)*Math.PI/180;
+      pts.push(`${cx+152*Math.cos(a0)},${cy+152*Math.sin(a0)}`, `${cx+152*Math.cos(a1)},${cy+152*Math.sin(a1)}`, `${cx+114*Math.cos(a2)},${cy+114*Math.sin(a2)}`);
+    }
+    html = `<polygon points="${pts.join(' ')}" fill="url(#woodPat)" stroke="#b48a54" stroke-width="2.5"/><circle cx="${cx}" cy="${cy}" r="58" fill="#f8fafc" stroke="#b48a54" stroke-width="2.5"/><text x="${cx}" y="${cy+4}" font-size="10" font-weight="700" fill="#92400e" text-anchor="middle">六齿花瓣木板</text>`;
+  } else if (type === 'wood_game_pad') {
+    html = `<g transform="translate(${x} ${y})"><path d="M22,0 H318 Q340,0 340,22 V210 Q340,240 306,240 H265 Q245,222 210,222 H130 Q95,222 75,240 H34 Q0,240 0,210 V22 Q0,0 22,0 Z" fill="url(#woodPat)" stroke="#b48a54" stroke-width="2.5"/><text x="170" y="22" font-size="10.5" font-weight="700" fill="#78350f" text-anchor="middle">gam 2-2 · 手持游戏机木板</text></g>`;
+  } else if (type === 'wood_coin_box') {
+    html = `<g transform="translate(${x} ${y})"><rect width="300" height="270" rx="10" fill="url(#woodPat)" stroke="#b48a54" stroke-width="2.5" stroke-dasharray="18 4"/><rect x="108" y="8" width="84" height="8" rx="3" fill="#78350f"/><text x="150" y="258" font-size="10.5" font-weight="700" fill="#78350f" text-anchor="middle">榫卯木盒（带投币/安装槽）</text></g>`;
+  } else if (type === 'wood_car_chassis') {
+    html = `<g transform="translate(${x} ${y})"><rect width="340" height="220" rx="105" fill="url(#woodPat)" stroke="#b48a54" stroke-width="2.5"/><rect x="65" y="-12" width="60" height="16" rx="4" fill="#1e293b"/><rect x="65" y="216" width="60" height="16" rx="4" fill="#1e293b"/><text x="170" y="202" font-size="10.5" font-weight="700" fill="#78350f" text-anchor="middle">椭圆智能小车底盘 · 状态: ${esc(state.carState)}</text></g>`;
+  } else if (type === 'wood_cloud_radio') {
+    html = `<g transform="translate(${x} ${y})"><path d="M50,60 Q50,15 110,18 Q155,-10 215,18 Q280,15 290,65 H325 V260 H15 V60 Z" fill="url(#woodPat)" stroke="#b48a54" stroke-width="2.5"/><line x1="270" y1="20" x2="330" y2="-28" stroke="#64748b" stroke-width="4" stroke-linecap="round"/><circle cx="330" cy="-28" r="5" fill="#94a3b8"/><text x="170" y="248" font-size="10.5" font-weight="700" fill="#78350f" text-anchor="middle">云朵 FM 网络收音机木盒</text></g>`;
+  } else if (type === 'wood_pen_holder') {
+    html = `<g transform="translate(${x} ${y})"><rect width="290" height="240" rx="8" fill="url(#woodPat)" stroke="#b48a54" stroke-width="2.5"/><rect x="175" y="18" width="96" height="130" rx="4" fill="#d4b483" stroke="#92400e" stroke-dasharray="5 3"/><text x="145" y="226" font-size="10.5" font-weight="700" fill="#78350f" text-anchor="middle">桌面天气诗词笔筒（榫卯结构）</text></g>`;
+  } else {
+    html = `<g transform="translate(${x} ${y})"><rect width="310" height="250" rx="10" fill="url(#woodPat)" stroke="#b48a54" stroke-width="2.5"/><text x="155" y="238" font-size="10.5" font-weight="700" fill="#78350f" text-anchor="middle">多功能激光切割安装立板</text></g>`;
+  }
+  $('#gWood').innerHTML = html;
+}
+
+function renderBoard() {
+  const b = state.board;
+  let s = `<g transform="translate(${b.x} ${b.y})">
+    <rect x="0" y="0" width="${b.w}" height="${b.h}" rx="10" fill="#18181b" stroke="#09090b" stroke-width="2.5"/>
+    <circle cx="${b.w-2}" cy="24" r="13" fill="#18181b" stroke="#eab308" stroke-width="2"/><circle cx="${b.w-2}" cy="24" r="5" fill="#f8fafc"/>
+    <circle cx="${b.w-2}" cy="${b.h-24}" r="13" fill="#18181b" stroke="#eab308" stroke-width="2"/><circle cx="${b.w-2}" cy="${b.h-24}" r="5" fill="#f8fafc"/>
+    <rect x="-4" y="64" width="28" height="36" rx="4" fill="#cbd5e1" stroke="#64748b" stroke-width="1.5"/><text x="10" y="85" font-size="8" font-weight="700" fill="#1e293b" text-anchor="middle">USB</text>
+    <rect x="-2" y="132" width="30" height="38" rx="4" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/><text x="13" y="154" font-size="8" font-weight="700" fill="#334155" text-anchor="middle">电池</text>
+    <rect x="16" y="8" width="24" height="16" rx="3" fill="#e2e8f0"/><text x="28" y="34" font-size="7.5" fill="#cbd5e1" text-anchor="middle">复位</text>
+    <rect x="46" y="8" width="24" height="16" rx="3" fill="#e2e8f0"/><text x="58" y="34" font-size="7.5" fill="#cbd5e1" text-anchor="middle">BOOT</text>
+    <circle cx="38" cy="108" r="3.5" fill="${state.running?'#ef4444':'#7f1d1d'}"/><text x="52" y="111" font-size="7.5" fill="#cbd5e1">电源</text>
+    <circle cx="38" cy="121" r="3.5" fill="${state.pinReg.D12?'#22c55e':'#14532d'}"/><text x="52" y="124" font-size="7.5" fill="#cbd5e1">D12</text>
+    <rect x="172" y="62" width="96" height="82" rx="4" fill="#94a3b8" stroke="#cbd5e1"/><rect x="242" y="64" width="24" height="78" rx="2" fill="#27272a"/>
+    <text x="208" y="98" font-size="9" font-weight="800" fill="#0f172a" text-anchor="middle">ESP-WROOM</text>
+    <text x="208" y="112" font-size="9" font-weight="800" fill="#0f172a" text-anchor="middle">-32</text>
+    <text x="116" y="96" font-size="11" font-weight="700" fill="#f8fafc" text-anchor="middle">人工智能学习板</text>
+    <text x="116" y="112" font-size="9" fill="#94a3b8" text-anchor="middle">v1.0 · GVS防呆</text>
+    <rect x="78" y="120" width="76" height="20" rx="4" fill="#09090b" stroke="${state.running?'#22c55e':'#334155'}"/>
+    <text x="116" y="133" font-size="8.5" font-weight="700" fill="${state.running?'#4ade80':'#94a3b8'}" text-anchor="middle">${state.running?'● RUNNING':'○ STANDBY'}</text>
+    <rect x="76" y="8" width="188" height="24" rx="3" fill="#27272a" stroke="#eab308"/>
+    <text x="170" y="42" font-size="8.5" font-weight="700" fill="#fde047" text-anchor="middle">黄色·数字信号区 (3-Pin GVS)</text>
+    <rect x="106" y="${b.h-30}" width="64" height="24" rx="3" fill="#27272a" stroke="#22c55e"/>
+    <text x="138" y="${b.h-34}" font-size="8" font-weight="700" fill="#86efac" text-anchor="middle">SPI通信</text>
+    <rect x="174" y="${b.h-30}" width="94" height="24" rx="3" fill="#27272a" stroke="#3b82f6"/>
+    <text x="221" y="${b.h-34}" font-size="8" font-weight="700" fill="#93c5fd" text-anchor="middle">蓝色·模拟信号区</text>`;
+
+  BOARD_PINS.forEach(p => {
+    const pos = getBoardPinPos(p.id), lx = pos.x - b.x, ly = pos.y - b.y, ref = `board.${p.id}`;
+    const isPend = pendingPin && pendingPin.ref === ref, isTut = isTutorialTarget(ref), active = !!state.pinReg[p.id];
+    s += `<g class="pin-hit" data-pin="${ref}">${isTut?`<circle class="pin-pulse" cx="${lx}" cy="${ly}" r="7.5"/>`:''}
+      <circle class="pin-dot" cx="${lx}" cy="${ly}" r="${isPend||isTut?6.5:5}" fill="${isPend?'#fff':active?'#4ade80':p.color}" stroke="${isTut?'#7c3aed':'#09090b'}" stroke-width="1.8"/>
+      <text x="${lx}" y="${p.side==='T'?ly+13:ly-9}" font-size="7.2" font-family="monospace" font-weight="700" fill="#e2e8f0" text-anchor="middle">${p.gpio}</text></g>`;
+  });
+  $('#gBoard').innerHTML = s + `</g>`;
+}
+
+function compBodySVG(c) {
+  const def = ASSET_REGISTRY.modules[c.type], w = def.w, h = def.h;
+  const bp = findBoardPinForComp(c.id), val = bp ? (state.pinReg[bp] || 0) : 0;
+
+  if (c.type.startsWith('led_')) {
+    const lit = val > 0;
+    return `<rect width="${w}" height="${h}" rx="8" fill="#1e293b" stroke="${lit?def.ledHex:'#475569'}" stroke-width="2"/>
+      <circle cx="${w/2+8}" cy="${h/2}" r="13" fill="${lit?def.ledHex:'#475569'}" stroke="#cbd5e1" stroke-width="1.5" ${lit?'filter="url(#glow)"':''}/>
+      <text x="${w/2+8}" y="${h-4}" font-size="8" font-weight="700" fill="#e2e8f0" text-anchor="middle">${esc(c.label||def.name)}</text>`;
+  }
+  if (c.type.startsWith('btn_')) {
+    const idx = c.type==='btn_blue'?0:c.type==='btn_red'?1:2, down = state.btnPressed[idx];
+    return `<rect width="${w}" height="${h}" rx="8" fill="#1e293b" stroke="${down?'#facc15':'#475569'}" stroke-width="2"/>
+      <circle class="sim-btn-hit" data-btnidx="${idx}" cx="${w/2+8}" cy="${h/2}" r="14" fill="${def.btnHex}" stroke="#fff" stroke-width="${down?3:1.5}" style="cursor:pointer"/>
+      <text x="${w/2+8}" y="${h/2+3}" font-size="8.5" font-weight="700" fill="#fff" text-anchor="middle" pointer-events="none">${down?'按下':'按'}</text>
+      <text x="${w/2+8}" y="${h-4}" font-size="8" fill="#cbd5e1" text-anchor="middle">${esc(c.label||'按键')}</text>`;
+  }
+  if (c.type === 'buzzer') {
+    const on = state.buzzerOn || val > 0;
+    return `<rect width="${w}" height="${h}" rx="8" fill="#1e293b" stroke="${on?'#ef4444':'#475569'}" stroke-width="2"/>
+      <circle cx="${w/2+8}" cy="${h/2}" r="14" fill="#09090b" stroke="${on?'#ef4444':'#64748b'}" stroke-width="2"/><circle cx="${w/2+8}" cy="${h/2}" r="4.5" fill="#cbd5e1"/>
+      <text x="${w/2+8}" y="${h-4}" font-size="8" fill="${on?'#fca5a5':'#cbd5e1'}" text-anchor="middle">${on?'🔊 鸣响':'蜂鸣器'}</text>`;
+  }
+  if (c.type === 'oled') {
+    return `<rect width="${w}" height="${h}" rx="8" fill="#1e3a8a" stroke="#3b82f6" stroke-width="2"/>
+      <rect x="18" y="7" width="${w-25}" height="${h-14}" rx="4" fill="#020617" stroke="#38bdf8"/>
+      <text x="24" y="23" font-size="9" font-family="monospace" font-weight="700" fill="#38bdf8">${esc(state.oledLines[0]||'')}</text>
+      <text x="24" y="39" font-size="8.5" font-family="monospace" fill="#4ade80">${esc(state.oledLines[1]||'')}</text>
+      <text x="24" y="55" font-size="8.5" font-family="monospace" fill="#facc15">${esc(state.oledLines[2]||'')}</text>`;
+  }
+  if (c.type === 'tft_screen') {
+    return `<rect width="${w}" height="${h}" rx="8" fill="#0f172a" stroke="#0284c7" stroke-width="2"/>
+      <rect x="18" y="7" width="${w-25}" height="${h-14}" rx="4" fill="#e0f2fe" stroke="#38bdf8" stroke-width="1.5"/>
+      <text x="24" y="24" font-size="9.5" font-weight="700" fill="#0369a1">${esc(state.tftLines[0]||'')}</text>
+      <text x="24" y="42" font-size="9" fill="#0f172a">${esc(state.tftLines[1]||'')}</text>
+      <text x="24" y="58" font-size="9" fill="#0f172a">${esc(state.tftLines[2]||'')}</text>
+      <text x="24" y="76" font-size="8.5" font-weight="700" fill="#ea580c">${esc(state.tftLines[3]||'')}</text>`;
+  }
+  if (c.type === 'seg4') {
+    return `<rect width="${w}" height="${h}" rx="8" fill="#1e293b" stroke="#dc2626" stroke-width="2"/>
+      <rect x="18" y="9" width="${w-26}" height="34" rx="4" fill="#09090b"/>
+      <text x="${w/2+6}" y="33" font-size="20" font-family="monospace" font-weight="800" fill="#ef4444" text-anchor="middle" letter-spacing="2">${esc(state.segText)}</text>`;
+  }
+  if (c.type === 'fan') {
+    const cls = state.fanSpeed===2?'spin-fast':state.fanSpeed===1?'spin-slow':'';
+    return `<rect width="${w}" height="${h}" rx="8" fill="#1e293b" stroke="#06b6d4" stroke-width="2"/>
+      <g class="${cls}" transform="translate(${w/2+8} ${h/2-4})">
+        <circle r="18" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/>
+        <path d="M0,0 L-5,-15 L5,-15 Z M0,0 L15,-5 L15,5 Z M0,0 L5,15 L-5,15 Z M0,0 L-15,5 L-15,-5 Z" fill="#38bdf8"/>
+      </g>
+      <text x="${w/2+8}" y="${h-5}" font-size="8.5" font-weight="700" fill="#bae6fd" text-anchor="middle">风速:${state.fanSpeed}挡</text>`;
+  }
+  if (c.type === 'servo') {
+    return `<rect width="${w}" height="${h}" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+      <rect x="22" y="12" width="60" height="32" rx="4" fill="#2563eb"/>
+      <g transform="translate(60 28) rotate(${-state.servoAngle})"><circle r="7" fill="#fff"/><rect x="-3" y="-22" width="6" height="22" rx="3" fill="#f8fafc" stroke="#1e293b"/></g>
+      <text x="${w/2+8}" y="${h-5}" font-size="8.5" font-weight="700" fill="#1e40af" text-anchor="middle">舵机 ${state.servoAngle}°</text>`;
+  }
+  if (c.type === 'pump') {
+    return `<rect width="${w}" height="${h}" rx="8" fill="#eff6ff" stroke="${state.pumpOn?'#0284c7':'#94a3b8'}" stroke-width="2"/>
+      <circle cx="${w/2+8}" cy="26" r="14" fill="${state.pumpOn?'#38bdf8':'#cbd5e1'}" stroke="#0369a1" stroke-width="2"/>
+      <text x="${w/2+8}" y="30" font-size="11" text-anchor="middle">💧</text>
+      <text x="${w/2+8}" y="${h-6}" font-size="8.5" font-weight="700" fill="${state.pumpOn?'#0369a1':'#475569'}" text-anchor="middle">${state.pumpOn?'抽水浇花中':'水泵待机'}</text>`;
+  }
+  if (c.type === 'relay') {
+    return `<rect width="${w}" height="${h}" rx="8" fill="#1e3a8a" stroke="${state.relayOn?'#22c55e':'#64748b'}" stroke-width="2"/>
+      <text x="${w/2+8}" y="26" font-size="10" font-weight="700" fill="#fff" text-anchor="middle">🔌 继电器</text>
+      <text x="${w/2+8}" y="44" font-size="9" font-weight="700" fill="${state.relayOn?'#4ade80':'#94a3b8'}" text-anchor="middle">${state.relayOn?'● 已吸合':'○ 已断开'}</text>`;
+  }
+  if (c.type === 'esp32_cam') {
+    const fCol = state.env.faceState==='owner'?'#22c55e':state.env.faceState==='stranger'?'#ef4444':'#94a3b8';
+    return `<rect width="${w}" height="${h}" rx="8" fill="#0f172a" stroke="${fCol}" stroke-width="2"/>
+      <circle cx="${w/2+8}" cy="28" r="15" fill="#1e293b" stroke="${fCol}" stroke-width="2"/><circle cx="${w/2+8}" cy="28" r="6" fill="#38bdf8"/>
+      <text x="${w/2+8}" y="${h-6}" font-size="8.5" font-weight="700" fill="${fCol}" text-anchor="middle">${state.env.faceState==='owner'?'✔ 主人人脸':state.env.faceState==='stranger'?'⚠ 陌生人':'ESP32-CAM'}</text>`;
+  }
+  return `<rect width="${w}" height="${h}" rx="8" fill="#1e293b" stroke="${def.color}" stroke-width="2"/>
+    <text x="${w/2+8}" y="${h/2-2}" font-size="13" text-anchor="middle">${def.ic}</text>
+    <text x="${w/2+8}" y="${h-7}" font-size="8.5" font-weight="700" fill="#e2e8f0" text-anchor="middle">${esc(c.label||def.name)}</text>`;
+}
+
+function renderComps() {
+  $('#gComps').innerHTML = state.components.map(c => {
+    const def = ASSET_REGISTRY.modules[c.type];
+    const pid = def.wireType.includes('I2C')?'I2C':def.wireType.includes('SPI')?'SPI':def.wireType.includes('UART')?'UART':def.wireType.includes('DIO')?'DIO':def.wireType.includes('SPK')?'SPK':def.wireType.includes('PWM')?'PWM':def.wireType.includes('CAM')?'CAM':def.wireType.includes('IO')?'IO':'GVS';
+    const ref = `${c.id}.${pid}`, isPend = pendingPin && pendingPin.ref === ref, isTut = isTutorialTarget(ref);
+    return `<g class="comp-node" data-cid="${c.id}" transform="translate(${c.x} ${c.y})">
+      ${compBodySVG(c)}
+      <g class="del-comp" data-del="${c.id}" transform="translate(${def.w-6} 6)" style="cursor:pointer">
+        <circle r="6.5" fill="#fee2e2" stroke="#ef4444" stroke-width="1"/><text y="3" font-size="8.5" fill="#dc2626" text-anchor="middle" font-weight="700">×</text>
+      </g>
+      <g class="pin-hit" data-pin="${ref}">
+        ${isTut?`<circle class="pin-pulse" cx="8" cy="${def.h/2}" r="8"/>`:''}
+        <rect x="-2" y="${def.h/2-8}" width="15" height="16" rx="3" fill="#f8fafc" stroke="${isTut?'#7c3aed':def.color}" stroke-width="1.8"/>
+        <circle class="pin-dot" cx="8" cy="${def.h/2}" r="${isPend||isTut?5.5:4}" fill="${isPend?'#facc15':def.color}"/>
+      </g>
+    </g>`;
+  }).join('');
+}
+
+function wirePathD(p1, p2) {
+  const mx = (p1.x + p2.x) / 2;
+  const c1y = p1.side === 'T' ? p1.y - 50 : p1.side === 'B' ? p1.y + 50 : p1.y;
+  const c2y = p2.side === 'T' ? p2.y - 50 : p2.side === 'B' ? p2.y + 50 : p2.y;
+  return `M ${p1.x} ${p1.y} C ${mx} ${c1y}, ${mx} ${c2y}, ${p2.x} ${p2.y}`;
+}
+function renderWires() {
+  $('#gWires').innerHTML = state.wires.map(w => {
+    const p1 = getPinPos(w.from), p2 = getPinPos(w.to); if (!p1 || !p2) return '';
+    const d = wirePathD(p1, p2);
+    return `<g class="wire-path" data-wid="${w.id}"><path d="${d}" fill="none" stroke="#1e293b" stroke-width="6" stroke-linecap="round" opacity=".25"/><path id="wire-${w.id}" d="${d}" fill="none" stroke="${w.color}" stroke-width="3" stroke-linecap="round"/></g>`;
+  }).join('');
+  $('#stWires').textContent = state.wires.length;
+  $('#stComps').textContent = state.components.length;
+}
+function renderDraftWire() {
+  let guide = '';
+  if (tutorial.active && tutorial.idx < tutorial.steps.length) {
+    const st = tutorial.steps[tutorial.idx], p1 = getPinPos(st.from), p2 = getPinPos(st.to);
+    if (p1 && p2) guide = `<path d="${wirePathD(p1,p2)}" fill="none" stroke="#7c3aed" stroke-width="3.2" stroke-dasharray="7 5" opacity=".75"/>`;
+  }
+  if (!pendingPin) { $('#gDraftWire').innerHTML = guide; return; }
+  const p1 = getPinPos(pendingPin.ref); if (!p1) return;
+  $('#gDraftWire').innerHTML = guide + `<path d="${wirePathD(p1,{x:mousePt.x,y:mousePt.y,side:'L'})}" fill="none" stroke="${pendingPin.color||'#2563eb'}" stroke-width="3" stroke-dasharray="6 4"/>`;
+}
+
+/* =====================================================================
+ * 5. 图形化积木编辑器 + 实时 MicroPython/Arduino 代码编译
+ * ===================================================================== */
+const BLK_META = {
+  led_set:{color:"#2563eb"}, led_all:{color:"#1d4ed8"}, seg_show:{color:"#dc2626"},
+  servo_set:{color:"#ea580c"}, buzzer_beep:{color:"#0284c7"}, oled_show:{color:"#7c3aed"},
+  tft_show:{color:"#0369a1"}, wait_ms:{color:"#d97706"}, serial_print:{color:"#0d9488"},
+  game_mole_round:{color:"#db2777"}, game_mem_round:{color:"#be185d"}, scene_logic:{color:"#6d28d9"}
+};
+const pinOpts = sel => BOARD_PINS.filter(p=>!p.inOnly).map(p=>`<option value="${p.id}" ${p.id===sel?'selected':''}>${p.id}</option>`).join('');
+
+function renderBlocks() {
+  const ws = $('#blkWorkspace');
+  const items = state.blocks.map((b, i) => {
+    const col = (BLK_META[b.type]||{color:"#475569"}).color;
+    let body = '';
+    if (b.type==='led_set') body = `💡 引脚 <select data-bidx="${i}" data-field="pin">${pinOpts(b.pin)}</select> = <select data-bidx="${i}" data-field="val"><option value="1" ${b.val==1?'selected':''}>亮</option><option value="0" ${b.val==0?'selected':''}>灭</option></select>`;
+    else if (b.type==='led_all') body = `✨ 全部LED <select data-bidx="${i}" data-field="val"><option value="1" ${b.val==1?'selected':''}>全亮</option><option value="0" ${b.val==0?'selected':''}>全灭</option></select>`;
+    else if (b.type==='seg_show') body = `🔢 4位数码管显示 <input type="text" value="${esc(b.val)}" data-bidx="${i}" data-field="val">`;
+    else if (b.type==='servo_set') body = `🦾 舵机旋转至 <input type="number" min="0" max="180" step="15" value="${b.angle}" data-bidx="${i}" data-field="angle"> °`;
+    else if (b.type==='buzzer_beep') body = `🔔 蜂鸣器 <select data-bidx="${i}" data-field="pin">${pinOpts(b.pin)}</select> 响 <input type="number" min="40" max="1500" value="${b.ms}" data-bidx="${i}" data-field="ms"> ms`;
+    else if (b.type==='oled_show') body = `🖥️ OLED <input type="text" value="${esc(b.line1)}" data-bidx="${i}" data-field="line1"> / <input type="text" value="${esc(b.line2)}" data-bidx="${i}" data-field="line2">`;
+    else if (b.type==='tft_show') body = `📱 TFT彩屏 <input type="text" value="${esc(b.line1)}" data-bidx="${i}" data-field="line1"> / <input type="text" value="${esc(b.line2)}" data-bidx="${i}" data-field="line2">`;
+    else if (b.type==='wait_ms') body = `⏱️ 等待 <input type="number" min="50" max="3000" step="50" value="${b.ms}" data-bidx="${i}" data-field="ms"> ms`;
+    else if (b.type==='serial_print') body = `📟 串口打印 <input type="text" style="width:130px" value="${esc(b.text)}" data-bidx="${i}" data-field="text">`;
+    else if (b.type==='game_mole_round') body = `🐹 打地鼠回合：限时 <input type="number" min="500" max="3000" step="100" value="${b.ms}" data-bidx="${i}" data-field="ms"> ms`;
+    else if (b.type==='game_mem_round') body = `🧠 记忆力回合：闪灯间隔 <input type="number" min="250" max="1200" step="50" value="${b.ms}" data-bidx="${i}" data-field="ms"> ms`;
+    else if (b.type==='scene_logic') body = `⚙️ 课案核心逻辑：${esc(b.desc)}`;
+    return `<div class="blk-item ${state.execBlkIdx===i?'running':''}" style="background:${col}"><span>${body}</span>
+      <div class="blk-ops"><button data-bact="up" data-bidx="${i}">↑</button><button data-bact="dn" data-bidx="${i}">↓</button><button data-bact="del" data-bidx="${i}">×</button></div></div>`;
+  }).join('');
+  ws.innerHTML = `<div class="blk-hat">🔁 重复执行（人工智能学习板 v1.0 主循环）</div><div class="blk-stack">${items}</div>`;
+  ws.querySelectorAll('select,input').forEach(el => el.onchange = () => {
+    const i=+el.dataset.bidx, f=el.dataset.field;
+    state.blocks[i][f] = (el.type==='number'||f==='val'&&state.blocks[i].type!=='seg_show') ? Number(el.value) : el.value;
+    renderCode();
+  });
+  ws.querySelectorAll('[data-bact]').forEach(btn => btn.onclick = () => {
+    const i=+btn.dataset.bidx, a=btn.dataset.bact;
+    if (a==='del') state.blocks.splice(i,1);
+    else if (a==='up'&&i>0) [state.blocks[i-1],state.blocks[i]]=[state.blocks[i],state.blocks[i-1]];
+    else if (a==='dn'&&i<state.blocks.length-1) [state.blocks[i+1],state.blocks[i]]=[state.blocks[i],state.blocks[i+1]];
+    renderBlocks(); renderCode();
+  });
+}
+
+function buildCodeLines() {
+  const mp = state.codeLang === 'micropython', lines = [], add = (tx, blkIdx=-1) => lines.push({tx, blkIdx});
+  if (mp) {
+    add(`# ${COURSES[state.courseId]?.title || 'ESP32 项目'} · MicroPython 自动编译`);
+    add('from machine import Pin, ADC, I2C, PWM');
+    add('import time, random');
+    add('');
+    state.wires.forEach(w => {
+      const cid = w.from.split('.')[0], bp = w.to.slice(6), c = state.components.find(x=>x.id===cid);
+      if (c) add(`# ${c.label||c.type} -> 学习板 ${bp}`);
+    });
+    add('while True:');
+    state.blocks.forEach((b, i) => {
+      if (b.type==='led_set') add(`    Pin(${b.pin.slice(1)}, Pin.OUT).value(${b.val})`, i);
+      else if (b.type==='led_all') add(`    set_all_leds(${b.val})`, i);
+      else if (b.type==='seg_show') add(`    seg4.show("${b.val}")`, i);
+      else if (b.type==='servo_set') add(`    servo.angle(${b.angle})`, i);
+      else if (b.type==='buzzer_beep') add(`    beep(${b.pin.slice(1)}, ${b.ms})`, i);
+      else if (b.type==='oled_show') add(`    oled.text("${b.line1}", "${b.line2}")`, i);
+      else if (b.type==='tft_show') add(`    tft.draw_ui("${b.line1}", "${b.line2}")`, i);
+      else if (b.type==='wait_ms') add(`    time.sleep_ms(${b.ms})`, i);
+      else if (b.type==='serial_print') add(`    print("${b.text}")`, i);
+      else if (b.type==='scene_logic') add(`    run_${b.mode}_loop()  # ${b.desc}`, i);
+      else add(`    run_${b.type}(${b.ms})`, i);
+    });
+  } else {
+    add(`// ${COURSES[state.courseId]?.title || 'ESP32 项目'} · Arduino C++`);
+    add('void setup() { Serial.begin(115200); }');
+    add('void loop() {');
+    state.blocks.forEach((b, i) => {
+      if (b.type==='led_set') add(`  digitalWrite(${b.pin.slice(1)}, ${b.val?'HIGH':'LOW'});`, i);
+      else if (b.type==='wait_ms') add(`  delay(${b.ms});`, i);
+      else if (b.type==='serial_print') add(`  Serial.println("${b.text}");`, i);
+      else if (b.type==='scene_logic') add(`  run_${b.mode}(); // ${b.desc}`, i);
+      else add(`  exec_${b.type}();`, i);
+    });
+    add('}');
+  }
+  return lines;
+}
+function renderCode() {
+  $('#codeView').innerHTML = buildCodeLines().map((l,i)=>`<div class="code-line ${l.blkIdx>=0&&l.blkIdx===state.execBlkIdx?'exec':''}"><span class="code-ln">${i+1}</span><span class="code-tx">${esc(l.tx)}</span></div>`).join('');
+}
+
+/* =====================================================================
+ * 6. 全 17 课 Virtual MCU Runtime 解释器
+ * ===================================================================== */
+const sleep = (ms, tok) => new Promise(res => setTimeout(() => res(tok === runToken), Math.max(20, ms / state.speedScale)));
+function setDataflow(phase, cpuBlk, cpuVal, outPin, outVal) {
+  $('#dfIn').classList.toggle('active-in', phase===1);
+  $('#dfCpu').classList.toggle('active-cpu', phase===2);
+  $('#dfOut').classList.toggle('active-out', phase===3);
+  $('#dfArr1').classList.toggle('lit', phase>=2);
+  $('#dfArr2').classList.toggle('lit', phase===3);
+  $('#dfCpuBlk').textContent = cpuBlk; $('#dfCpuVal').textContent = cpuVal;
+  if (outPin!==undefined) $('#dfOutPin').textContent = outPin;
+  if (outVal!==undefined) $('#dfOutVal').textContent = outVal;
+}
+
+async function runSceneLogic(mode, tok) {
+  const e = state.env;
+  if (mode === 'coin_box') {
+    state.segText = String(e.coinCount).padStart(4, '0');
+    setDataflow(3, 'COIN', `当前硬币计数 = ${e.coinCount}`, 'D26', `数码管 ${state.segText}`);
+  } else if (mode === 'smart_fan') {
+    if (state.lastBtnQueue.length) {
+      const k = state.lastBtnQueue.shift();
+      if (k===0) state.fanSpeed = state.fanSpeed===1?0:1;
+      if (k===1) state.fanSpeed = 2;
+      if (k===2) state.fanSwing = !state.fanSwing;
+      addSerial(`🌀 风扇调节：风速 ${state.fanSpeed} 挡，摇头 ${state.fanSwing?'开':'关'}`);
+    }
+    if (state.fanSwing && state.fanSpeed > 0) state.servoAngle = (state.servoAngle + 30) % 180;
+    setDataflow(3, 'FAN', `风速=${state.fanSpeed}挡 摇头=${state.fanSwing?'开':'关'}`, 'D27/D26', `舵机 ${state.servoAngle}°`);
+  } else if (mode === 'mp3_player') {
+    const tracks = ["01.小星星", "02.欢乐颂", "03.孤勇者", "04.茉莉花"];
+    if (state.lastBtnQueue.length) {
+      const k = state.lastBtnQueue.shift();
+      if (k===0) e.mp3Track = (e.mp3Track + tracks.length - 1) % tracks.length;
+      if (k===1) e.mp3Playing = !e.mp3Playing;
+      if (k===2) e.mp3Track = (e.mp3Track + 1) % tracks.length;
+      if (e.mp3Playing) playTone(520 + e.mp3Track * 120, 140);
+      addSerial(`🎵 MP3: ${tracks[e.mp3Track]} (${e.mp3Playing?'播放中':'已暂停'})`);
+    }
+    state.oledLines = ["MP3 PLAYER", tracks[e.mp3Track], e.mp3Playing?"▶ Playing...":"⏸ Paused"];
+    setDataflow(3, 'MP3', state.oledLines[1], 'D16/D21', state.oledLines[2]);
+  } else if (mode === 'lottery') {
+    if (state.lastBtnQueue.length) {
+      state.lastBtnQueue.shift();
+      const pins = ['D27','D26','D25','D14'];
+      for (let step=0; step<10; step++) {
+        if (tok !== runToken) return;
+        const p = pins[step % 4];
+        pins.forEach(x => state.pinReg[x] = x===p?1:0);
+        state.segText = "000" + ((step % 4) + 1);
+        playTone(600 + step*60, 60);
+        renderBoard(); renderComps(); if (state.viewMode==='3d') sync3DScene();
+        if (!(await sleep(80 + step*25, tok))) return;
+      }
+      const win = Math.floor(Math.random()*4);
+      pins.forEach((x,i) => state.pinReg[x] = i===win?1:0);
+      state.segText = "000" + (win+1);
+      addSerial(`🎉 抽奖结果：恭喜抽中 ${win+1} 号幸运大奖！`, 'tx');
+      playTone(1280, 220);
+    }
+    setDataflow(3, 'LOTTERY', `中奖号: ${state.segText}`, 'D15', '按红色键开始抽奖');
+  } else if (mode === 'password_lock') {
+    if (state.lastBtnQueue.length) {
+      const k = state.lastBtnQueue.shift() + 1;
+      e.pwdInput += String(k);
+      playTone(700 + k*100, 80);
+      if (e.pwdInput.length >= 3) {
+        if (e.pwdInput === "123") {
+          state.servoAngle = 90; state.oledLines = ["PASSWORD OK!", "UNLOCKED 90°", "Welcome!"];
+          addSerial(`🔓 密码 ${e.pwdInput} 正确！舵机旋转 90° 开锁`, 'tx'); playTone(1200, 180);
+        } else {
+          state.servoAngle = 0; state.buzzerOn = true; state.oledLines = ["WRONG PWD!", `Input: ${e.pwdInput}`, "LOCKED 0°"];
+          addSerial(`❌ 密码 ${e.pwdInput} 错误（默认 123）！蜂鸣报警`, 'warn'); playTone(240, 240);
+          setTimeout(()=>{state.buzzerOn=false;renderComps();}, 300);
+        }
+        e.pwdInput = "";
+      } else {
+        state.oledLines = ["ENTER PWD:", "*".repeat(e.pwdInput.length), "Default: 123"];
+      }
+    }
+    setDataflow(3, 'LOCK', `已输入:${e.pwdInput||'等待'} 锁舌:${state.servoAngle}°`, 'D27', state.oledLines[0]);
+  } else if (mode === 'distance_meter') {
+    const warn = e.dist < 25;
+    state.buzzerOn = warn;
+    if (warn) playTone(980, 90);
+    state.oledLines = ["ULTRASONIC", `Dist: ${e.dist} cm`, warn?"⚠ TOO CLOSE!":"Status: Safe"];
+    setDataflow(3, 'DIST', `测距 ${e.dist} cm`, 'D21/D18', warn?'蜂鸣近距报警':'安全距离');
+  } else if (mode === 'auto_watering') {
+    const dry = e.soil < 35, hasWater = e.water > 15;
+    state.pumpOn = dry && hasWater;
+    state.oledLines = [`Soil: ${e.soil}%`, `Water: ${e.water}%`, !hasWater?"⚠ NO WATER!":state.pumpOn?"💧 WATERING":"Status: OK"];
+    setDataflow(3, 'WATER', `土湿${e.soil}% 水位${e.water}%`, 'D27', state.oledLines[2]);
+  } else if (mode === 'smart_car') {
+    if (e.dist < 25) state.carState = "自动避障右转";
+    else if (e.voiceCmd === "前进") state.carState = "直行前进中";
+    else if (e.voiceCmd === "左转") state.carState = "左转弯";
+    else if (e.voiceCmd === "停止") state.carState = "已刹车停止";
+    else state.carState = "巡航待机";
+    setDataflow(3, 'CAR', `超声${e.dist}cm 语音:${e.voiceCmd}`, 'D27', state.carState);
+  } else if (mode === 'game_rps') {
+    const names = ["石头", "剪刀", "布"];
+    if (state.lastBtnQueue.length) {
+      const p = state.lastBtnQueue.shift(), ai = Math.floor(Math.random()*3);
+      const pins = ['D27','D26','D25'];
+      pins.forEach((x,i)=>state.pinReg[x] = i===ai?1:0);
+      const res = p===ai ? "平局!" : ((p===0&&ai===1)||(p===1&&ai===2)||(p===2&&ai===0)) ? "你赢了!+10" : "AI赢了!";
+      if (res.includes("赢了!+")) state.gameScore += 10;
+      state.oledLines = [`You:${names[p]}`, `AI :${names[ai]}`, `${res} (${state.gameScore})`];
+      addSerial(`✊ 猜拳：你出[${names[p]}] vs AI出[${names[ai]}] ➔ ${res}`, 'tx');
+      playTone(res.includes("赢了!+")?1100:500, 140);
+    }
+    setDataflow(3, 'RPS', state.oledLines[2], 'D21', '请按1/2/3出招');
+  } else if (mode === 'fm_radio') {
+    const chs = ["FM 98.7 音乐台", "FM 103.9 交通台", "NET 经典老歌", "NET 科技播客"];
+    if (state.lastBtnQueue.length) {
+      const k = state.lastBtnQueue.shift();
+      if (k===0) e.fmIdx = (e.fmIdx + chs.length - 1) % chs.length;
+      if (k===1) e.fmNetMode = !e.fmNetMode;
+      if (k===2) e.fmIdx = (e.fmIdx + 1) % chs.length;
+      playTone(660 + e.fmIdx*90, 100);
+      addSerial(`📻 收音机切换：${chs[e.fmIdx]}`);
+    }
+    state.tftLines = [e.fmNetMode?"🌐 网络电台模式":"📻 本地 FM 模式", chs[e.fmIdx], "信号: ████ 92%", "音量: 75%"];
+    setDataflow(3, 'RADIO', chs[e.fmIdx], 'D18/D21', 'TFT彩屏已刷新');
+  } else if (mode === 'iot_home') {
+    const on = e.voiceCmd.includes("开");
+    state.pinReg.D26 = on ? 1 : 0;
+    state.oledLines = ["IOT HOME BOX", `Cmd: ${e.voiceCmd}`, on?"IR: AC ON (26C)":"IR: STANDBY"];
+    setDataflow(3, 'IOT_IR', `指令:${e.voiceCmd}`, 'D27/D26', state.oledLines[2]);
+  } else if (mode === 'weather_pen') {
+    const poems = [
+      ["侠客行 · 李白", "十步杀一人，", "千里不留行。", `${e.temp}℃ 晴 ${e.humi}%`],
+      ["桌面天气 · 梅州", "今日多云转晴", "空气质量：优", `室内 ${e.temp}℃ / ${e.humi}%`]
+    ];
+    e.penPage = (e.penPage + 1) % poems.length;
+    state.tftLines = poems[e.penPage];
+    setDataflow(3, 'PEN_UI', `TFT轮播第${e.penPage+1}页`, 'D18', state.tftLines[0]);
+  } else if (mode === 'iot_switch') {
+    state.relayOn = e.iotSwitchCmd || e.temp > 30;
+    state.pinReg.D25 = state.relayOn ? 1 : 0;
+    setDataflow(3, 'RELAY', `温度${e.temp}℃ 远程:${e.iotSwitchCmd?'开':'关'}`, 'D27', state.relayOn?'继电器吸合':'继电器断开');
+  } else if (mode === 'face_cam') {
+    const ok = e.faceState === 'owner', warn = e.faceState === 'stranger';
+    state.pinReg.D27 = ok ? 1 : 0;
+    state.buzzerOn = warn;
+    if (warn) playTone(320, 140);
+    state.oledLines = ["ESP32-CAM AI", ok?"FACE: OWNER ✔":warn?"ALERT: STRANGER":"Scanning...", ok?"Light: ON":"Light: OFF"];
+    setDataflow(3, 'FACE_AI', state.oledLines[1], 'D27/D26', ok?'识别主人开灯':warn?'陌生人告警':'等待人脸');
+  }
+}
+
+async function execSingleBlock(b, idx, tok) {
+  state.execBlkIdx = idx; renderBlocks(); renderCode();
+  if (b.type==='led_set') { state.pinReg[b.pin]=b.val; setDataflow(3,'LED',`${b.pin}=${b.val}`,b.pin,b.val?'HIGH':'LOW'); }
+  else if (b.type==='led_all') { state.components.filter(c=>c.type.startsWith('led_')).forEach(c=>{const bp=findBoardPinForComp(c.id);if(bp)state.pinReg[bp]=b.val;}); }
+  else if (b.type==='seg_show') { state.segText=String(b.val).slice(0,4); }
+  else if (b.type==='servo_set') { state.servoAngle=b.angle; }
+  else if (b.type==='buzzer_beep') { state.buzzerOn=true; playTone(900,b.ms); renderComps(); if(!(await sleep(b.ms,tok))) return false; state.buzzerOn=false; }
+  else if (b.type==='oled_show') { state.oledLines=[b.line1,b.line2,`Score:${state.gameScore}`]; }
+  else if (b.type==='tft_show') { state.tftLines=[b.line1,b.line2,"AI Board v1.0","Ready"]; }
+  else if (b.type==='wait_ms') { if(!(await sleep(b.ms,tok))) return false; }
+  else if (b.type==='serial_print') { addSerial(b.text); }
+  else if (b.type==='scene_logic') { await runSceneLogic(b.mode, tok); }
+  else if (b.type==='game_mole_round') {
+    const pins=['D27','D26','D25'], tgt=Math.floor(Math.random()*3);
+    pins.forEach((p,i)=>state.pinReg[p]=i===tgt?1:0); state.lastBtnQueue=[];
+    state.oledLines=["WHACK-A-MOLE",`Hit Key #${tgt+1}!`,`Score: ${state.gameScore}`];
+    playTone(540+tgt*140, 90); renderBoard(); renderComps(); if(state.viewMode==='3d') sync3DScene();
+    const t0=Date.now();
+    while(Date.now()-t0 < b.ms/state.speedScale){
+      if(tok!==runToken) return false;
+      if(state.lastBtnQueue.length){
+        const k=state.lastBtnQueue.shift();
+        if(k===tgt){ state.gameScore+=10; state.oledLines=["HIT! +10",`Key #${tgt+1} OK`,`Score: ${state.gameScore}`]; addSerial(`🎯 打中 ${tgt+1} 号地鼠！得分 ${state.gameScore}`,'tx'); playTone(1200,130); break; }
+        else { state.oledLines=["WRONG KEY!",`Need #${tgt+1}`,`Score: ${state.gameScore}`]; playTone(240,160); break; }
+      }
+      await sleep(40,tok);
+    }
+    pins.forEach(p=>state.pinReg[p]=0);
+  } else if (b.type==='game_mem_round') {
+    const pins=['D27','D26','D25'], len=Math.min(5,state.gameLevel+1), seq=Array.from({length:len},()=>Math.floor(Math.random()*3));
+    state.oledLines=[`MEMORY LV.${state.gameLevel}`,`Watch ${len} LEDs`,`Score: ${state.gameScore}`]; renderComps();
+    for(let k=0;k<seq.length;k++){
+      if(tok!==runToken) return false;
+      pins.forEach((p,i)=>state.pinReg[p]=i===seq[k]?1:0); playTone(560+seq[k]*150,130); renderBoard(); renderComps();
+      if(!(await sleep(b.ms,tok))) return false;
+      pins.forEach(p=>state.pinReg[p]=0); renderBoard(); renderComps(); if(!(await sleep(160,tok))) return false;
+    }
+    state.lastBtnQueue=[]; state.oledLines=["YOUR TURN!",`Input ${len} Keys`,`Score: ${state.gameScore}`]; renderComps();
+    let ok=true;
+    for(let k=0;k<seq.length;k++){
+      const t0=Date.now(); let got=-1;
+      while(Date.now()-t0<4000){ if(tok!==runToken) return false; if(state.lastBtnQueue.length){got=state.lastBtnQueue.shift();break;} await sleep(40,tok); }
+      if(got!==seq[k]){ ok=false; break; } playTone(880+k*90,80);
+    }
+    if(ok){ state.gameScore+=len*10; state.gameLevel++; state.oledLines=["PASS! UP",`Next Lv.${state.gameLevel}`,`Score: ${state.gameScore}`]; addSerial(`🎉 记忆力晋级 Lv.${state.gameLevel}`,'tx'); }
+    else { state.gameLevel=1; state.oledLines=["GAME OVER","Try Again!",`Score: ${state.gameScore}`]; }
+  }
+  renderWood(); renderBoard(); renderComps(); if (state.viewMode==='3d') sync3DScene();
+  return true;
+}
+
+async function startSim() {
+  if (state.running) return;
+  state.running = true; runToken++; const tok = runToken;
+  $('#btnRun').textContent = '⏸ 停止运行'; $('#btnRun').className = 'btn stop'; $('#stExec').textContent = '运行中...';
+  setSopStep(4); renderBoard();
+  while (state.running && tok === runToken) {
+    for (let i = 0; i < state.blocks.length; i++) {
+      if (!state.running || tok !== runToken) break;
+      if (!(await execSingleBlock(state.blocks[i], i, tok))) break;
+    }
+    if (!(await sleep(100, tok))) break;
+  }
+}
+function stopSim() {
+  state.running = false; runToken++; state.execBlkIdx = -1; state.buzzerOn = false;
+  $('#btnRun').textContent = '▶ 运行积木'; $('#btnRun').className = 'btn run'; $('#stExec').textContent = '已停止';
+  renderBoard(); renderBlocks(); renderCode();
+}
+function triggerPhysicalButton(idx) {
+  state.btnPressed[idx] = true; state.lastBtnQueue.push(idx);
+  $('#dfInPin').textContent = ['D14','D13','D12'][idx];
+  $('#dfInVal').textContent = `按下 按键 #${idx+1}`;
+  renderComps(); setTimeout(()=>{state.btnPressed[idx]=false;renderComps();}, 200);
+}
+
+/* =====================================================================
+ * 7. 动态环境交互面板（随 17 课场景自动匹配专属控件）
+ * ===================================================================== */
+function renderEnvControls() {
+  const id = state.courseId, e = state.env;
+  let html = '';
+  const types = new Set(state.components.map(c => c.type));
+
+  if (types.has('btn_blue') || types.has('btn_red') || types.has('btn_yellow')) {
+    const lbls = id==='smart_fan'?['关/1挡','2挡','摇头']:id==='mp3_player'?['上一曲','播/停','下一曲']:id==='fm_radio'?['上一台','FM/网','下一台']:id==='game_rps'?['石头','剪刀','布']:['键 1','键 2','键 3'];
+    html += `<div class="env-ctrl"><label><span>🎮 实物按键模拟</span><b>可直接点击</b></label>
+      <div class="btn-pad"><button class="pad-key pk-blue" id="padK0">${lbls[0]}</button><button class="pad-key pk-red" id="padK1">${lbls[1]}</button><button class="pad-key pk-yellow" id="padK2">${lbls[2]}</button></div></div>`;
+  }
+  if (types.has('photo_sensor')) {
+    html += `<div class="env-ctrl"><label><span>🪙 模拟投币（触发光电）</span><b>已投 ${e.coinCount} 枚</b></label>
+      <button class="pad-key pk-green" id="btnDropCoin" style="width:100%">🪙 投入 1 枚硬币</button></div>`;
+  }
+  if (types.has('ultrasonic')) {
+    html += `<div class="env-ctrl"><label><span>📡 障碍物距离</span><b id="vDist">${e.dist} cm</b></label><input type="range" id="inDist" min="5" max="150" value="${e.dist}"></div>`;
+  }
+  if (types.has('soil_sensor')) {
+    html += `<div class="env-ctrl"><label><span>🌱 土壤湿度</span><b id="vSoil">${e.soil}%</b></label><input type="range" id="inSoil" min="5" max="95" value="${e.soil}"></div>`;
+  }
+  if (types.has('water_level')) {
+    html += `<div class="env-ctrl"><label><span>🌊 水箱水位</span><b id="vWat">${e.water}%</b></label><input type="range" id="inWat" min="0" max="100" value="${e.water}"></div>`;
+  }
+  if (types.has('dht11')) {
+    html += `<div class="env-ctrl"><label><span>🌡️ 室内温度</span><b id="vTemp">${e.temp}℃</b></label><input type="range" id="inTemp" min="15" max="42" value="${e.temp}"></div>`;
+  }
+  if (types.has('voice_rec')) {
+    const cmds = id==='smart_car'?['前进','左转','停止']:['打开空调','关闭空调','待机'];
+    html += `<div class="env-ctrl"><label><span>🎙️ 模拟语音喊话</span><b>${esc(e.voiceCmd)}</b></label>
+      <div class="btn-pad">${cmds.map((c,i)=>`<button class="pad-key pk-purple" data-vcmd="${c}">${c}</button>`).join('')}</div></div>`;
+  }
+  if (types.has('relay')) {
+    html += `<div class="env-ctrl"><label><span>🌐 物联网远程开关</span><b>${e.iotSwitchCmd?'已开启':'已关闭'}</b></label>
+      <button class="pad-key ${e.iotSwitchCmd?'pk-red':'pk-green'}" id="btnIotSw" style="width:100%">${e.iotSwitchCmd?'远程关闭继电器':'远程开启继电器'}</button></div>`;
+  }
+  if (types.has('esp32_cam')) {
+    html += `<div class="env-ctrl"><label><span>📷 模拟摄像头人脸画面</span><b>${e.faceState}</b></label>
+      <div class="btn-pad"><button class="pad-key pk-green" data-face="owner">主人人脸</button><button class="pad-key pk-red" data-face="stranger">陌生人</button><button class="pad-key pk-blue" data-face="none">无人</button></div></div>`;
+  }
+  if (!html) {
+    html = `<div class="env-ctrl"><label><span>⚡ 运行倍速</span><b id="vSpd">${state.speedScale}x</b></label><input type="range" id="inSpd" min="0.5" max="2.5" step="0.25" value="${state.speedScale}"></div>`;
+  }
+  $('#envControls').innerHTML = html;
+
+  if ($('#padK0')) { $('#padK0').onclick=()=>triggerPhysicalButton(0); $('#padK1').onclick=()=>triggerPhysicalButton(1); $('#padK2').onclick=()=>triggerPhysicalButton(2); }
+  if ($('#btnDropCoin')) $('#btnDropCoin').onclick = () => { e.coinCount++; playTone(1100, 90); addSerial(`🪙 投入硬币！当前总数：${e.coinCount}`,'tx'); renderEnvControls(); if(!state.running){state.segText=String(e.coinCount).padStart(4,'0');renderComps();} };
+  if ($('#inDist')) $('#inDist').oninput = ev => { e.dist=+ev.target.value; $('#vDist').textContent=e.dist+' cm'; };
+  if ($('#inSoil')) $('#inSoil').oninput = ev => { e.soil=+ev.target.value; $('#vSoil').textContent=e.soil+'%'; };
+  if ($('#inWat'))  $('#inWat').oninput  = ev => { e.water=+ev.target.value; $('#vWat').textContent=e.water+'%'; };
+  if ($('#inTemp')) $('#inTemp').oninput = ev => { e.temp=+ev.target.value; $('#vTemp').textContent=e.temp+'℃'; };
+  if ($('#inSpd'))  $('#inSpd').oninput  = ev => { state.speedScale=+ev.target.value; $('#vSpd').textContent=state.speedScale+'x'; };
+  if ($('#btnIotSw')) $('#btnIotSw').onclick = () => { e.iotSwitchCmd=!e.iotSwitchCmd; addSerial(`🌐 物联网开关 ➔ ${e.iotSwitchCmd?'ON':'OFF'}`,'tx'); renderEnvControls(); };
+  $('#envControls').querySelectorAll('[data-vcmd]').forEach(b=>b.onclick=()=>{ e.voiceCmd=b.dataset.vcmd; addSerial(`🎙️ 语音识别触发：「${e.voiceCmd}」`,'tx'); renderEnvControls(); });
+  $('#envControls').querySelectorAll('[data-face]').forEach(b=>b.onclick=()=>{ e.faceState=b.dataset.face; addSerial(`📷 人脸识别状态 ➔ ${e.faceState}`,'tx'); renderEnvControls(); renderComps(); });
+}
+
+/* =====================================================================
+ * 8. 双向控制台、BOM 选型、接线体检、分步引导与 3D 视图
+ * ===================================================================== */
+function handleConsoleCommand(raw) {
+  const cmd = raw.trim(); if (!cmd) return;
+  const up = cmd.toUpperCase();
+  addSerial(`>> ${cmd}`, 'tx');
+  if (up==='HELP') addSerial('指令: FAST | SLOW | TEST | RESET | VOICE:前进 | LED:27:1');
+  else if (up==='FAST') { state.speedScale=2.0; addSerial('⚡ 2.0x 加速'); }
+  else if (up==='SLOW') { state.speedScale=0.5; addSerial('🐢 0.5x 慢放'); }
+  else if (up==='RESET') { state.gameScore=0; state.env.coinCount=0; state.speedScale=1; addSerial('🔄 状态已重置'); renderEnvControls(); }
+  else if (up==='TEST') { state.components.filter(c=>c.type.startsWith('led_')).forEach(c=>{const bp=findBoardPinForComp(c.id);if(bp)state.pinReg[bp]=1;}); playTone(1040,120); renderBoard(); renderComps(); addSerial('✅ 全灯自检通过'); }
+  else if (up.startsWith('VOICE:')) { state.env.voiceCmd = cmd.slice(6); addSerial(`🎙️ 串口注入语音：「${state.env.voiceCmd}」`); renderEnvControls(); }
+  else if (up.startsWith('LED:')) { const [,p,v]=up.split(':'); state.pinReg[p.startsWith('D')?p:'D'+p]=Number(v)?1:0; renderBoard(); renderComps(); }
+  else addSerial('未识别指令，输入 HELP 查看列表', 'warn');
+}
+
+let bomSelected = new Set();
+function openBomModal() {
+  const c = COURSES[state.courseId] || COURSES.flow_led;
+  $('#bomModalTitle').textContent = `🧩 场景选型：${c.title}`;
+  $('#bomSceneDesc').innerHTML = `<b>业务场景需求：</b>${esc(c.scene)}`;
+  bomSelected = new Set(c.wood ? [c.wood.type] : []);
+  state.components.forEach(x => bomSelected.add(x.type));
+  renderBomGrid(); $('#bomResult').className = 'bom-res'; $('#bomModal').classList.add('show');
+}
+function renderBomGrid() {
+  const all = [...Object.values(ASSET_REGISTRY.woodParts).map(x=>({...x,tag:'木板'})), ...Object.values(ASSET_REGISTRY.modules).map(x=>({...x,tag:x.wireType}))];
+  $('#bomGrid').innerHTML = all.map(it=>`<div class="bom-item ${bomSelected.has(it.id)?'sel':''}" data-bid="${it.id}"><div class="ic">${it.ic}</div><div><b>${esc(it.name)}</b><small>${it.tag}</small></div></div>`).join('');
+  $('#bomGrid').querySelectorAll('.bom-item').forEach(el=>el.onclick=()=>{ const id=el.dataset.bid; bomSelected.has(id)?bomSelected.delete(id):bomSelected.add(id); renderBomGrid(); });
+}
+
+function renderWireAudit() {
+  const checks = [], used = {}; let conflict = null, inOnlyErr = null;
+  state.wires.forEach(w => {
+    const bp = w.to.startsWith('board.')?w.to.slice(6):w.from.slice(6);
+    const cid = (w.to.startsWith('board.')?w.from:w.to).split('.')[0];
+    const comp = state.components.find(c=>c.id===cid);
+    if (used[bp]) conflict = bp; used[bp] = true;
+    const meta = BOARD_PINS.find(p=>p.id===bp);
+    if (meta?.inOnly && comp && ASSET_REGISTRY.modules[comp.type].cat==='out') inOnlyErr = `${bp} 为仅输入模拟脚，不可驱动「${ASSET_REGISTRY.modules[comp.type].name}」`;
+  });
+  checks.push({lv:'ok', txt:'3P/4P 防呆接口已启用，无正负极反接风险。'});
+  checks.push(conflict?{lv:'err',txt:`引脚冲突：多个模块占用 ${conflict}`}:{lv:'ok',txt:'引脚分配唯一，无排针冲突。'});
+  checks.push(inOnlyErr?{lv:'err',txt:`电气错误：${inOnlyErr}`}:{lv:'ok',txt:'分区规则匹配：未将 D34~D39 用于输出驱动。'});
+  const rows = state.wires.map(w=>{
+    const cid=w.from.split('.')[0], bp=w.to.slice(6), c=state.components.find(x=>x.id===cid);
+    return `<tr><td><span class="wdot" style="background:${w.color}"></span>${esc(c?.label||cid)}</td><td>↔</td><td><b>${bp}</b></td><td><button class="btn danger" style="padding:1px 5px" data-delw="${w.id}">删</button></td></tr>`;
+  }).join('');
+  $('#wireAuditView').innerHTML = `<div class="card-title">🛡️ 学习板 v1.0 接线体检</div>${checks.map(c=>`<div class="audit-item ${c.lv}"><span>${c.lv==='ok'?'✅':'❌'}</span><span>${c.txt}</span></div>`).join('')}
+    <div class="card-title" style="margin-top:10px">🔌 线束对照表 (${state.wires.length})</div><table class="wtable"><thead><tr><th>模块</th><th></th><th>排针</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
+  $('#wireAuditView').querySelectorAll('[data-delw]').forEach(b=>b.onclick=()=>{ pushHistory(); state.wires=state.wires.filter(w=>w.id!==b.dataset.delw); renderAll(); });
+}
+
+function isTutorialTarget(ref) { return tutorial.active && tutorial.idx<tutorial.steps.length && (tutorial.steps[tutorial.idx].from===ref || tutorial.steps[tutorial.idx].to===ref); }
+function startTutorial() {
+  const c = COURSES[state.courseId]; if (!c?.wires.length) return toast('当前课案无预设线束');
+  if (state.viewMode==='3d') switchViewMode('2d'); stopSim();
+  state.wires = []; tutorial.active = true; tutorial.idx = 0; tutorial.steps = c.wires.map(w=>({...w}));
+  $('#courseBadge').style.display='none'; $('#btnTutorial').textContent='🧭 退出引导'; renderAll();
+}
+function exitTutorial(silent) { tutorial.active=false; $('#tutCard').classList.remove('show'); $('#courseBadge').style.display='block'; $('#btnTutorial').textContent='🧭 分步接线'; if(!silent) renderAll(); }
+function renderTutorialCard() {
+  const card = $('#tutCard'); if (!tutorial.active) { card.classList.remove('show'); return; }
+  card.classList.add('show'); const total = tutorial.steps.length;
+  if (tutorial.idx >= total) {
+    card.innerHTML = `<div class="tut-top"><span class="tut-badge" style="background:#16a34a">全部完成 ${total}/${total}</span></div><div class="tut-title">🎉 线束已全部插接完成！</div>
+      <div class="tut-actions"><button class="btn do-step" style="background:#16a34a" id="tutRun">▶ 立即运行</button><button class="btn" id="tutExit">退出</button></div>`;
+    $('#tutRun').onclick=()=>{exitTutorial();startSim();}; $('#tutExit').onclick=()=>exitTutorial(); return;
+  }
+  const st = tutorial.steps[tutorial.idx], c = state.components.find(x=>x.id===st.from.split('.')[0]);
+  card.innerHTML = `<div class="tut-top"><span class="tut-badge">引导 ${tutorial.idx+1}/${total}</span><div class="tut-prog"><div class="tut-prog-bar" style="width:${Math.round(tutorial.idx/total*100)}%"></div></div></div>
+    <div class="tut-title">插入线束：${esc(c?.label||st.from)} ➔ 学习板 ${st.to.slice(6)}</div>
+    <div class="tut-desc">依次点击紫色脉冲闪烁的两个接口即可完成防呆插接。</div>
+    <div class="tut-actions"><button class="btn do-step" id="tutAuto">⚡ 自动演示本步</button><button class="btn" id="tutExit">✕ 退出</button></div>`;
+  $('#tutAuto').onclick=()=>{ state.wires.push({id:uid('w'),...st}); tutorial.idx++; renderAll(); };
+  $('#tutExit').onclick=()=>exitTutorial();
+}
+
+/* 3D 视图 (Three.js) */
+const v3d = { inited:false, renderer:null, scene:null, camera:null, rootGrp:null, dynGrp:null, camTarget:{theta:0.55,phi:0.86,radius:14.2,tx:0,tz:0}, camCurr:{theta:0.55,phi:0.86,radius:14.2,tx:0,tz:0}, xray:false, exploded:false, flipped:false, flipAng:0, drag:null };
+const to3D = (sx, sy) => ({ x:(sx-500)*0.015, z:(sy-310)*0.015 });
+function init3D() {
+  if (v3d.inited) return true; if (!window.THREE) { toast('3D 引擎未加载'); return false; }
+  const cv=$('#canvas3d'), wrap=$('#stage3dWrap'), w=wrap.clientWidth||800, h=wrap.clientHeight||500;
+  v3d.renderer = new THREE.WebGLRenderer({canvas:cv, antialias:true, alpha:true});
+  v3d.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, 2)); v3d.renderer.setSize(w,h,false);
+  v3d.scene = new THREE.Scene(); v3d.camera = new THREE.PerspectiveCamera(42, w/h, 0.1, 100);
+  v3d.scene.add(new THREE.HemisphereLight(0xffffff, 0xcbd5e1, 1.0));
+  const dir = new THREE.DirectionalLight(0xffffff, 0.85); dir.position.set(8,15,10); v3d.scene.add(dir);
+  const grid = new THREE.GridHelper(18,24,0x94a3b8,0xcbd5e1); grid.position.y=-0.4; v3d.scene.add(grid);
+  v3d.rootGrp=new THREE.Group(); v3d.scene.add(v3d.rootGrp); v3d.dynGrp=new THREE.Group(); v3d.rootGrp.add(v3d.dynGrp);
+  cv.addEventListener('pointerdown',e=>{v3d.drag={x:e.clientX,y:e.clientY,btn:e.button};cv.setPointerCapture(e.pointerId);});
+  cv.addEventListener('pointermove',e=>{if(!v3d.drag)return;const dx=e.clientX-v3d.drag.x,dy=e.clientY-v3d.drag.y;v3d.drag.x=e.clientX;v3d.drag.y=e.clientY;
+    if(v3d.drag.btn===2||e.shiftKey){v3d.camTarget.tx-=dx*0.012;v3d.camTarget.tz-=dy*0.012;}else{v3d.camTarget.theta-=dx*0.008;v3d.camTarget.phi=Math.max(0.12,Math.min(Math.PI-0.12,v3d.camTarget.phi-dy*0.008));}});
+  cv.addEventListener('pointerup',()=>v3d.drag=null); cv.addEventListener('contextmenu',e=>e.preventDefault());
+  cv.addEventListener('wheel',e=>{e.preventDefault();v3d.camTarget.radius=Math.max(5.5,Math.min(24,v3d.camTarget.radius*Math.exp(e.deltaY*0.001)));},{passive:false});
+  v3d.inited=true; loop3D(); return true;
+}
+function sync3DScene() {
+  if (!v3d.inited) return;
+  while (v3d.dynGrp.children.length) v3d.dynGrp.remove(v3d.dynGrp.children[0]);
+  const expY = v3d.exploded ? 1.15 : 0;
+  if (state.wood) {
+    const wMat = new THREE.MeshStandardMaterial({color:0xe2c391, roughness:0.75, transparent:v3d.xray, opacity:v3d.xray?0.35:1});
+    const wp = to3D(state.wood.x+155, state.wood.y+130);
+    const mesh = state.wood.type==='wood_hex_gear' ? new THREE.Mesh(new THREE.CylinderGeometry(2.35,2.35,0.14,6), wMat) : new THREE.Mesh(new THREE.BoxGeometry(4.8,0.14,3.7), wMat);
+    mesh.position.set(wp.x, -0.08 - expY*0.35, wp.z); v3d.dynGrp.add(mesh);
+  }
+  const b = state.board, bp = to3D(b.x+b.w/2, b.y+b.h/2), bGrp = new THREE.Group(); bGrp.position.set(bp.x,0,bp.z);
+  bGrp.add(new THREE.Mesh(new THREE.BoxGeometry(b.w*0.015,0.14,b.h*0.015), new THREE.MeshStandardMaterial({color:0x18181b})));
+  const sh = new THREE.Mesh(new THREE.BoxGeometry(1.45,0.22,1.25), new THREE.MeshStandardMaterial({color:0x94a3b8,metalness:0.6,roughness:0.3})); sh.position.set(0.95,0.18,0.05); bGrp.add(sh);
+  const yB = new THREE.Mesh(new THREE.BoxGeometry(2.8,0.24,0.32), new THREE.MeshStandardMaterial({color:0xeab308})); yB.position.set(0.45,0.18,-1.18); bGrp.add(yB);
+  const gB = new THREE.Mesh(new THREE.BoxGeometry(0.96,0.24,0.32), new THREE.MeshStandardMaterial({color:0x22c55e})); gB.position.set(-0.02,0.18,1.18); bGrp.add(gB);
+  const blB= new THREE.Mesh(new THREE.BoxGeometry(1.42,0.24,0.32), new THREE.MeshStandardMaterial({color:0x3b82f6})); blB.position.set(1.22,0.18,1.18); bGrp.add(blB);
+  v3d.dynGrp.add(bGrp);
+
+  state.components.forEach(c => {
+    const def = ASSET_REGISTRY.modules[c.type], p3 = to3D(c.x+def.w/2, c.y+def.h/2), cg = new THREE.Group();
+    cg.position.set(p3.x, 0.12+expY, p3.z);
+    cg.add(new THREE.Mesh(new THREE.BoxGeometry(def.w*0.014,0.12,def.h*0.014), new THREE.MeshStandardMaterial({color:0x1e293b})));
+    const pinId = findBoardPinForComp(c.id), val = pinId?(state.pinReg[pinId]||0):0;
+    if (c.type.startsWith('led_')) {
+      const col = new THREE.Color(def.ledHex);
+      const m = new THREE.Mesh(new THREE.SphereGeometry(0.24,14,12), new THREE.MeshStandardMaterial({color:val?col:0x475569, emissive:val?col:0x000000, emissiveIntensity:val?1.5:0}));
+      m.position.y = 0.22; cg.add(m);
+    } else {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(def.w*0.01,0.28,def.h*0.01), new THREE.MeshStandardMaterial({color:new THREE.Color(def.color)}));
+      m.position.y = 0.2; cg.add(m);
+    }
+    v3d.dynGrp.add(cg);
+  });
+  state.wires.forEach((w,i)=>{
+    const p1=getPinPos(w.from), p2=getPinPos(w.to); if(!p1||!p2) return;
+    const a=to3D(p1.x,p1.y), b=to3D(p2.x,p2.y), h=0.95+(i%4)*0.16+expY*0.5;
+    const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(a.x,0.22+expY,a.z), new THREE.Vector3(a.x+(b.x-a.x)*0.3,h,a.z+(b.z-a.z)*0.3), new THREE.Vector3(a.x+(b.x-a.x)*0.7,h,a.z+(b.z-a.z)*0.7), new THREE.Vector3(b.x,0.28,b.z)]);
+    v3d.dynGrp.add(new THREE.Mesh(new THREE.TubeGeometry(curve,20,0.038,8,false), new THREE.MeshStandardMaterial({color:new THREE.Color(w.color)})));
+  });
+}
+function loop3D() {
+  requestAnimationFrame(loop3D); if (state.viewMode!=='3d'||!v3d.renderer) return;
+  const c=v3d.camCurr, t=v3d.camTarget;
+  c.theta+=(t.theta-c.theta)*0.12; c.phi+=(t.phi-c.phi)*0.12; c.radius+=(t.radius-c.radius)*0.12; c.tx+=(t.tx-c.tx)*0.12; c.tz+=(t.tz-c.tz)*0.12;
+  v3d.flipAng+=((v3d.flipped?Math.PI:0)-v3d.flipAng)*0.12; if(v3d.rootGrp) v3d.rootGrp.rotation.z=v3d.flipAng;
+  v3d.camera.position.set(c.tx+c.radius*Math.sin(c.phi)*Math.sin(c.theta), c.radius*Math.cos(c.phi), c.tz+c.radius*Math.sin(c.phi)*Math.cos(c.theta));
+  v3d.camera.lookAt(c.tx,0.2,c.tz); v3d.renderer.render(v3d.scene,v3d.camera);
+}
+function switchViewMode(m) {
+  state.viewMode=m; $('#btnView2D').classList.toggle('on',m==='2d'); $('#btnView3D').classList.toggle('on',m==='3d');
+  $('#stage3dWrap').classList.toggle('show',m==='3d');
+  if (m==='3d' && init3D()) { const w=$('#stage3dWrap'); v3d.camera.aspect=(w.clientWidth||800)/(w.clientHeight||500); v3d.camera.updateProjectionMatrix(); v3d.renderer.setSize(w.clientWidth||800,w.clientHeight||500,false); sync3DScene(); }
+}
+
+/* =====================================================================
+ * 9. 左侧素材库、画布事件与初始化
+ * ===================================================================== */
+function buildLibrary() {
+  const mk = (item, fn) => { const d=document.createElement('div'); d.className='comp-card'; d.innerHTML=`<div class="ic">${item.ic}</div><b>${item.name}</b><small>${item.wireType||'木板'}</small>`; d.title=item.desc; d.onclick=fn; return d; };
+  $('#libWood').innerHTML=''; $('#libOut').innerHTML=''; $('#libIn').innerHTML='';
+  Object.entries(ASSET_REGISTRY.woodParts).forEach(([id,w])=>$('#libWood').appendChild(mk(w,()=>{state.wood={type:id,x:535,y:125};renderAll();toast(`已放置：${w.name}`);})));
+  Object.entries(ASSET_REGISTRY.modules).forEach(([id,m])=>$(m.cat==='out'?'#libOut':'#libIn').appendChild(mk(m,()=>{pushHistory();state.components.push({id:uid('m'),type:id,label:m.name.slice(0,4),x:560+Math.round(Math.random()*180),y:140+Math.round(Math.random()*200)});renderAll();toast(`已添加：${m.name}`);})));
+}
+function addSerial(msg, cls='') {
+  const box=$('#serialView'), div=document.createElement('div'); div.className='serial-line '+cls;
+  div.innerHTML=`<span class="serial-ts">[${new Date().toLocaleTimeString('zh-CN',{hour12:false})}]</span>${esc(msg)}`;
+  box.appendChild(div); if(box.children.length>80) box.removeChild(box.firstChild); box.scrollTop=box.scrollHeight;
+}
+let toastT; function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2000);}
+function pushHistory(){wireHistory.push({components:state.components.map(c=>({...c})),wires:state.wires.map(w=>({...w}))});if(wireHistory.length>25)wireHistory.shift();}
+function renderAll(){renderWood();renderBoard();renderComps();renderWires();renderDraftWire();renderBlocks();renderCode();renderWireAudit();renderEnvControls();renderTutorialCard();if(state.viewMode==='3d')sync3DScene();}
+
+const svg=$('#boardSvg'), svgPt=e=>{const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform(svg.getScreenCTM().inverse());};
+let dragComp=null;
+svg.addEventListener('pointerdown',e=>{
+  const simBtn=e.target.closest('.sim-btn-hit'); if(simBtn&&!pendingPin){triggerPhysicalButton(+simBtn.dataset.btnidx);return;}
+  const delC=e.target.closest('[data-del]'); if(delC){pushHistory();const cid=delC.dataset.del;state.components=state.components.filter(c=>c.id!==cid);state.wires=state.wires.filter(w=>!w.from.startsWith(cid+'.')&&!w.to.startsWith(cid+'.'));renderAll();return;}
+  const wireEl=e.target.closest('[data-wid]'); if(wireEl&&!pendingPin){pushHistory();state.wires=state.wires.filter(w=>w.id!==wireEl.dataset.wid);renderAll();return;}
+  const pinEl=e.target.closest('[data-pin]');
+  if(pinEl){
+    const ref=pinEl.dataset.pin, pos=getPinPos(ref);
+    if(!pendingPin){pendingPin={ref,color:pos?.meta?.color||'#2563eb'};renderBoard();renderComps();renderDraftWire();}
+    else if(pendingPin.ref===ref){pendingPin=null;renderBoard();renderComps();renderDraftWire();}
+    else{
+      const a=pendingPin.ref, b=ref;
+      if(tutorial.active&&tutorial.idx<tutorial.steps.length){
+        const st=tutorial.steps[tutorial.idx];
+        if(!((a===st.from&&b===st.to)||(a===st.to&&b===st.from))){pendingPin=null;renderBoard();renderComps();renderDraftWire();toast('请连接紫色闪烁的两个接口');return;}
+        state.wires.push({id:uid('w'),...st});pendingPin=null;tutorial.idx++;renderAll();return;
+      }
+      pushHistory(); state.wires.push({id:uid('w'),from:a.startsWith('board.')?b:a,to:a.startsWith('board.')?a:b,color:pendingPin.color||'#2563eb'});
+      pendingPin=null; renderAll(); toast('线束插接完成');
+    }
+    return;
+  }
+  const compEl=e.target.closest('[data-cid]');
+  if(compEl){const comp=state.components.find(c=>c.id===compEl.dataset.cid),p=svgPt(e);dragComp={comp,ox:p.x-comp.x,oy:p.y-comp.y};svg.setPointerCapture(e.pointerId);return;}
+  if(pendingPin){pendingPin=null;renderBoard();renderComps();renderDraftWire();}
+});
+svg.addEventListener('pointermove',e=>{
+  mousePt=svgPt(e); if(pendingPin) renderDraftWire();
+  if(dragComp){dragComp.comp.x=Math.round(mousePt.x-dragComp.ox);dragComp.comp.y=Math.round(mousePt.y-dragComp.oy);renderComps();renderWires();return;}
+  const pinEl=e.target.closest('[data-pin]'), tip=$('#pinTip');
+  if(!pinEl){tip.style.display='none';return;}
+  const ref=pinEl.dataset.pin, r=$('#stageWrap').getBoundingClientRect();
+  const txt=ref.startsWith('board.')?(BOARD_PINS.find(p=>p.id===ref.slice(6))?.desc||ref):(ASSET_REGISTRY.modules[state.components.find(x=>x.id===ref.split('.')[0])?.type]?.name||ref);
+  tip.className='pin-tip tip-info'; tip.innerHTML=`<div class="pt-hd">🔌 ${esc(ref)}</div><div class="pt-rule">${esc(txt)}</div>`;
+  tip.style.display='block'; tip.style.left=Math.min(r.width-260,e.clientX-r.left+14)+'px'; tip.style.top=Math.min(r.height-80,e.clientY-r.top+14)+'px';
+});
+svg.addEventListener('pointerup',()=>dragComp=null);
+
+// 按钮绑定
+$('#courseSelect').onchange=e=>loadCourse(e.target.value);
+$('#btnOpenBom').onclick=openBomModal; $('#btnBomClose').onclick=()=>$('#bomModal').classList.remove('show');
+$('#btnBomAuto').onclick=()=>{bomSelected=new Set((COURSES[state.courseId]||COURSES.flow_led).requiredBom);renderBomGrid();};
+$('#btnBomCheck').onclick=()=>{
+  const req=(COURSES[state.courseId]||COURSES.flow_led).requiredBom, miss=req.filter(x=>!bomSelected.has(x)), res=$('#bomResult');
+  if(miss.length){res.className='bom-res err';res.innerHTML=`❌ 缺少关键器材：<b>${miss.map(id=>ASSET_REGISTRY.woodParts[id]?.name||ASSET_REGISTRY.modules[id]?.name||id).join('、')}</b>`;}
+  else{res.className='bom-res ok';res.innerHTML='✅ 方案评审通过！已装配至实验台。';setTimeout(()=>{$('#bomModal').classList.remove('show');setSopStep(2);},800);}
+};
+$('#btnView2D').onclick=()=>switchViewMode('2d'); $('#btnView3D').onclick=()=>switchViewMode('3d');
+$('#btn3dIso').onclick=()=>{v3d.flipped=false;Object.assign(v3d.camTarget,{theta:0.55,phi:0.86,radius:14.2,tx:0,tz:0});};
+$('#btn3dTop').onclick=()=>{v3d.flipped=false;Object.assign(v3d.camTarget,{theta:0.01,phi:0.14,radius:14.8,tx:0,tz:0});};
+$('#btn3dXray').onclick=()=>{v3d.xray=!v3d.xray;$('#btn3dXray').classList.toggle('on',v3d.xray);sync3DScene();};
+$('#btn3dExplode').onclick=()=>{v3d.exploded=!v3d.exploded;$('#btn3dExplode').classList.toggle('on',v3d.exploded);sync3DScene();};
+$('#btn3dFlip').onclick=()=>{v3d.flipped=!v3d.flipped;$('#btn3dFlip').classList.toggle('on',v3d.flipped);};
+$('#btnTutorial').onclick=()=>tutorial.active?exitTutorial():startTutorial();
+$('#btnRun').onclick=()=>state.running?stopSim():startSim();
+$('#btnStep').onclick=()=>{if(state.running)stopSim();if(!state.blocks.length)return;execSingleBlock(state.blocks[(state.execBlkIdx+1)%state.blocks.length],(state.execBlkIdx+1)%state.blocks.length,runToken);};
+$('#btnSound').onclick=()=>{state.soundOn=!state.soundOn;$('#btnSound').textContent=state.soundOn?'🔊 音效开':'🔇 静音';};
+$('#btnUndo').onclick=()=>{if(!wireHistory.length)return toast('无可撤销操作');const s=wireHistory.pop();state.components=s.components;state.wires=s.wires;renderAll();};
+$('#btnClearWires').onclick=()=>{pushHistory();state.wires=[];renderAll();};
+$('#btnRestoreWires').onclick=()=>{loadCourse(state.courseId);toast('已复原本课标准配置');};
+
+document.querySelectorAll('#rtabs .rtab').forEach(b=>b.onclick=()=>{document.querySelectorAll('#rtabs .rtab').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.rpane').forEach(p=>p.classList.toggle('on',p.id==='rpane-'+b.dataset.rt));});
+document.querySelectorAll('#blkPalette [data-addblk]').forEach(btn=>btn.onclick=()=>{
+  const t=btn.dataset.addblk, tpl={led_set:{pin:"D27",val:1},led_all:{val:0},seg_show:{val:"8888"},servo_set:{angle:90},buzzer_beep:{pin:"D18",ms:150},oled_show:{line1:"HELLO",line2:"ESP32"},tft_show:{line1:"天气笔筒",line2:"26℃ 晴"},wait_ms:{ms:300},serial_print:{text:"日志输出"}}[t];
+  state.blocks.push({id:uid('blk'),type:t,...tpl}); setSopStep(3); renderBlocks(); renderCode();
+});
+$('#btnResetBlocks').onclick=()=>{state.blocks=COURSES[state.courseId].defaultBlocks.map(b=>({id:uid('blk'),...b}));renderBlocks();renderCode();};
+$('#btnClearBlocks').onclick=()=>{state.blocks=[];renderBlocks();renderCode();};
+document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{state.codeLang=b.dataset.lang;document.querySelectorAll('[data-lang]').forEach(x=>x.classList.toggle('on',x===b));renderCode();});
+$('#btnCopyCode').onclick=()=>navigator.clipboard?.writeText(buildCodeLines().map(l=>l.tx).join('\n')).then(()=>toast('代码已复制'));
+$('#btnSendSerial').onclick=()=>{handleConsoleCommand($('#serialInput').value);$('#serialInput').value='';};
+$('#serialInput').onkeydown=e=>{if(e.key==='Enter'){handleConsoleCommand(e.target.value);e.target.value='';}};
+document.querySelectorAll('.q-cmd').forEach(b=>b.onclick=()=>handleConsoleCommand(b.dataset.cmd));
+$('#btnClearSerial').onclick=()=>$('#serialView').innerHTML='';
+document.querySelectorAll('#sopBar .sop-step').forEach(el=>el.onclick=()=>{const s=+el.dataset.sop;setSopStep(s);if(s===1)openBomModal();else if(s===2)document.querySelector('[data-rt="wire"]').click();else if(s===3)document.querySelector('[data-rt="blocks"]').click();else document.querySelector('[data-rt="serial"]').click();});
+$('#btnExportJson').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({registry:ASSET_REGISTRY,courses:COURSES},null,2)],{type:'application/json'}));a.download='ai_board_v1_full_registry.json';a.click();toast('已导出全四季 JSON 资产库');};
+$('#btnExportA4').onclick=()=>{
+  const c=COURSES[state.courseId]||COURSES.blank, clone=svg.cloneNode(true);
+  clone.querySelector('#gDraftWire').innerHTML=''; clone.querySelector('#gParticles').innerHTML=''; clone.setAttribute('viewBox','50 70 860 390');
+  const rows=state.wires.map((w,i)=>`<tr><td>${i+1}</td><td>${esc(state.components.find(x=>x.id===w.from.split('.')[0])?.label||w.from)}</td><td><b>${w.to.slice(6)}</b></td></tr>`).join('');
+  $('#a4Sheet').innerHTML=`<div class="a4-hd"><div><h1>${esc(c.title)} · 实验指导单</h1></div><div style="font-size:10px">班级：______ 姓名：______</div></div>
+    <div class="a4-goal"><b>一、业务场景：</b>${esc(c.scene)}</div><div class="a4-sec-t"><span>二、硬件接线图</span></div><div class="a4-diag">${new XMLSerializer().serializeToString(clone)}</div>
+    <div class="a4-grid"><div><div class="a4-sec-t"><span>三、线束对照表</span></div><table class="a4-tbl"><thead><tr><th>#</th><th>模块</th><th>学习板引脚</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div><div class="a4-sec-t"><span>四、同步代码</span></div><pre class="a4-code">${esc(buildCodeLines().map(l=>l.tx).join('\n'))}</pre></div></div>`;
+  $('#a4Modal').classList.add('show');
+};
+$('#btnA4Close').onclick=()=>$('#a4Modal').classList.remove('show'); $('#btnA4Print').onclick=()=>window.print();
+
+buildLibrary();
+loadCourse('flow_led');
+</script>
+</body>
+</html>

@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>食品车间CAD图纸生成器 v2.0</title>
+  <style>
+    :root{
+      --slate-900:#0f172a; --slate-800:#1e293b; --slate-700:#334155;
+      --slate-400:#94a3b8; --slate-500:#64748b; --slate-300:#cbd5e1;
+      --gray-50:#f8fafc; --gray-100:#f1f5f9; --gray-200:#e2e8f0;
+      --gray-700:#334155; --gray-800:#1e293b;
+      --blue-500:#3b82f6; --blue-600:#2563eb; --blue-700:#1d4ed8;
+      --purple-500:#8b5cf6; --purple-600:#7c3aed;
+      --green-500:#22c55e; --green-600:#16a34a; --red-500:#ef4444;
+      --orange-500:#f97316; --yellow-400:#facc15;
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--gray-50);min-height:100vh;color:var(--gray-800)}
+    .layout{display:flex;min-height:100vh}
+
+    /* Sidebar */
+    .sidebar{width:280px;background:var(--slate-900);color:#fff;padding:24px;display:flex;flex-direction:column;position:sticky;top:0;height:100vh}
+    .brand{display:flex;align-items:center;gap:12px;margin-bottom:40px}
+    .brand-logo{width:48px;height:48px;background:linear-gradient(135deg,var(--blue-500),var(--purple-600));border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px}
+    .brand h1{font-size:18px;font-weight:700}
+    .brand p{font-size:11px;color:var(--slate-400);margin-top:2px}
+    .nav{display:flex;flex-direction:column;gap:8px;flex:1}
+    .nav-btn{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:12px;border:none;background:transparent;color:var(--slate-400);font-size:14px;cursor:pointer;transition:all .2s;text-align:left}
+    .nav-btn:hover{background:var(--slate-800);color:#fff}
+    .nav-btn.active{background:linear-gradient(135deg,var(--blue-600),var(--purple-600));color:#fff}
+    .nav-btn .ic{width:20px;text-align:center}
+    .sidebar-foot{margin-top:auto;padding-top:16px;border-top:1px solid var(--slate-700);font-size:11px;color:var(--slate-500);text-align:center}
+
+    /* Main */
+    .main{flex:1;padding:32px;overflow-y:auto}
+    .panel{max-width:920px;margin:0 auto}
+    .panel-head{display:flex;align-items:center;gap:12px;margin-bottom:24px}
+    .panel-head .ic{font-size:24px;color:var(--blue-600)}
+    .panel-head h2{font-size:24px;font-weight:700;color:var(--gray-800)}
+    .card{background:#fff;border-radius:16px;box-shadow:0 1px 3px rgba(0,0,0,.06);border:1px solid var(--gray-200);padding:28px;margin-bottom:20px}
+    .info-box{padding:16px;border-radius:12px;border:1px solid #bfdbfe;background:#eff6ff;color:#1e40af;font-size:13px;line-height:1.6;margin-bottom:24px}
+    .info-box.warn{background:#fefce8;border-color:#fde68a;color:#854d0e}
+    .info-box.red{background:#fef2f2;border-color:#fecaca;color:#991b1b}
+
+    .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+    .field{margin-bottom:16px}
+    .field label{display:block;font-size:13px;font-weight:600;color:var(--gray-700);margin-bottom:6px}
+    .field input,.field select,.field textarea{width:100%;padding:10px 12px;border:1px solid var(--gray-200);border-radius:10px;font-size:13px;font-family:inherit;transition:border-color .2s,box-shadow .2s;background:#fff}
+    .field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--blue-500);box-shadow:0 0 0 3px rgba(59,130,246,.12)}
+    .field textarea{resize:vertical;font-family:monospace;font-size:12px;line-height:1.5}
+    .hint{font-size:11px;color:var(--slate-500);margin-top:4px}
+    .switch-row{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+    .switch{position:relative;width:44px;height:24px;background:var(--gray-200);border-radius:12px;cursor:pointer;transition:background .2s;flex-shrink:0}
+    .switch.on{background:var(--blue-500)}
+    .switch .dot{position:absolute;top:2px;left:2px;width:20px;height:20px;background:#fff;border-radius:50%;transition:left .2s}
+    .switch.on .dot{left:22px}
+    .switch.disabled{opacity:.5;cursor:not-allowed}
+    .btn{padding:10px 20px;border:none;border-radius:10px;font-size:14px;font-weight:500;cursor:pointer;transition:all .15s;display:inline-flex;align-items:center;gap:6px}
+    .btn-primary{background:var(--blue-600);color:#fff}
+    .btn-primary:hover{background:var(--blue-700)}
+    .btn-gradient{background:linear-gradient(135deg,var(--blue-600),var(--purple-600));color:#fff;box-shadow:0 4px 12px rgba(59,130,246,.3)}
+    .btn-gradient:hover{box-shadow:0 6px 16px rgba(59,130,246,.4)}
+    .btn-green{background:var(--green-600);color:#fff}
+    .btn-green:hover{background:#15803d}
+    .btn-purple{background:var(--purple-600);color:#fff}
+    .btn-purple:hover{background:#6d28d9}
+    .btn-ghost{background:#fff;color:var(--gray-700);border:1px solid var(--gray-200)}
+    .btn-ghost:hover{background:var(--gray-100)}
+    .btn:disabled{opacity:.45;cursor:not-allowed}
+
+    /* Platform cards */
+    .platform-choose{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px}
+    .platform-card{border:2px solid var(--gray-200);border-radius:16px;padding:20px;cursor:pointer;transition:all .2s;background:#fff;position:relative}
+    .platform-card:hover{border-color:var(--blue-300)}
+    .platform-card.active{border-color:var(--blue-600);background:#f8fbff;box-shadow:0 4px 12px rgba(37,99,235,.08)}
+    .platform-card .badge{position:absolute;top:12px;right:12px;font-size:11px;padding:4px 8px;border-radius:20px;background:var(--gray-100);color:var(--gray-700)}
+    .platform-card.active .badge{background:var(--blue-600);color:#fff}
+    .platform-card h3{font-size:15px;font-weight:700;margin-bottom:8px;color:var(--gray-800)}
+    .platform-card p{font-size:12px;color:var(--slate-500);line-height:1.6}
+    .platform-card .tag{display:inline-block;margin-top:10px;font-size:11px;padding:4px 8px;border-radius:6px;background:#f0fdf4;color:#166534}
+
+    .mode-section{display:none}
+    .mode-section.active{display:block;animation:fadeIn .25s}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+    /* Upload */
+    .drop-zone{border:2px dashed var(--slate-300);border-radius:16px;padding:48px;text-align:center;background:#fff;cursor:pointer;transition:all .3s}
+    .drop-zone.dragover{border-color:var(--blue-500);background:#eff6ff}
+    .drop-zone .up-ic{font-size:48px;color:var(--slate-300);margin-bottom:12px}
+    .preview-wrap{position:relative;display:inline-block}
+    .preview-wrap img{max-height:256px;border-radius:12px;box-shadow:0 4px 12px rgba(0,0,0,.1)}
+    .preview-wrap .rm{position:absolute;top:-8px;right:-8px;width:32px;height:32px;background:var(--red-500);color:#fff;border:none;border-radius:50%;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center}
+    .section-title{font-size:16px;font-weight:600;color:var(--gray-800);margin-bottom:16px;display:flex;align-items:center}
+    .section-title .bar{width:4px;height:20px;background:var(--blue-500);border-radius:2px;margin-right:8px}
+
+    /* Result */
+    .status-card{background:var(--gray-50);border:1px solid var(--gray-200);border-radius:16px;padding:24px;margin-bottom:20px}
+    .status-head{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+    .status-head .st-ic{font-size:28px;color:var(--slate-400)}
+    .status-head .st-tx{font-weight:600;font-size:15px}
+    .progress-track{height:8px;background:var(--gray-200);border-radius:4px;overflow:hidden}
+    .progress-fill{height:100%;background:var(--blue-500);border-radius:4px;transition:width .3s;width:0%}
+    .progress-label{font-size:12px;color:var(--slate-500);text-align:right;margin-top:6px}
+    .result-img-box{background:var(--gray-50);border-radius:12px;overflow:hidden;display:flex;justify-content:center;padding:16px}
+    .result-img-box img{max-height:420px;object-fit:contain}
+    .result-actions{display:flex;gap:8px;margin-bottom:16px}
+    .log-box{background:#0f172a;border-radius:16px;padding:16px}
+    .log-box h3{color:var(--slate-400);font-size:13px;font-weight:500;margin-bottom:12px}
+    .log-list{height:200px;overflow-y:auto;font-family:monospace;font-size:11px;line-height:1.6;space-y:1}
+    .log-list .li{color:#86efac}
+    .log-list .li.err{color:#fca5a5}
+    .log-list .li.warn{color:var(--yellow-400)}
+    .log-list .ts{color:var(--slate-500)}
+
+    .hidden{display:none!important}
+    .toast{position:fixed;top:20px;right:20px;padding:12px 20px;border-radius:10px;font-size:13px;color:#fff;background:var(--slate-800);box-shadow:0 4px 12px rgba(0,0,0,.15);z-index:9999;animation:slideIn .3s}
+    .toast.ok{background:var(--green-600)}
+    .toast.warn{background:var(--orange-500)}
+    .toast.err{background:var(--red-500)}
+    @keyframes slideIn{from{transform:translateX(120%);opacity:0}to{transform:translateX(0);opacity:1}}
+    .pre-box{background:var(--gray-100);border-radius:12px;padding:16px;max-height:200px;overflow-y:auto;font-size:12px;line-height:1.6;white-space:pre-wrap;font-family:monospace;color:var(--gray-700)}
+  </style>
+</head>
+<body>
+<div class="layout">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-logo">📐</div>
+      <div>
+        <h1>CAD图纸生成</h1>
+        <p>食品安全规范 v2.0</p>
+      </div>
+    </div>
+    <nav class="nav">
+      <button class="nav-btn active" id="tab-config" onclick="switchTab('config')"><span class="ic">⚙️</span><span>模型配置</span></button>
+      <button class="nav-btn" id="tab-upload" onclick="switchTab('upload')"><span class="ic">📤</span><span>上传生成</span></button>
+      <button class="nav-btn" id="tab-result" onclick="switchTab('result')"><span class="ic">🖼️</span><span>生成结果</span></button>
+    </nav>
+    <div class="sidebar-foot">v2.0 OpenAI兼容版</div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main">
+    <!-- Config Tab -->
+    <section id="content-config" class="panel">
+      <div class="panel-head"><span class="ic">⚙️</span><h2>AI模型配置</h2></div>
+
+      <div class="info-box warn">
+        ⚠️ <b>安全提示</b>：本文件已按你的要求预填了 Agnes 和 DashScope 的 API Key，仅供本地自用。<b>请勿把此 HTML 文件直接发给他人或上传公网</b>，避免密钥泄露。
+      </div>
+
+      <div class="card">
+        <div class="section-title"><span class="bar"></span>选择生图方式（二选一）</div>
+        <div class="platform-choose">
+          <div class="platform-card active" id="card-agnes" onclick="setPlatform('agnes')">
+            <span class="badge">推荐</span>
+            <h3>🖥️ 本地直连 · Agnes</h3>
+            <p>浏览器直接调用 Agnes API 生图，无需启动任何本地服务。适合快速出图。</p>
+            <span class="tag">模型：agnes-image-2.1-flash</span>
+          </div>
+          <div class="platform-card" id="card-qwen" onclick="setPlatform('qwen')">
+            <span class="badge">高质量</span>
+            <h3>🔌 本地代理 · 千问 Qwen-Image</h3>
+            <p>先启动 <code>proxy.py</code>，通过本地服务转发 DashScope 请求以绕过浏览器 CORS 限制。支持视觉识图 + 提示词优化 + Qwen-Image 生图。</p>
+            <span class="tag">模型：qwen-image-3.0-pro</span>
+          </div>
+        </div>
+
+        <!-- Agnes 配置 -->
+        <div id="mode-agnes" class="mode-section active">
+          <div class="section-title"><span class="bar"></span>Agnes 本地直连配置</div>
+          <div class="grid-2">
+            <div class="field">
+              <label>Base URL</label>
+              <input type="text" id="agnes-base-url" value="https://apihub.agnes-ai.com/v1">
+              <p class="hint">Agnes OpenAI 兼容接口地址</p>
+            </div>
+            <div class="field">
+              <label>API 密钥</label>
+              <input type="password" id="agnes-api-key" value="sk-lzOmCt5BzTNSyrUQ6tc2MV6P174XMKp4m2h2qKDNKnPSOUGi">
+              <p class="hint">仅保存在浏览器 localStorage</p>
+            </div>
+            <div class="field">
+              <label>生图模型</label>
+              <input type="text" id="agnes-image-model" value="agnes-image-2.1-flash">
+            </div>
+            <div class="field">
+              <label>图片尺寸</label>
+              <select id="agnes-image-size">
+                <option value="1024x1024">1024x1024 (1:1)</option>
+                <option value="1024x768" selected>1024x768 (4:3)</option>
+                <option value="768x1024">768x1024 (3:4)</option>
+                <option value="1024x576">1024x576 (16:9)</option>
+              </select>
+            </div>
+          </div>
+          <div class="info-box" style="margin-top:8px">
+            💡 Agnes 当前<b>不支持视觉识图</b>。选择此模式时，将自动关闭视觉分析，仅根据你填写的「辅助描述」生成 CAD 图纸。
+          </div>
+        </div>
+
+        <!-- Qwen 代理配置 -->
+        <div id="mode-qwen" class="mode-section">
+          <div class="section-title"><span class="bar"></span>千问本地代理配置</div>
+          <div class="info-box" style="margin-bottom:16px">
+            1️⃣ 先在本项目目录运行 <code>python proxy.py</code>，看到 <code>Running on http://0.0.0.0:8787</code> 后再生成。<br>
+            2️⃣ 视觉识图、提示词优化、Qwen-Image 生图都会通过该代理转发到 DashScope。
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label>本地代理地址</label>
+              <input type="text" id="qwen-proxy-url" value="http://localhost:8787">
+              <p class="hint">proxy.py 默认监听 8787 端口</p>
+            </div>
+            <div class="field">
+              <label>DashScope API 密钥</label>
+              <input type="password" id="qwen-api-key" value="sk-4a524703f080406db46cfa1356568a7d">
+              <p class="hint">也可通过 proxy.py 环境变量 DASHSCOPE_API_KEY 设置，此处会覆盖环境变量</p>
+            </div>
+            <div class="field">
+              <label>生图模型</label>
+              <input type="text" id="qwen-image-model" value="qwen-image-3.0-pro">
+            </div>
+            <div class="field">
+              <label>视觉模型（分析手绘图）</label>
+              <input type="text" id="qwen-vision-model" value="qwen3-vl-plus">
+            </div>
+            <div class="field">
+              <label>文本模型（优化提示词）</label>
+              <input type="text" id="qwen-text-model" value="qwen3.7-max">
+            </div>
+            <div class="field">
+              <label>图片尺寸</label>
+              <select id="qwen-image-size">
+                <option value="1024x1024">1024x1024 (1:1)</option>
+                <option value="1024x768" selected>1024x768 (4:3)</option>
+                <option value="768x1024">768x1024 (3:4)</option>
+                <option value="1024x576">1024x576 (16:9)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="switch-row" style="margin-top:8px">
+            <div class="switch on" id="vision-switch" onclick="toggleVision()"><span class="dot"></span></div>
+            <span style="font-size:13px;color:var(--gray-700)">启用视觉分析（关闭则直接用手绘说明+辅助描述生成）</span>
+          </div>
+        </div>
+
+        <div class="field" style="margin-top:8px">
+          <label>提示词模板（可自定义）</label>
+          <textarea id="prompt-template" rows="12" placeholder="输入CAD生成提示词模板..."></textarea>
+          <p class="hint">可用占位符：{space_description}, {special_requirements}, {actual_dimensions}, {cleanliness_zones}, {vision_result}</p>
+        </div>
+
+        <button class="btn btn-primary" onclick="saveConfig()">💾 保存配置</button>
+        <button class="btn btn-ghost" onclick="testConnection()" style="margin-left:8px">🔌 连接测试</button>
+        <span id="test-result" style="margin-left:12px;font-size:13px"></span>
+      </div>
+    </section>
+
+    <!-- Upload Tab -->
+    <section id="content-upload" class="panel hidden">
+      <div class="panel-head"><span class="ic">📤</span><h2>上传手绘图</h2></div>
+
+      <div id="drop-zone" class="drop-zone card">
+        <div id="upload-placeholder">
+          <div class="up-ic">☁️</div>
+          <p style="color:var(--gray-700);margin-bottom:6px">拖拽图片到此处，或点击上传</p>
+          <p style="color:var(--slate-500);font-size:13px">支持 PNG、JPG、WEBP 格式</p>
+          <input type="file" id="file-input" accept="image/*" class="hidden" onchange="handleFileSelect(event)">
+          <button class="btn btn-primary" style="margin-top:16px" onclick="document.getElementById('file-input').click()">🖼️ 选择图片</button>
+        </div>
+        <div id="upload-preview" class="hidden">
+          <div class="preview-wrap">
+            <img id="preview-img">
+            <button class="rm" onclick="removeImage()">✕</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title"><span class="bar"></span>辅助描述</div>
+        <div class="field">
+          <label>空间描述</label>
+          <input type="text" id="space-desc" placeholder="例如：二楼车间，淀粉及淀粉制品研磨加工车间">
+        </div>
+        <div class="field">
+          <label>特殊要求</label>
+          <input type="text" id="special-req" placeholder="例如：加工间需要准清洁区等级">
+        </div>
+        <div class="field">
+          <label>实际尺寸</label>
+          <input type="text" id="dimensions" placeholder="例如：长15米 x 宽8米，层高4米">
+        </div>
+        <div class="field">
+          <label>洁净分区</label>
+          <textarea id="clean-zones" rows="3" placeholder="例如：原料区-一般作业区，加工区-准清洁区，包装区-清洁区"></textarea>
+        </div>
+      </div>
+
+      <div id="generate-section" class="card hidden">
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <div>
+            <h3 style="font-weight:600;color:var(--gray-800)">准备就绪</h3>
+            <p style="font-size:13px;color:var(--slate-500)">手绘图已上传，可以开始生成CAD图纸</p>
+          </div>
+          <button class="btn btn-gradient" id="generate-btn" onclick="startGenerate()">✨ 开始生成</button>
+        </div>
+      </div>
+
+      <div id="vision-result-section" class="card hidden">
+        <div class="section-title"><span class="bar"></span>视觉识别结果</div>
+        <div class="pre-box" id="vision-result-text"></div>
+      </div>
+
+      <div id="cad-prompt-section" class="card hidden">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+          <div class="section-title" style="margin:0"><span class="bar"></span>CAD生成提示词</div>
+          <button class="btn btn-green" onclick="copyPrompt()">📋 复制提示词</button>
+        </div>
+        <div class="pre-box" id="cad-prompt-text"></div>
+      </div>
+    </section>
+
+    <!-- Result Tab -->
+    <section id="content-result" class="panel hidden">
+      <div class="panel-head"><span class="ic">🖼️</span><h2>生成结果</h2></div>
+
+      <div id="status-card" class="status-card">
+        <div class="status-head">
+          <span class="st-ic" id="status-icon">🖼️</span>
+          <span class="st-tx" id="status-text">等待开始</span>
+        </div>
+        <div id="progress-section" class="hidden">
+          <div class="progress-track"><div class="progress-fill" id="progress-bar"></div></div>
+          <p class="progress-label" id="progress-text">0%</p>
+        </div>
+      </div>
+
+      <div id="result-image-section" class="card hidden">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+          <h3 style="font-weight:600;color:var(--gray-800)">生成的CAD图纸</h3>
+          <div class="result-actions">
+            <button class="btn btn-primary" onclick="downloadImage()">⬇️ 下载图纸</button>
+            <button class="btn btn-purple" onclick="regenerate()">🔄 重新生成</button>
+          </div>
+        </div>
+        <div class="result-img-box"><img id="generated-img"></div>
+      </div>
+
+      <div class="log-box">
+        <h3>处理日志</h3>
+        <div class="log-list" id="api-logs"><span class="li">暂无日志...</span></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+/* ===================== 状态 ===================== */
+let currentTab = 'config';
+let uploadedImageData = null;
+let generatedImageData = null;
+let generatedImageIsBlob = false;
+let cadPrompt = '';
+let isGenerating = false;
+let visionEnabled = true;
+let currentPlatform = 'agnes';
+
+/* ===================== 默认配置 ===================== */
+const defaultConfig = {
+  platform: 'agnes',
+  // Agnes 本地直连
+  agnesBaseUrl: 'https://apihub.agnes-ai.com/v1',
+  agnesApiKey: 'sk-lzOmCt5BzTNSyrUQ6tc2MV6P174XMKp4m2h2qKDNKnPSOUGi',
+  agnesImageModel: 'agnes-image-2.1-flash',
+  agnesImageSize: '1024x768',
+  // 千问本地代理
+  qwenProxyUrl: 'http://localhost:8787',
+  qwenApiKey: 'sk-4a524703f080406db46cfa1356568a7d',
+  qwenImageModel: 'qwen-image-3.0-pro',
+  qwenVisionModel: 'qwen3-vl-plus',
+  qwenTextModel: 'qwen3.7-max',
+  qwenImageSize: '1024x768',
+  // 公共
+  visionEnabled: true,
+  promptTemplate: `# 食品生产车间CAD平面图生成指令
+
+## 一、项目基本信息
+- 车间类型：{space_description}
+- 特殊要求：{special_requirements}
+- 实际尺寸：{actual_dimensions}
+- 洁净等级：{cleanliness_zones}
+
+## 二、功能分区要求（依据GB 14881-2013）
+### 必须包含的功能区
+**原料区**（一般作业区）- 原料验收、储存、暂存
+**加工区**（准清洁区）- 生产加工、配料、混合
+**内包间**（清洁区）- 内包装、直接接触食品的包装
+**外包间**（准清洁区）- 外包装、装箱
+**成品库**（一般作业区）- 成品储存、出库
+### 辅助功能区
+- 更衣室（一般作业区）
+- 洗手消毒区（一般作业区）
+- 缓冲间/风淋室（准清洁区）
+
+## 三、洁净区划分
+- 一般作业区：蓝色填充
+- 准清洁区：黄色填充
+- 清洁区：绿色填充
+
+## 四、人流物流设计
+- 人流：更衣室 → 洗手消毒 → 风淋室 → 生产车间
+- 物流：原料验收 → 原料库 → 加工间 → 内包间 → 外包间 → 成品库
+- 主通道宽度：≥1500mm
+
+## 五、门窗规范
+- 车间门：宽度≥1200mm，向外开启
+- 洁净区门：设置缓冲间
+- 清洁区窗户：固定窗，双层玻璃
+
+## 六、设备布局
+- 设备间距：≥1000mm
+- 设备与墙壁：≥800mm
+
+## 七、图纸要素
+1. A3标准图框，标题栏在右下角
+2. 比例尺（1:100）
+3. 指北针
+4. 图例说明
+5. 尺寸标注（mm）
+6. 功能区名称
+7. 洁净等级标识
+8. 人流物流箭头
+
+## 八、手绘图识别信息
+{vision_result}
+
+## 九、风格要求
+- CAD工程图风格，白底黑线
+- 线条清晰，粗细分明
+- 符合GB 14881-2013规范
+- 能够通过食品安全审查`
+};
+
+/* ===================== 配置读写 ===================== */
+function loadConfig() {
+  const saved = localStorage.getItem('cad-generator-config-v2');
+  const c = saved ? Object.assign({}, defaultConfig, JSON.parse(saved)) : defaultConfig;
+  currentPlatform = c.platform || 'agnes';
+
+  // Agnes
+  document.getElementById('agnes-base-url').value = c.agnesBaseUrl || defaultConfig.agnesBaseUrl;
+  document.getElementById('agnes-api-key').value = c.agnesApiKey || defaultConfig.agnesApiKey;
+  document.getElementById('agnes-image-model').value = c.agnesImageModel || defaultConfig.agnesImageModel;
+  document.getElementById('agnes-image-size').value = c.agnesImageSize || defaultConfig.agnesImageSize;
+
+  // Qwen
+  document.getElementById('qwen-proxy-url').value = c.qwenProxyUrl || defaultConfig.qwenProxyUrl;
+  document.getElementById('qwen-api-key').value = c.qwenApiKey || defaultConfig.qwenApiKey;
+  document.getElementById('qwen-image-model').value = c.qwenImageModel || defaultConfig.qwenImageModel;
+  document.getElementById('qwen-vision-model').value = c.qwenVisionModel || defaultConfig.qwenVisionModel;
+  document.getElementById('qwen-text-model').value = c.qwenTextModel || defaultConfig.qwenTextModel;
+  document.getElementById('qwen-image-size').value = c.qwenImageSize || defaultConfig.qwenImageSize;
+
+  // 公共
+  visionEnabled = c.visionEnabled !== false;
+  document.getElementById('vision-switch').className = 'switch' + (visionEnabled ? ' on' : '');
+  document.getElementById('prompt-template').value = c.promptTemplate || defaultConfig.promptTemplate;
+
+  updatePlatformUI();
+}
+
+function setPlatform(p) {
+  currentPlatform = p;
+  updatePlatformUI();
+}
+
+function updatePlatformUI() {
+  document.getElementById('card-agnes').classList.toggle('active', currentPlatform === 'agnes');
+  document.getElementById('card-qwen').classList.toggle('active', currentPlatform === 'qwen');
+  document.getElementById('mode-agnes').classList.toggle('active', currentPlatform === 'agnes');
+  document.getElementById('mode-qwen').classList.toggle('active', currentPlatform === 'qwen');
+
+  // Agnes 模式强制关闭视觉分析
+  const visionSwitch = document.getElementById('vision-switch');
+  if (currentPlatform === 'agnes') {
+    visionEnabled = false;
+    visionSwitch.className = 'switch disabled';
+  } else {
+    visionSwitch.className = 'switch' + (visionEnabled ? ' on' : '');
+  }
+}
+
+function saveConfig() {
+  const config = {
+    platform: currentPlatform,
+    agnesBaseUrl: document.getElementById('agnes-base-url').value.trim(),
+    agnesApiKey: document.getElementById('agnes-api-key').value.trim(),
+    agnesImageModel: document.getElementById('agnes-image-model').value.trim(),
+    agnesImageSize: document.getElementById('agnes-image-size').value,
+    qwenProxyUrl: document.getElementById('qwen-proxy-url').value.trim(),
+    qwenApiKey: document.getElementById('qwen-api-key').value.trim(),
+    qwenImageModel: document.getElementById('qwen-image-model').value.trim(),
+    qwenVisionModel: document.getElementById('qwen-vision-model').value.trim(),
+    qwenTextModel: document.getElementById('qwen-text-model').value.trim(),
+    qwenImageSize: document.getElementById('qwen-image-size').value,
+    visionEnabled: visionEnabled,
+    promptTemplate: document.getElementById('prompt-template').value
+  };
+  const active = currentPlatform === 'agnes' ? {
+    baseUrl: config.agnesBaseUrl, apiKey: config.agnesApiKey, imageModel: config.agnesImageModel
+  } : {
+    baseUrl: config.qwenProxyUrl, apiKey: config.qwenApiKey, imageModel: config.qwenImageModel
+  };
+  if (!active.baseUrl || !active.apiKey || !active.imageModel) {
+    toast(`请先填写 ${currentPlatform === 'agnes' ? 'Agnes' : '千问代理'} 的必填项`, 'warn');
+    return;
+  }
+  localStorage.setItem('cad-generator-config-v2', JSON.stringify(config));
+  toast('配置已保存到本地', 'ok');
+  addLog('配置已保存（平台：' + (currentPlatform === 'agnes' ? 'Agnes' : '千问代理') + '）');
+}
+
+function toggleVision() {
+  if (currentPlatform === 'agnes') return;
+  visionEnabled = !visionEnabled;
+  document.getElementById('vision-switch').className = 'switch' + (visionEnabled ? ' on' : '');
+}
+
+/* ===================== Tab 切换 ===================== */
+function switchTab(tab) {
+  currentTab = tab;
+  ['config','upload','result'].forEach(t => {
+    document.getElementById(`tab-${t}`).className = 'nav-btn' + (t === tab ? ' active' : '');
+    document.getElementById(`content-${t}`).classList.toggle('hidden', t !== tab);
+  });
+}
+
+/* ===================== 拖拽上传 ===================== */
+const dropZone = document.getElementById('drop-zone');
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('dragover');
+  if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+});
+
+function handleFileSelect(e) { if (e.target.files[0]) handleFile(e.target.files[0]); }
+
+function handleFile(file) {
+  if (!file.type.startsWith('image/')) { toast('请选择图片文件', 'warn'); return; }
+  const reader = new FileReader();
+  reader.onload = e => {
+    uploadedImageData = e.target.result;
+    document.getElementById('preview-img').src = uploadedImageData;
+    document.getElementById('upload-placeholder').classList.add('hidden');
+    document.getElementById('upload-preview').classList.remove('hidden');
+    document.getElementById('generate-section').classList.remove('hidden');
+    addLog(`图片已加载: ${file.name}`);
+  };
+  reader.readAsDataURL(file);
+}
+
+function removeImage() {
+  uploadedImageData = null;
+  document.getElementById('upload-placeholder').classList.remove('hidden');
+  document.getElementById('upload-preview').classList.add('hidden');
+  document.getElementById('generate-section').classList.add('hidden');
+  document.getElementById('vision-result-section').classList.add('hidden');
+  document.getElementById('cad-prompt-section').classList.add('hidden');
+  document.getElementById('file-input').value = '';
+  addLog('图片已移除');
+}
+
+/* ===================== 日志 / 提示 / 状态 ===================== */
+function addLog(message, level) {
+  const logs = document.getElementById('api-logs');
+  const time = new Date().toLocaleTimeString();
+  if (logs.children[0]?.textContent === '暂无日志...') logs.innerHTML = '';
+  const item = document.createElement('div');
+  item.className = 'li' + (level ? ' ' + level : '');
+  item.innerHTML = `<span class="ts">[${time}]</span> ${message}`;
+  logs.appendChild(item);
+  logs.scrollTop = logs.scrollHeight;
+}
+
+function toast(message, type) {
+  const el = document.createElement('div');
+  el.className = 'toast' + (type ? ' ' + type : '');
+  el.textContent = message;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 3000);
+}
+
+const STATUS = {
+  idle:       { icon:'🖼️', text:'等待开始',         color:'var(--slate-400)', bg:'var(--gray-50)' },
+  analyzing:  { icon:'⏳', text:'正在分析手绘图...', color:'var(--blue-500)',  bg:'#eff6ff' },
+  generating: { icon:'⏳', text:'正在优化提示词...', color:'var(--purple-500)',bg:'#f5f3ff' },
+  image_gen:  { icon:'⏳', text:'正在生成CAD图纸...',color:'var(--orange-500)',bg:'#fff7ed' },
+  completed:  { icon:'✅', text:'生成完成',          color:'var(--green-600)', bg:'#f0fdf4' },
+  error:      { icon:'⚠️', text:'生成失败',          color:'var(--red-500)',   bg:'#fef2f2' }
+};
+function updateStatus(status, progress) {
+  const cfg = STATUS[status];
+  document.getElementById('status-icon').textContent = cfg.icon;
+  document.getElementById('status-icon').style.color = cfg.color;
+  const tx = document.getElementById('status-text');
+  tx.textContent = cfg.text; tx.style.color = cfg.color;
+  document.getElementById('status-card').style.background = cfg.bg;
+  const ps = document.getElementById('progress-section');
+  if (status === 'analyzing' || status === 'generating' || status === 'image_gen') {
+    ps.classList.remove('hidden');
+    document.getElementById('progress-bar').style.width = progress + '%';
+    document.getElementById('progress-text').textContent = progress + '%';
+  } else {
+    ps.classList.add('hidden');
+  }
+}
+
+/* ===================== 运行时配置读取 ===================== */
+function readCfg() {
+  if (currentPlatform === 'agnes') {
+    return {
+      platform: 'agnes',
+      baseUrl: document.getElementById('agnes-base-url').value.trim().replace(/\/$/, ''),
+      apiKey: document.getElementById('agnes-api-key').value.trim(),
+      imageModel: document.getElementById('agnes-image-model').value.trim(),
+      visionModel: '',
+      textModel: '',
+      imageSize: document.getElementById('agnes-image-size').value
+    };
+  }
+  return {
+    platform: 'qwen',
+    baseUrl: document.getElementById('qwen-proxy-url').value.trim().replace(/\/$/, ''),
+    apiKey: document.getElementById('qwen-api-key').value.trim(),
+    imageModel: document.getElementById('qwen-image-model').value.trim(),
+    visionModel: document.getElementById('qwen-vision-model').value.trim(),
+    textModel: document.getElementById('qwen-text-model').value.trim(),
+    imageSize: document.getElementById('qwen-image-size').value
+  };
+}
+
+/* ===================== API 调用（OpenAI 兼容） ===================== */
+
+// 视觉分析：chat/completions + image_url（多模态）
+const VISION_ANALYSIS_PROMPT = `你是一位专业的食品厂房布局分析师，请仔细分析这张手绘车间平面图，提取以下结构化信息：
+
+【基础信息提取】
+1. 车间类型：判断属于哪类食品生产车间
+2. 功能区划分：识别所有标注的功能区域名称
+3. 空间尺寸：估算各区域的大致尺寸比例
+4. 门窗位置：识别门、窗的位置和数量
+5. 设备布局：识别标注的设备名称和位置
+
+【规范符合性初步判断】
+1. 洁净区划分：是否有一般作业区、准清洁区、清洁区的划分
+2. 人流物流：是否有人流通道和物流通道的分离
+3. 缓冲设施：是否设置缓冲间、风淋室等设施
+
+请用清晰的结构化格式返回分析结果。`;
+
+async function callVisionAPI(imageBase64) {
+  const { baseUrl, apiKey, visionModel } = readCfg();
+  const res = await fetch(`${baseUrl}/chat/completions`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
+    body: JSON.stringify({
+      model: visionModel,
+      messages: [{
+        role: 'user',
+        content: [
+          { type: 'text', text: VISION_ANALYSIS_PROMPT },
+          { type: 'image_url', image_url: { url: imageBase64 } }
+        ]
+      }]
+    })
+  });
+  if (!res.ok) {
+    const t = await res.text();
+    throw new Error(`视觉分析失败 ${res.status}: ${t.substring(0,120)}`);
+  }
+  const data = await res.json();
+  return data.choices?.[0]?.message?.content || '';
+}
+
+// 文本优化：chat/completions
+const CAD_EXPERT_SYSTEM = `你是一位资深的食品厂房CAD制图专家，精通GB 14881-2013《食品安全国家标准 食品生产通用卫生规范》和CAD制图规范。你的任务是生成一份完整、专业、符合食品安全审查要求的CAD生图提示词。`;
+async function callTextAPI(prompt) {
+  const { baseUrl, apiKey, textModel } = readCfg();
+  const res = await fetch(`${baseUrl}/chat/completions`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
+    body: JSON.stringify({
+      model: textModel,
+      messages: [
+        { role: 'system', content: CAD_EXPERT_SYSTEM },
+        { role: 'user', content: prompt }
+      ]
+    })
+  });
+  if (!res.ok) {
+    const t = await res.text();
+    throw new Error(`提示词优化失败 ${res.status}: ${t.substring(0,120)}`);
+  }
+  const data = await res.json();
+  return data.choices?.[0]?.message?.content || '';
+}
+
+// 生图：images/generations（OpenAI 兼容，同步返回）
+async function callImageGenAPI(prompt) {
+  const { baseUrl, apiKey, imageModel, imageSize } = readCfg();
+  addLog(`调用生图模型: ${imageModel}, 尺寸: ${imageSize}`);
+  const res = await fetch(`${baseUrl}/images/generations`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
+    body: JSON.stringify({
+      model: imageModel,
+      prompt: prompt,
+      n: 1,
+      size: imageSize
+    })
+  });
+  if (!res.ok) {
+    const t = await res.text();
+    throw new Error(`生图失败 ${res.status}: ${t.substring(0,200)}`);
+  }
+  const data = await res.json();
+  // OpenAI 兼容：优先 b64_json，其次 url
+  const item = data.data?.[0];
+  if (!item) throw new Error('生图接口未返回图片数据');
+  if (item.b64_json) {
+    return { url: `data:image/png;base64,${item.b64_json}`, isBlob: false, isDataUrl: true };
+  }
+  if (item.url) return { url: item.url, isBlob: false, isDataUrl: false };
+  throw new Error('生图接口未返回可用图片(url 或 b64_json)');
+}
+
+/* ===================== 连接测试 ===================== */
+async function testConnection() {
+  const el = document.getElementById('test-result');
+  const cfg = readCfg();
+  if (!cfg.baseUrl || !cfg.apiKey) { el.textContent = '⚠️ 请先填写 API 配置'; el.style.color = '#b45309'; return; }
+  if (currentPlatform === 'qwen') {
+    el.textContent = '⏳ 测试代理连通性...'; el.style.color = '#1d4ed8';
+  } else {
+    el.textContent = '⏳ 测试中...'; el.style.color = '#1d4ed8';
+  }
+  try {
+    //  Agnes 不一定支持 chat，测生图/模型列表可能更稳；这里统一用 chat 探活
+    const testModel = currentPlatform === 'agnes' ? (cfg.imageModel || 'agnes-image-2.1-flash') : (cfg.textModel || 'qwen3.7-max');
+    const res = await fetch(`${cfg.baseUrl}/chat/completions`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${cfg.apiKey}` },
+      body: JSON.stringify({ model: testModel, messages: [{ role: 'user', content: 'hi' }], max_tokens: 5 })
+    });
+    if (res.ok) { el.textContent = '✅ 连接正常'; el.style.color = '#16a34a'; }
+    else { el.textContent = `⚠️ 接口 ${res.status}`; el.style.color = '#b45309'; }
+  } catch (e) {
+    el.textContent = currentPlatform === 'qwen' ? '❌ 连接失败，请确认 proxy.py 已启动' : '❌ 连接失败（可能 CORS 或网络）';
+    el.style.color = '#dc2626';
+  }
+}
+
+/* ===================== 生成流水线 ===================== */
+async function startGenerate() {
+  if (isGenerating) return;
+  if (!uploadedImageData) { toast('请先上传手绘图', 'warn'); return; }
+  const cfg = readCfg();
+  if (!cfg.baseUrl || !cfg.apiKey || !cfg.imageModel) {
+    toast(`请先在「模型配置」填写 ${currentPlatform === 'agnes' ? 'Agnes' : '千问代理'} 信息`, 'warn');
+    switchTab('config');
+    return;
+  }
+  if (currentPlatform === 'qwen' && (!cfg.visionModel || !cfg.textModel)) {
+    toast('千问代理模式需填写视觉模型和文本模型', 'warn'); switchTab('config'); return;
+  }
+
+  isGenerating = true;
+  switchTab('result');
+  addLog('开始生成流程... 当前平台：' + (currentPlatform === 'agnes' ? 'Agnes' : '千问代理'));
+
+  let visionResult = '（未启用视觉分析，已直接根据辅助描述生成）';
+
+  try {
+    // Step 1: 视觉分析（仅在千问模式下启用）
+    if (currentPlatform === 'qwen' && visionEnabled) {
+      updateStatus('analyzing', 10);
+      addLog('① 视觉分析手绘图...');
+      try {
+        visionResult = await callVisionAPI(uploadedImageData);
+        document.getElementById('vision-result-text').textContent = visionResult;
+        document.getElementById('vision-result-section').classList.remove('hidden');
+        addLog('✅ 视觉分析完成');
+      } catch (err) {
+        addLog('⚠️ 视觉分析失败，已降级跳过: ' + err.message, 'warn');
+        visionResult = '（视觉分析失败：' + err.message + '。请确认 proxy.py 已启动且视觉模型支持图片输入。）';
+      }
+    } else {
+      document.getElementById('vision-result-section').classList.add('hidden');
+    }
+
+    // Step 2: 组装并优化提示词
+    updateStatus('generating', 40);
+    const template = document.getElementById('prompt-template').value || defaultConfig.promptTemplate;
+    const promptRequest = template
+      .replace('{space_description}', document.getElementById('space-desc').value || '食品生产车间')
+      .replace('{special_requirements}', document.getElementById('special-req').value || '无')
+      .replace('{actual_dimensions}', document.getElementById('dimensions').value || '15m x 8m')
+      .replace('{cleanliness_zones}', document.getElementById('clean-zones').value || '原料区-一般作业区，加工区-准清洁区')
+      .replace('{vision_result}', visionResult);
+
+    addLog('② 优化提示词...');
+    if (currentPlatform === 'qwen') {
+      cadPrompt = await callTextAPI(`请根据以下信息，生成一份完整、专业的CAD生图提示词：\n\n${promptRequest}`);
+    } else {
+      // Agnes 没有文本模型，直接喂模板
+      cadPrompt = promptRequest;
+      addLog('Agnes 模式跳过文本优化，直接输出完整提示词');
+    }
+    document.getElementById('cad-prompt-text').textContent = cadPrompt;
+    document.getElementById('cad-prompt-section').classList.remove('hidden');
+    addLog('✅ 提示词准备完成');
+    updateStatus('image_gen', 70);
+
+    // Step 3: 生图（不再截断，完整提示词喂给生图模型）
+    addLog('③ 生成CAD图纸...');
+    const img = await callImageGenAPI(cadPrompt);
+    generatedImageData = img.url;
+    generatedImageIsBlob = false;
+
+    document.getElementById('generated-img').src = img.url;
+    document.getElementById('result-image-section').classList.remove('hidden');
+    addLog('✅ CAD图纸生成完成');
+    updateStatus('completed', 100);
+  } catch (err) {
+    addLog('❌ 错误: ' + err.message, 'err');
+    updateStatus('error', 0);
+    toast('生成失败: ' + err.message, 'err');
+  }
+  isGenerating = false;
+}
+
+/* ===================== 复制 / 下载 / 重生成 ===================== */
+function copyPrompt() {
+  if (!cadPrompt) return;
+  navigator.clipboard.writeText(cadPrompt).then(
+    () => toast('提示词已复制', 'ok'),
+    () => {
+      const ta = document.createElement('textarea');
+      ta.value = cadPrompt; document.body.appendChild(ta); ta.select();
+      document.execCommand('copy'); document.body.removeChild(ta);
+      toast('提示词已复制', 'ok');
+    }
+  );
+}
+
+async function downloadImage() {
+  if (!generatedImageData) return;
+  const filename = `CAD图纸_${Date.now()}.png`;
+  // data URL 直接下载
+  if (generatedImageData.startsWith('data:')) {
+    const link = document.createElement('a');
+    link.href = generatedImageData; link.download = filename; link.click();
+    addLog('图纸已下载'); return;
+  }
+  // 远程 url：尝试 fetch blob（可能因 CORS 失败）
+  try {
+    const res = await fetch(generatedImageData, { mode: 'cors' });
+    if (!res.ok) throw new Error('fetch ' + res.status);
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url; link.download = filename; link.click();
+    URL.revokeObjectURL(url);
+    addLog('图纸已下载');
+  } catch (e) {
+    window.open(generatedImageData, '_blank');
+    toast('已打开新窗口，请右键保存图片（CORS 限制）', 'warn');
+  }
+}
+
+function regenerate() {
+  if (!uploadedImageData) return;
+  startGenerate();
+}
+
+/* ===================== 初始化 ===================== */
+loadConfig();
+</script>
+</body>
+</html>

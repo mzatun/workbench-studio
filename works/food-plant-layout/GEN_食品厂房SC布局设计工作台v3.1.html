@@ -1,0 +1,1944 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>食品厂房 SC 布局设计工作台 v3.1 (工程制图版)</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+:root{
+  --bg:#eef2f6; --paper:#ffffff; --panel:#ffffff; --line:#cbd5e1; --ink:#0f172a; --muted:#64748b;
+  --accent:#1d4ed8; --accent-soft:#dbeafe; --green:#15803d; --warn:#d97706; --danger:#dc2626;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;overscroll-behavior:none;
+  font:13px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+.app{display:grid;grid-template-rows:auto minmax(0,1fr) 28px;grid-template-columns:248px minmax(0,1fr) 320px;height:100vh;height:100dvh;user-select:none}
+input,textarea,select{user-select:text}
+
+/* Header */
+header{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:7px 12px;background:var(--panel);border-bottom:1px solid var(--line);z-index:10}
+.brand{display:flex;flex-direction:column;margin-right:6px;line-height:1.2}
+.brand b{font-size:14px;color:var(--ink);letter-spacing:.3px}
+.brand span{color:var(--muted);font-size:11px}
+.grp{display:flex;align-items:center;gap:2px;padding:2px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.btn{border:0;background:transparent;padding:5px 9px;border-radius:6px;cursor:pointer;white-space:nowrap;font-size:12px;transition:background .15s}
+.btn:hover{background:#f1f5f9}
+.btn.on{background:var(--ink);color:#fff}
+.btn.chip.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.btn.primary{background:var(--accent);color:#fff;font-weight:500}
+.btn.primary:hover{background:#1e40af}
+.btn.ai{background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff;font-weight:500}
+.btn.ai:hover{opacity:.92}
+.btn.danger{color:var(--danger)}
+.spacer{flex:1}
+
+/* Segmented 2D/3D */
+.seg{position:relative;padding:2px}
+.seg .btn{position:relative;z-index:1;width:72px;text-align:center}
+.seg .btn.active-seg{background:var(--accent);color:#fff;font-weight:600}
+body.m3d .only2d,body:not(.m3d) .only3d{display:none!important}
+
+/* Sidebars */
+aside{background:var(--panel);overflow-y:auto;overflow-x:hidden;border-right:1px solid var(--line)}
+aside.right{border-right:0;border-left:1px solid var(--line)}
+.app.hide-lib{grid-template-columns:0 minmax(0,1fr) 320px}
+.app.hide-panel{grid-template-columns:248px minmax(0,1fr) 0}
+.app.hide-lib.hide-panel{grid-template-columns:0 minmax(0,1fr) 0}
+.app.hide-lib aside.lib,.app.hide-panel aside.right{overflow:hidden;border:0}
+
+.lib-search{padding:8px 10px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel);z-index:2}
+.lib-search input{width:100%;padding:6px 9px;border:1px solid var(--line);border-radius:6px;font-size:12px;outline:none}
+.lib-search input:focus{border-color:var(--accent)}
+.lib h4{margin:0;padding:10px 12px 5px;font-size:11px;color:var(--muted);font-weight:700;letter-spacing:.6px;background:var(--panel)}
+.lib-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0 10px 8px}
+.item{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 4px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:grab;transition:border-color .15s,transform .15s}
+.item:hover{border-color:var(--accent);transform:translateY(-1px)}
+.item svg{width:52px;height:38px}
+.item b{font-weight:500;font-size:11px;text-align:center;line-height:1.2}
+.item small{color:var(--muted);font-size:10px}
+#ghost{position:fixed;left:0;top:0;z-index:50;pointer-events:none;opacity:.85;transform:translate(-50%,-50%);filter:drop-shadow(0 4px 10px rgba(0,0,0,.25))}
+#ghost svg{width:100%;height:100%;display:block;overflow:visible}
+
+/* Main Stage */
+main{position:relative;overflow:hidden;background:var(--paper)}
+#plan{width:100%;height:100%;display:block;touch-action:none;cursor:default}
+#plan.panning{cursor:grabbing}
+#plan.tool-wall,#plan.tool-measure,#plan.tool-flow,#plan.tool-calib{cursor:crosshair}
+#plan.tool-demolish .wall{cursor:pointer}
+#plan.tool-demolish .wall:hover{fill:#f97316!important;fill-opacity:.45!important}
+#plan .furn{cursor:move}
+#plan.theme-dark{background:#111827}
+
+#view3d{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .3s ease;background:#dde4ec}
+main.is3d #view3d{opacity:1;visibility:visible}
+main.is3d #plan{opacity:0;pointer-events:none}
+#view3d canvas{display:block;width:100%;height:100%;outline:none}
+#labels3d{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:2}
+.lbl3d{position:absolute;transform:translate(-50%,-50%);background:rgba(255,255,255,.9);border:1px solid #cbd5e1;color:#0f172a;
+  font-size:11px;font-weight:600;padding:2px 7px;border-radius:10px;white-space:nowrap;box-shadow:0 2px 6px rgba(15,23,42,.1)}
+.lbl3d small{font-weight:400;color:#64748b;margin-left:3px}
+
+.scalebar{position:absolute;left:14px;bottom:12px;background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:11px;pointer-events:none;z-index:4}
+.scalebar .bar{height:5px;border:1.5px solid var(--ink);border-top:0;margin-top:2px}
+.modehint{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:rgba(15,23,42,.88);color:#fff;padding:6px 14px;border-radius:20px;font-size:12px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:5;white-space:nowrap}
+.modehint.show{opacity:1}
+#hint3d{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:rgba(15,23,42,.82);color:#fff;border-radius:20px;padding:5px 14px;font-size:12px;z-index:3;pointer-events:none;white-space:nowrap}
+
+/* Floating toolbar */
+#fab{position:absolute;left:50%;bottom:14px;transform:translate(-50%,12px);display:flex;align-items:center;gap:4px;padding:5px 8px;
+  background:rgba(255,255,255,.97);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(15,23,42,.15);
+  z-index:6;opacity:0;visibility:hidden;transition:.2s}
+#fab.show{opacity:1;visibility:visible;transform:translate(-50%,0)}
+#fab .name{padding:0 6px;font-weight:600;font-size:12px;max-width:11em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Right Panel */
+#panel section{padding:12px 14px;border-bottom:1px solid var(--line)}
+#panel h3{margin:0 0 8px;font-size:13px;display:flex;align-items:center;justify-content:space-between}
+#panel h3 small{color:var(--muted);font-weight:400;font-size:11px}
+table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+td{padding:4px 2px;border-bottom:1px dashed #e2e8f0}
+td.r{text-align:right}
+tr.click{cursor:pointer}
+tr.click:hover td{background:#f8fafc}
+.sw{display:inline-block;width:11px;height:11px;border-radius:3px;border:1px solid rgba(0,0,0,.18);vertical-align:-1px;margin-right:5px}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.form label{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--muted)}
+.form label.full{grid-column:1/-1}
+.form input,.form select{border:1px solid var(--line);border-radius:6px;padding:5px 7px;background:#fff;font-size:12px;width:100%}
+.actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.actions .btn{border:1px solid var(--line);background:#fff}
+
+.zones{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.zone-btn{display:flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:#fff;cursor:pointer;text-align:left;font-size:12px}
+.zone-btn.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft);font-weight:600}
+.zone-btn i{width:18px;height:18px;border-radius:4px;border:1px solid rgba(0,0,0,.15);flex:none}
+
+/* SC Audit Checklist */
+.audit-list{display:flex;flex-direction:column;gap:6px}
+.audit-item{display:flex;gap:7px;align-items:flex-start;padding:7px 9px;border-radius:8px;font-size:11.5px;line-height:1.4;border:1px solid transparent}
+.audit-item.ok{background:#f0fdf4;border-color:#bbf7d0;color:#166534}
+.audit-item.warn{background:#fefce8;border-color:#fde68a;color:#854d0e}
+.audit-item.err{background:#fef2f2;border-color:#fecaca;color:#991b1b}
+
+/* Footer */
+footer{grid-column:1/-1;display:flex;gap:14px;align-items:center;padding:0 12px;background:var(--panel);border-top:1px solid var(--line);color:var(--muted);font-size:11px;white-space:nowrap;overflow:hidden}
+footer b{color:var(--ink);font-weight:600}
+
+/* Modals */
+.modal-mask{position:fixed;inset:0;background:rgba(15,23,42,.5);backdrop-filter:blur(2px);display:none;align-items:center;justify-content:center;z-index:100;padding:16px}
+.modal-mask.open{display:flex}
+.modal{background:#fff;border-radius:16px;width:min(760px,100%);max-height:90vh;display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(0,0,0,.25);overflow:hidden}
+.modal-head{padding:14px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+.modal-head h3{margin:0;font-size:15px}
+.modal-body{padding:18px 20px;overflow-y:auto;flex:1}
+.modal-foot{padding:12px 20px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px;background:#f8fafc}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.tab-btn{padding:8px 14px;border:0;background:transparent;cursor:pointer;font-size:13px;color:var(--muted);border-bottom:2px solid transparent}
+.tab-btn.on{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+.tab-pane{display:none}
+.tab-pane.on{display:block}
+.drop-area{border:2px dashed var(--line);border-radius:10px;padding:20px;text-align:center;cursor:pointer;background:#f8fafc;transition:.2s}
+.drop-area:hover{border-color:var(--accent);background:#eff6ff}
+.info-note{padding:10px 12px;border-radius:8px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af;font-size:12px;line-height:1.5;margin-bottom:12px}
+
+#toast{position:fixed;left:50%;bottom:54px;transform:translateX(-50%) translateY(16px);background:var(--ink);color:#fff;padding:8px 16px;border-radius:8px;font-size:12px;opacity:0;transition:.25s;pointer-events:none;z-index:200}
+#toast.show{opacity:1;transform:translateX(-50%)}
+
+#roomList3d{padding:6px 10px;display:grid;grid-template-columns:1fr 1fr;gap:4px}
+#roomList3d button{border:1px solid var(--line);background:#fff;padding:5px 7px;border-radius:6px;cursor:pointer;text-align:left;font-size:11px}
+#roomList3d button:hover{background:#f1f5f9}
+
+@media (max-width:1024px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  main,aside.lib,aside.right{grid-row:2;grid-column:1}
+  aside.lib,aside.right{position:relative;z-index:8;width:min(300px,85vw);transition:transform .25s ease}
+  aside.lib{justify-self:start;transform:translateX(-110%)}
+  aside.right{justify-self:end;transform:translateX(110%)}
+  aside.open{transform:none;box-shadow:0 0 24px rgba(0,0,0,.18)}
+}
+</style>
+</head>
+<body>
+<div class="app" id="appRoot">
+  <header>
+    <div class="grp">
+      <button class="btn chip on" id="tgLib">◧ 素材库</button>
+      <button class="btn chip on" id="tgPanel">合规/属性 ◨</button>
+    </div>
+    <div class="brand">
+      <b>食品厂房 SC 布局设计工作台 v3.1</b>
+      <span id="subtitle">27800 × 11600 mm · GB 14881 工程制图</span>
+    </div>
+
+    <div class="grp seg" id="viewSeg">
+      <button class="btn active-seg" data-view="2d">2D 平面</button>
+      <button class="btn" data-view="3d">3D 实景</button>
+    </div>
+
+    <div class="grp only2d" id="tools">
+      <button class="btn on" data-tool="select" title="选择/移动/调整 (V)">选择</button>
+      <button class="btn" data-tool="wall" title="点击两点画隔断墙 (W)">画墙</button>
+      <button class="btn" data-tool="flow" title="绘制人流/物流线 (L)">流线</button>
+      <button class="btn" data-tool="measure" title="两点测距 (M)">测量</button>
+      <button class="btn" data-tool="demolish" title="点击墙体拆改 (X)">拆墙</button>
+    </div>
+
+    <div class="grp only2d" id="flowTypeGrp" style="display:none">
+      <button class="btn chip on" data-ftype="people">人流(绿)</button>
+      <button class="btn chip" data-ftype="material">物流(蓝)</button>
+      <button class="btn chip" data-ftype="waste">废弃物(棕)</button>
+    </div>
+
+    <div class="grp only2d" id="themeGrp" title="切换工程制图风格">
+      <button class="btn chip on" data-theme="eng">工程彩图</button>
+      <button class="btn chip" data-theme="cad">CAD蓝线</button>
+      <button class="btn chip" data-theme="dark">AutoCAD黑</button>
+    </div>
+
+    <div class="grp only2d">
+      <button class="btn chip on" id="tgTrace" title="显示/隐藏现场草图垫底">草图</button>
+      <button class="btn" id="zoomOut">−</button>
+      <button class="btn" id="zoomIn">＋</button>
+      <button class="btn" id="fit">适应</button>
+    </div>
+
+    <div class="grp only3d">
+      <button class="btn" id="vIso3d">斜视全屋</button>
+      <button class="btn" id="vTop3d">正俯视</button>
+      <button class="btn chip on" id="tgCut3d">半剖墙 (1.4m)</button>
+      <button class="btn chip on" id="tgLbl3d">房间标签</button>
+    </div>
+
+    <div class="grp">
+      <button class="btn" id="undoBtn">撤销</button>
+      <button class="btn" id="redoBtn">重做</button>
+    </div>
+
+    <div class="spacer"></div>
+
+    <button class="btn ai" id="openAiModal">✨ 现场调研 / AI规划</button>
+    <button class="btn primary" id="exportA3">📤 导出A3施工图</button>
+    <div class="grp">
+      <button class="btn" id="exportJson">存JSON</button>
+      <button class="btn" id="importJson">读JSON</button>
+    </div>
+    <input type="file" id="jsonFileIn" accept=".json" hidden>
+  </header>
+
+  <aside class="lib" id="asideLib">
+    <div id="lib3d" class="only3d">
+      <h4>点击房间飞跃定位 (3D)</h4>
+      <div id="roomList3d"></div>
+    </div>
+    <div class="lib-search">
+      <input type="text" id="libSearch" placeholder="搜索素材：传递窗、风淋、A1、货架...">
+    </div>
+    <div id="libContent"></div>
+  </aside>
+
+  <main id="stage">
+    <svg id="plan" class="tool-select" font-family="-apple-system,'PingFang SC','Microsoft YaHei',sans-serif">
+      <defs id="defs"></defs>
+      <g id="gGrid"></g>
+      <g id="gTrace"></g>
+      <g id="gRooms"></g>
+      <g id="gAxis" pointer-events="none"></g>
+      <g id="gFurn"></g>
+      <g id="gWalls"></g>
+      <g id="gFlows"></g>
+      <g id="gLabels" pointer-events="none"></g>
+      <g id="gDims" pointer-events="none"></g>
+      <g id="gMeasure" pointer-events="none"></g>
+      <g id="gSel"></g>
+    </svg>
+    <div id="view3d">
+      <div id="labels3d"></div>
+      <div id="hint3d">左键旋转 · 右键平移 · 滚轮缩放 · 点击左侧房间快速飞跃定位</div>
+    </div>
+    <div class="scalebar"><span id="sbText">1 m</span><div class="bar" id="sbBar"></div></div>
+    <div class="modehint" id="modehint"></div>
+    <div id="fab"></div>
+  </main>
+
+  <aside class="right" id="asidePanel">
+    <div id="panel"></div>
+  </aside>
+
+  <footer>
+    <span>X <b id="cx">—</b></span>
+    <span>Y <b id="cy">—</b></span>
+    <span>比例 <b id="ratio">—</b></span>
+    <span id="hoverInfo"></span>
+    <span class="spacer"></span>
+    <span id="tip">工程制图规范：双线空心墙体 · 轴线编号 · 标高 ±0.000 · 导出支持标准 A3 施工图框</span>
+  </footer>
+</div>
+
+<!-- 现场调研与 AI 规划模态框 -->
+<div class="modal-mask" id="aiModalMask">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>🏭 现场调研采集 & AI 辅助 SC 规划</h3>
+      <button class="btn" id="closeAiModal">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="tabs" id="modalTabs">
+        <button class="tab-btn on" data-tab="survey">1. 现场草图垫底与项目信息</button>
+        <button class="tab-btn" data-tab="gridgen">2. 快速轴网与厂房初始化</button>
+        <button class="tab-btn" data-tab="aiconfig">3. AI 模型配置与一键生成</button>
+      </div>
+
+      <div class="tab-pane on" id="pane-survey">
+        <div class="info-note">
+          <b>现场工作流建议</b>：去工厂现场调研时，上传手绘草图或物业平面图作为「垫底参考」，用两点定标尺校准真实毫米比例；回到办公室即可精细调整并导出标准 A3 施工图。
+        </div>
+        <div class="form" style="margin-bottom:12px">
+          <label>企业/项目名称<input id="projName" value="XX食品有限公司新建车间项目"></label>
+          <label>食品类别 (SC类别)<input id="foodCat" value="淀粉及淀粉制品"></label>
+          <label>车间总长 (mm)<input type="number" id="projW" value="27800"></label>
+          <label>车间总宽 (mm)<input type="number" id="projH" value="11600"></label>
+          <label class="full">工艺与现场特殊要求<input id="projReq" value="划分十万级清洁作业区（内包间）、准清洁区（搅拌/粉碎/配料）、一般作业区，设置更衣/手消/风淋缓冲与紫外线传递窗"></label>
+        </div>
+
+        <div class="drop-area" id="traceDrop">
+          <div id="traceHint">📷 点击或拖拽上传现场手绘草图 / 原始平面图（JPG/PNG）作为画布垫底</div>
+          <input type="file" id="traceFileIn" accept="image/*" hidden>
+        </div>
+        <div id="traceControls" style="display:none;margin-top:10px;padding:10px;background:#f8fafc;border:1px solid var(--line);border-radius:8px">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <label style="font-size:12px">底图透明度 <input type="range" id="traceOpacity" min="0.05" max="0.8" step="0.05" value="0.28"></label>
+            <button class="btn primary" id="startCalibBtn">📏 两点定标尺校准尺寸</button>
+            <button class="btn danger" id="clearTraceBtn">移除底图</button>
+          </div>
+          <div style="font-size:11px;color:var(--muted);margin-top:6px">点击「两点定标尺」后，在画布底图上依次点击某段已知墙体的两端并输入真实毫米长度，即可自动对齐比例。</div>
+        </div>
+      </div>
+
+      <div class="tab-pane" id="pane-gridgen">
+        <div class="info-note">
+          输入实测长宽与柱距，一键生成带外墙与结构柱网的空白厂房，或恢复内置的 SC 示范厂房。
+        </div>
+        <div class="form">
+          <label>厂房总长 X (mm)<input type="number" id="genW" value="24000" step="100"></label>
+          <label>厂房总宽 Y (mm)<input type="number" id="genH" value="12000" step="100"></label>
+          <label>X向柱距 (mm)<input type="number" id="genPx" value="6000" step="100"></label>
+          <label>Y向柱距 (mm)<input type="number" id="genPy" value="6000" step="100"></label>
+        </div>
+        <div class="actions" style="margin-top:14px">
+          <button class="btn primary" id="runGridGen">🏗️ 生成空白柱网厂房</button>
+          <button class="btn" id="loadDemoSc">📋 恢复 SC 示范厂房 (27.8m×11.6m)</button>
+        </div>
+      </div>
+
+      <div class="tab-pane" id="pane-aiconfig">
+        <div class="info-note">
+          <b>v3.1 AI 矢量规划引擎</b>：AI 基于草图与需求输出标准化 <b>JSON 空间布局</b>，由本工作台以工程 CAD 精度渲染，支持后续拖拽精修。
+        </div>
+        <div class="form">
+          <label>接口 Base URL (OpenAI 兼容)<input id="aiBaseUrl" placeholder="例如 https://dashscope.aliyuncs.com/compatible-mode/v1"></label>
+          <label>API Key (仅存本地浏览器)<input type="password" id="aiApiKey" placeholder="sk-..."></label>
+          <label>视觉/规划模型名<input id="aiModel" value="qwen-vl-plus"></label>
+          <label>纯文本规划模型 (无底图时)<input id="aiTextModel" value="qwen-max"></label>
+        </div>
+        <div class="actions" style="margin-top:14px">
+          <button class="btn" id="saveAiCfg">💾 保存接口配置</button>
+          <button class="btn ai" id="runAiPlan">✨ 调用 AI 生成矢量布局 JSON</button>
+        </div>
+        <div id="aiStatusLog" style="margin-top:10px;font-size:12px;color:var(--muted);white-space:pre-wrap;max-height:140px;overflow:auto;background:#f8fafc;padding:8px;border-radius:6px;display:none"></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" id="closeAiModalFoot">完成</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-mask" id="calibModalMask">
+  <div class="modal" style="width:360px">
+    <div class="modal-head"><h3>📏 输入该线段实际长度</h3></div>
+    <div class="modal-body">
+      <div class="form">
+        <label class="full">现场实测长度 (mm)<input type="number" id="calibRealMm" value="11600" min="100"></label>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" id="calibCancel">取消</button>
+      <button class="btn primary" id="calibApply">确认缩放对齐</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* =====================================================================
+ * 1. 核心数据模型、工程主题与 SC 示范厂房
+ * ===================================================================== */
+const STORE_KEY = 'sc-cad-studio-v31';
+const AI_CFG_KEY = 'sc-cad-ai-cfg-v3';
+const PX_MM = 25.4 / 96;
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let _uid = 1;
+const uid = (p='id') => p + Date.now().toString(36) + (_uid++);
+
+// 工程洁净区定义（对标专业施工图：清透低饱和底色，不抢工程线条）
+const ZONES = {
+  clean:   { name:'清洁作业区', grade:'十万级', ach:'≥15', pa:'≥10', color:'#e0f2fe', border:'#0284c7', floor3d:'#cfe9f7' },
+  quasi:   { name:'准清洁作业区', grade:'十万级/准清洁', ach:'≥12', pa:'≥5', color:'#fef9e7', border:'#b45309', floor3d:'#f6ecd0' },
+  general: { name:'一般作业区', grade:'一般操作区', ach:'≥6', pa:'-', color:'#f1f5f9', border:'#64748b', floor3d:'#e2e8f0' },
+  aux:     { name:'辅助/检验区', grade:'一般操作区', ach:'≥6', pa:'-', color:'#f8fafc', border:'#94a3b8', floor3d:'#e9eef5' }
+};
+
+// 三套专业工程制图视觉主题
+const THEMES = {
+  eng: {
+    bg:'#ffffff', gridMajor:'#e5e7eb', gridMinor:'#f3f4f6',
+    wallExtFill:'url(#hatch-ext-eng)', wallExtStroke:'#1e293b', wallIntFill:'#e2e8f0', wallIntStroke:'#334155',
+    pillarFill:'#64748b', pillarStroke:'#0f172a',
+    axis:'#15803d', dim:'#15803d', text:'#1e293b', subText:'#475569', elev:'#15803d',
+    equipStroke:'#475569', equipFill:'#fef3c7', doorStroke:'#0369a1', rackStroke:'#b45309',
+    showZoneFill:true
+  },
+  cad: {
+    bg:'#ffffff', gridMajor:'#eff6ff', gridMinor:'#f8fafc',
+    wallExtFill:'url(#hatch-ext-cad)', wallExtStroke:'#0055cc', wallIntFill:'#ffffff', wallIntStroke:'#0055cc',
+    pillarFill:'#dbeafe', pillarStroke:'#0055cc',
+    axis:'#0284c7', dim:'#0055cc', text:'#003d99', subText:'#0284c7', elev:'#0284c7',
+    equipStroke:'#0055cc', equipFill:'#ffffff', doorStroke:'#0284c7', rackStroke:'#0055cc',
+    showZoneFill:false
+  },
+  dark: {
+    bg:'#0f172a', gridMajor:'#1e293b', gridMinor:'#172033',
+    wallExtFill:'url(#hatch-ext-dark)', wallExtStroke:'#e2e8f0', wallIntFill:'#1e293b', wallIntStroke:'#94a3b8',
+    pillarFill:'#334155', pillarStroke:'#f8fafc',
+    axis:'#22c55e', dim:'#4ade80', text:'#f8fafc', subText:'#94a3b8', elev:'#4ade80',
+    equipStroke:'#facc15', equipFill:'rgba(250,204,21,0.06)', doorStroke:'#38bdf8', rackStroke:'#fbbf24',
+    showZoneFill:false
+  }
+};
+const curTheme = () => THEMES[state.meta.theme || 'eng'] || THEMES.eng;
+
+const LIB = [
+  { cat:'建筑与门窗', items:[
+    ['pillar',   '结构柱',       400,  400, '#94a3b8'],
+    ['door_a1',  'A1 单开门',    900,  240, '#e0f2fe'],
+    ['door_a2',  'A2 双开门',   1500,  240, '#e0f2fe'],
+    ['door_m1',  'M1 卷帘门',   2400,  240, '#cbd5e1'],
+    ['win_fix',  '内倾45°窗',   1600,  200, '#bae6fd'],
+    ['elevator', '货梯/电梯井', 3000, 3000, '#f8fafc'],
+    ['stairs',   '楼梯间',      2200, 4600, '#f8fafc'],
+  ]},
+  { cat:'卫生与更衣缓冲', items:[
+    ['shoe_cab',   '换鞋柜',       1200, 400, '#fef3c7'],
+    ['locker',     '更衣柜',       1500, 500, '#fef3c7'],
+    ['hand_wash',  '非手动洗手池',  800, 500, '#e0f2fe'],
+    ['dryer_hand', '感应干手器',    320, 220, '#f1f5f9'],
+    ['hand_san',   '手消池/器',     500, 450, '#dcfce7'],
+    ['air_shower', '单人风淋室',   1200,1000, '#dbeafe'],
+    ['air_shower', '双人风淋室',   1400,2000, '#dbeafe'],
+    ['boot_wash',  '鞋靴消毒池',   1200, 800, '#cffafe'],
+  ]},
+  { cat:'洁净隔离与防虫', items:[
+    ['uv_pass',   '紫外线传递窗', 800, 500, '#fee2e2'],
+    ['pass_box',  '普通传递窗',   800, 400, '#e0f2fe'],
+    ['air_curtain','防虫风幕机', 1200, 220, '#f1f5f9'],
+    ['fly_trap',  '粘捕灭蝇灯',   600, 180, '#fef08a'],
+    ['rat_board', '防鼠挡板',     900,  80, '#fca5a5'],
+    ['drain',     '带水封地漏',   320, 320, '#e2e8f0'],
+  ]},
+  { cat:'生产加工设备', items:[
+    ['work_table', '不锈钢工作台', 1800, 800, '#f1f5f9'],
+    ['mixer',      '搅拌/混合机',  1200,1200, '#fef3c7'],
+    ['crusher',    '粉碎机',       1000, 900, '#fef3c7'],
+    ['packer',     '内包/灌装机',  1600,1100, '#fef3c7'],
+    ['metal_det',  '金属检测机',   1400, 700, '#fef3c7'],
+    ['wash_sink',  '三联清洗槽',   1800, 650, '#e0f2fe'],
+    ['rack',       '托盘/成品货架',2400, 700, '#fef9c3'],
+  ]},
+  { cat:'检验与专间设施', items:[
+    ['additive_cab','添加剂专柜(双锁)',1000,500,'#fecaca'],
+    ['sample_cab',  '留样柜',          900, 550,'#e2e8f0'],
+    ['lab_bench',   '化验实验台',     2400, 750,'#f1f5f9'],
+    ['ozone_gen',   '臭氧消毒机',      500, 400,'#e0e7ff'],
+    ['ac_unit',     '洁净空调机组',   1200, 700,'#f1f5f9'],
+  ]}
+];
+
+function demoScState() {
+  const W = 27800, H = 11600, TE = 240, TI = 120;
+  const walls = [
+    // 外墙 240mm
+    {id:uid('w'), x0:0, y0:0, x1:W, y1:TE, type:'e'},
+    {id:uid('w'), x0:0, y0:H-TE, x1:W, y1:H, type:'e'},
+    {id:uid('w'), x0:0, y0:TE, x1:TE, y1:H-TE, type:'e'},
+    {id:uid('w'), x0:W-TE, y0:TE, x1:W, y1:H-TE, type:'e'},
+    // 上排彩钢板内隔断 120mm
+    {id:uid('w'), x0:TE, y0:4800, x1:W-TE, y1:4800+TI, type:'n'},
+    {id:uid('w'), x0:3916, y0:TE, x1:3916+TI, y1:4800, type:'n'},
+    {id:uid('w'), x0:7800, y0:TE, x1:7800+TI, y1:4800, type:'n'},
+    {id:uid('w'), x0:13690, y0:TE, x1:13690+TI, y1:4800, type:'n'},
+    {id:uid('w'), x0:23690, y0:TE, x1:23690+TI, y1:H-TE, type:'n'},
+    // 更衣缓冲隔间
+    {id:uid('w'), x0:7920, y0:3300, x1:13690, y1:3300+TI, type:'n'},
+    {id:uid('w'), x0:9100, y0:3420, x1:9100+TI, y1:4800, type:'n'},
+    {id:uid('w'), x0:10300, y0:3420, x1:10300+TI, y1:4800, type:'n'},
+    {id:uid('w'), x0:11500, y0:3420, x1:11500+TI, y1:4800, type:'n'},
+    {id:uid('w'), x0:12600, y0:3420, x1:12600+TI, y1:4800, type:'n'},
+    // 右侧上区
+    {id:uid('w'), x0:23810, y0:1500, x1:W-TE, y1:1500+TI, type:'n'},
+    // 下排通道墙与各功能间
+    {id:uid('w'), x0:6200, y0:6530, x1:23690, y1:6530+TI, type:'n'},
+    {id:uid('w'), x0:6200, y0:6650, x1:6200+TI, y1:H-TE, type:'n'},
+    {id:uid('w'), x0:9700, y0:6650, x1:9700+TI, y1:H-TE, type:'n'},
+    {id:uid('w'), x0:18144, y0:6650, x1:18144+TI, y1:H-TE, type:'n'},
+    {id:uid('w'), x0:20144, y0:6530, x1:20144+TI, y1:H-TE, type:'n'},
+    {id:uid('w'), x0:22060, y0:6530, x1:22060+TI, y1:H-TE, type:'n'},
+    {id:uid('w'), x0:18264, y0:9380, x1:20144, y1:9380+TI, type:'n'},
+    // 右侧下区
+    {id:uid('w'), x0:23810, y0:6880, x1:W-TE, y1:6880+TI, type:'n'},
+    {id:uid('w'), x0:25750, y0:4920, x1:25750+TI, y1:6880, type:'n'},
+    {id:uid('w'), x0:23810, y0:9380, x1:W-TE, y1:9380+TI, type:'n'},
+    {id:uid('w'), x0:25750, y0:9500, x1:25750+TI, y1:H-TE, type:'n'},
+  ];
+
+  const R = (x0,y0,x1,y1) => [[x0,y0],[x1,y0],[x1,y1],[x0,y1]];
+  const rooms = [
+    {id:'rm1', name:'外包间(上)',   zone:'quasi',   poly:R(240,240,3916,4800)},
+    {id:'rm2', name:'内包间(上)',   zone:'clean',   poly:R(4036,240,7800,4800)},
+    {id:'rm3', name:'搅拌间(左)',   zone:'quasi',   poly:R(7920,240,13690,3300)},
+    {id:'rm4', name:'手消间',       zone:'quasi',   poly:R(7920,3420,9100,4800)},
+    {id:'rm5', name:'更衣间',       zone:'general', poly:R(9220,3420,10300,4800)},
+    {id:'rm6', name:'换鞋间',       zone:'general', poly:R(10420,3420,11500,4800)},
+    {id:'rm7', name:'搅拌间(右)',   zone:'quasi',   poly:R(13810,240,23690,4800)},
+    {id:'rm8', name:'清洗间',       zone:'quasi',   poly:R(23810,240,27560,1500)},
+    {id:'rm9', name:'粉碎间',       zone:'quasi',   poly:R(23810,1620,27560,4800)},
+    {id:'rm10',name:'外包间(下)',   zone:'quasi',   poly:R(6320,6650,9700,11360)},
+    {id:'rm11',name:'内包间(下)',   zone:'clean',   poly:R(9820,6650,18144,11360)},
+    {id:'rm12',name:'拆包间(下)',   zone:'general', poly:R(18264,6650,20144,9380)},
+    {id:'rm13',name:'工具清洗间',   zone:'quasi',   poly:R(18264,9500,20144,11360)},
+    {id:'rm14',name:'楼梯间',       zone:'aux',     poly:R(20264,6650,22060,11360)},
+    {id:'rm15',name:'拆包间(右)',   zone:'general', poly:R(23810,4920,25750,6880)},
+    {id:'rm16',name:'配料间',       zone:'quasi',   poly:R(25870,4920,27560,6880)},
+    {id:'rm17',name:'原料暂存仓',   zone:'general', poly:R(23810,7000,27560,9380)},
+    {id:'rm18',name:'粉尘收集间',   zone:'aux',     poly:R(23810,9500,25750,11360)},
+    {id:'rm19',name:'食品添加剂仓', zone:'general', poly:R(25870,9500,27560,11360)},
+    {id:'rm20',name:'公共物流通道', zone:'general', poly:R(240,4920,23690,6530)},
+  ];
+
+  const furniture = [
+    // 结构柱网
+    ...[3916,7800,11716,15700,19700,23690].flatMap(x => [200, 6500, 11300].map(y => ({id:uid('f'),type:'pillar',name:'结构柱',cx:x,cy:y,w:400,d:400,rot:0,color:'#94a3b8'}))),
+    // 电梯井、楼梯
+    {id:uid('f'),type:'elevator',name:'货梯井',cx:2200,cy:9000,w:3000,d:3000,rot:0,color:'#f8fafc'},
+    {id:uid('f'),type:'stairs',name:'楼梯间',cx:21160,cy:9000,w:1700,d:4400,rot:0,color:'#f8fafc'},
+    // 门与传递窗
+    {id:uid('f'),type:'door_a2',name:'A2 双开门',cx:200,cy:3800,w:1500,d:240,rot:90,color:'#e0f2fe'},
+    {id:uid('f'),type:'door_a1',name:'A1 单开门',cx:7860,cy:4100,w:900,d:240,rot:90,color:'#e0f2fe'},
+    {id:uid('f'),type:'door_a2',name:'A2 双开门',cx:13750,cy:2200,w:1500,d:240,rot:90,color:'#e0f2fe'},
+    {id:uid('f'),type:'door_a2',name:'A2 双开门',cx:6260,cy:8600,w:1500,d:240,rot:90,color:'#e0f2fe'},
+    {id:uid('f'),type:'uv_pass',name:'紫外线传递窗',cx:5900,cy:4860,w:800,d:500,rot:0,color:'#fee2e2'},
+    {id:uid('f'),type:'uv_pass',name:'紫外线传递窗',cx:9760,cy:7500,w:800,d:500,rot:90,color:'#fee2e2'},
+    // 卫生缓冲、加工设备、货架、地漏
+    {id:uid('f'),type:'shoe_cab',name:'换鞋柜',cx:10960,cy:3750,w:900,d:380,rot:0,color:'#fef3c7'},
+    {id:uid('f'),type:'locker',name:'更衣柜',cx:9760,cy:3750,w:900,d:420,rot:0,color:'#fef3c7'},
+    {id:uid('f'),type:'hand_wash',name:'非手动洗手池',cx:8510,cy:3750,w:800,d:450,rot:0,color:'#e0f2fe'},
+    {id:uid('f'),type:'air_shower',name:'风淋室',cx:12050,cy:4100,w:1000,d:1100,rot:0,color:'#dbeafe'},
+    {id:uid('f'),type:'packer',name:'内包灌装机',cx:5900,cy:1800,w:1800,d:1100,rot:0,color:'#fef3c7'},
+    {id:uid('f'),type:'work_table',name:'不锈钢工作台',cx:13500,cy:9600,w:2600,d:900,rot:0,color:'#f1f5f9'},
+    {id:uid('f'),type:'packer',name:'内包机',cx:13500,cy:7900,w:2000,d:1100,rot:0,color:'#fef3c7'},
+    {id:uid('f'),type:'mixer',name:'混合搅拌机',cx:17500,cy:2200,w:1500,d:1400,rot:0,color:'#fef3c7'},
+    {id:uid('f'),type:'mixer',name:'均质搅拌机',cx:20500,cy:2200,w:1500,d:1400,rot:0,color:'#fef3c7'},
+    {id:uid('f'),type:'crusher',name:'粉碎机',cx:25700,cy:3100,w:1200,d:1000,rot:0,color:'#fef3c7'},
+    {id:uid('f'),type:'rack',name:'成品托盘货架',cx:1900,cy:1200,w:2600,d:700,rot:0,color:'#fef9c3'},
+    {id:uid('f'),type:'rack',name:'原料货架',cx:25700,cy:8100,w:2600,d:700,rot:0,color:'#fef9c3'},
+    {id:uid('f'),type:'wash_sink',name:'三联清洗槽',cx:19200,cy:10750,w:1500,d:600,rot:0,color:'#e0f2fe'},
+    {id:uid('f'),type:'additive_cab',name:'添加剂专柜(双锁)',cx:26800,cy:10500,w:1000,d:500,rot:0,color:'#fecaca'},
+    {id:uid('f'),type:'fly_trap',name:'粘捕灭蝇灯',cx:2200,cy:4980,w:600,d:180,rot:0,color:'#fef08a'},
+    {id:uid('f'),type:'drain',name:'地漏',cx:5900,cy:3300,w:320,d:320,rot:0,color:'#e2e8f0'},
+    {id:uid('f'),type:'drain',name:'地漏',cx:16200,cy:9600,w:320,d:320,rot:0,color:'#e2e8f0'},
+  ];
+
+  const flows = [
+    { id:uid('fl'), type:'people', pts:[[11000,5700],[11000,4100],[9800,4100],[8500,4100],[6200,4100],[6200,2600]] },
+    { id:uid('fl'), type:'material', pts:[[25500,8200],[24800,5800],[26600,5800],[20000,5800],[15000,5800],[9780,7500],[7800,8600],[2400,8600]] }
+  ];
+
+  return {
+    meta: { projectName:'XX食品有限公司新建车间项目', foodCategory:'淀粉及淀粉制品', theme:'eng', showTrace:true, traceOpacity:0.28 },
+    trace: null,
+    bounds: { w:W, h:H },
+    axesX: [0, 3916, 7800, 11716, 15700, 19700, 23690, 27800],
+    axesY: [0, 4860, 6590, 11600],
+    walls, demolished: [], rooms, furniture, flows, measures: []
+  };
+}
+
+function emptyGridState(W=24000, H=12000, px=6000, py=6000) {
+  const TE = 240;
+  const walls = [
+    {id:uid('w'), x0:0, y0:0, x1:W, y1:TE, type:'e'},
+    {id:uid('w'), x0:0, y0:H-TE, x1:W, y1:H, type:'e'},
+    {id:uid('w'), x0:0, y0:TE, x1:TE, y1:H-TE, type:'e'},
+    {id:uid('w'), x0:W-TE, y0:TE, x1:W, y1:H-TE, type:'e'},
+  ];
+  const furniture = [], axesX = [], axesY = [];
+  for (let x = 0; x <= W; x += px) axesX.push(x);
+  if (axesX[axesX.length-1] !== W) axesX.push(W);
+  for (let y = 0; y <= H; y += py) axesY.push(y);
+  if (axesY[axesY.length-1] !== H) axesY.push(H);
+  axesX.forEach(x => axesY.forEach(y => {
+    furniture.push({id:uid('f'), type:'pillar', name:'结构柱', cx:Math.max(200,Math.min(W-200,x)), cy:Math.max(200,Math.min(H-200,y)), w:400, d:400, rot:0, color:'#94a3b8'});
+  }));
+  return {
+    meta: { projectName:$('#projName')?.value || '新建食品厂房项目', foodCategory:$('#foodCat')?.value || '食品生产', theme:state?.meta?.theme||'eng', showTrace:true, traceOpacity:0.28 },
+    trace: state?.trace || null,
+    bounds: { w:W, h:H },
+    axesX, axesY, walls, demolished: [],
+    rooms: [{ id:uid('rm'), name:'待划分车间区', zone:'general', poly:[[TE,TE],[W-TE,TE],[W-TE,H-TE],[TE,H-TE]] }],
+    furniture, flows: [], measures: []
+  };
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) {
+      const s = JSON.parse(raw);
+      if (s && Array.isArray(s.walls) && Array.isArray(s.furniture)) {
+        if (!s.axesX) s.axesX = [0, s.bounds.w];
+        if (!s.axesY) s.axesY = [0, s.bounds.h];
+        if (!s.meta.theme) s.meta.theme = 'eng';
+        return s;
+      }
+    }
+  } catch(e) {}
+  return demoScState();
+}
+
+let state = loadState();
+const ui = { tool:'select', flowType:'people', sel:null, wallStart:null, wallCur:null, mA:null, mCur:null, calibA:null, calibB:null, flowDraft:null };
+let view = { x0:0, y0:0, s:0.03 };
+const undoStack = [], redoStack = [];
+const svg = $('#plan');
+
+function saveState() { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch(e) {} }
+const snap = () => JSON.stringify(state);
+function commit(before) { undoStack.push(before); if (undoStack.length > 80) undoStack.shift(); redoStack.length = 0; saveState(); }
+function mutate(fn) { const b = snap(); fn(); commit(b); renderAll(); }
+function undo() { if (!undoStack.length) return toast('没有可撤销的操作'); redoStack.push(snap()); state = JSON.parse(undoStack.pop()); ui.sel = null; saveState(); renderAll(); }
+function redo() { if (!redoStack.length) return; undoStack.push(snap()); state = JSON.parse(redoStack.pop()); ui.sel = null; saveState(); renderAll(); }
+
+const getF = id => state.furniture.find(f => f.id === id);
+const getR = id => state.rooms.find(r => r.id === id);
+const area = poly => Math.abs(poly.reduce((a,p,i)=>{const q=poly[(i+1)%poly.length];return a+p[0]*q[1]-q[0]*p[1];},0))/2/1e6;
+const polyCenter = poly => { const xs=poly.map(p=>p[0]), ys=poly.map(p=>p[1]); return [(Math.min(...xs)+Math.max(...xs))/2, (Math.min(...ys)+Math.max(...ys))/2]; };
+const norm = a => ((Math.round(a)%360)+360)%360;
+
+/* =====================================================================
+ * 2. 专业工程级 SVG 洁净素材图例渲染 (furnSVG)
+ * ===================================================================== */
+function furnSVG(type, w, d, col, themeOverride=null) {
+  const th = themeOverride || curTheme();
+  const isEng = (themeOverride ? themeOverride === THEMES.eng : (state.meta.theme||'eng') === 'eng');
+  const x = -w/2, y = -d/2, m = Math.min(w, d);
+  const stCol = th.equipStroke;
+  const fill = isEng ? (col || th.equipFill) : th.equipFill;
+  const ST = `stroke="${stCol}" stroke-width="0.9" vector-effect="non-scaling-stroke"`;
+  const ST_THIN = `stroke="${stCol}" stroke-width="0.6" vector-effect="non-scaling-stroke"`;
+  const rc = (rx,ry,rw,rh,f=fill,ex='') => `<rect x="${rx}" y="${ry}" width="${Math.max(1,rw)}" height="${Math.max(1,rh)}" fill="${f}" ${ST} ${ex}/>`;
+  const ln = (x1,y1,x2,y2,ex='') => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" ${ST_THIN} ${ex}/>`;
+
+  switch(type) {
+    case 'pillar':
+      return `<rect x="${x}" y="${y}" width="${w}" height="${d}" fill="${th.pillarFill}" stroke="${th.pillarStroke}" stroke-width="1.2" vector-effect="non-scaling-stroke"/>` +
+        `<line x1="${x}" y1="${y}" x2="${x+w}" y2="${y+d}" stroke="${th.pillarStroke}" stroke-width="0.6" vector-effect="non-scaling-stroke" opacity=".5"/>`;
+    case 'door_a1': {
+      const L = w, dc = th.doorStroke;
+      return `<rect x="${x}" y="${y}" width="${w}" height="${d}" fill="${th.bg}" stroke="none"/>` +
+        `<rect x="${x}" y="${-22}" width="${L}" height="44" fill="${th.bg}" stroke="${dc}" stroke-width="1.1" vector-effect="non-scaling-stroke" transform="rotate(-90 ${x} 0)"/>` +
+        `<path d="M ${x} ${-L} A ${L} ${L} 0 0 1 ${x+L} 0" fill="none" stroke="${dc}" stroke-width="0.8" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>` +
+        `<text x="${x+L*0.36}" y="${-L*0.32}" font-size="${Math.min(230,L*0.26)}" font-weight="600" fill="${dc}" text-anchor="middle">A1</text>`;
+    }
+    case 'door_a2': {
+      const L = w/2, dc = th.doorStroke;
+      return `<rect x="${x}" y="${y}" width="${w}" height="${d}" fill="${th.bg}" stroke="none"/>` +
+        `<rect x="${x}" y="${-18}" width="${L}" height="36" fill="${th.bg}" stroke="${dc}" stroke-width="1.1" vector-effect="non-scaling-stroke" transform="rotate(-90 ${x} 0)"/>` +
+        `<rect x="${x+w-L}" y="${-18}" width="${L}" height="36" fill="${th.bg}" stroke="${dc}" stroke-width="1.1" vector-effect="non-scaling-stroke" transform="rotate(90 ${x+w} 0)"/>` +
+        `<path d="M ${x} ${-L} A ${L} ${L} 0 0 1 ${x+L} 0 M ${x+w} ${-L} A ${L} ${L} 0 0 0 ${x+L} 0" fill="none" stroke="${dc}" stroke-width="0.8" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>` +
+        `<text x="0" y="${-L*0.38}" font-size="${Math.min(210,L*0.28)}" font-weight="600" fill="${dc}" text-anchor="middle">A2</text>`;
+    }
+    case 'door_m1':
+      return rc(x,y,w,d,th.bg) + ln(x,0,x+w,0,'stroke-dasharray="5 3"') + `<text x="0" y="0" font-size="${Math.min(200,w*0.16)}" fill="${th.doorStroke}" text-anchor="middle" dominant-baseline="central">M1</text>`;
+    case 'win_fix':
+      return `<rect x="${x}" y="${y}" width="${w}" height="${d}" fill="${th.bg}" stroke="${th.doorStroke}" stroke-width="0.9" vector-effect="non-scaling-stroke"/>` +
+        `<line x1="${x}" y1="${y+d*0.35}" x2="${x+w}" y2="${y+d*0.35}" stroke="${th.doorStroke}" stroke-width="0.7" vector-effect="non-scaling-stroke"/>` +
+        `<line x1="${x}" y1="${y+d*0.65}" x2="${x+w}" y2="${y+d*0.65}" stroke="${th.doorStroke}" stroke-width="0.7" vector-effect="non-scaling-stroke"/>`;
+    case 'elevator':
+      return rc(x,y,w,d,th.bg) + ln(x,y,x+w,y+d) + ln(x+w,y,x,y+d) + rc(x+w*0.14,y+d*0.14,w*0.72,d*0.72,'none','stroke-dasharray="5 3"');
+    case 'stairs': {
+      let s = rc(x,y,w,d,th.bg);
+      const steps = 11;
+      for (let i=1;i<steps;i++) s += ln(x, y+d*i/steps, x+w, y+d*i/steps);
+      s += ln(0, y+d*0.85, 0, y+d*0.15) + `<path d="M ${-w*0.14} ${y+d*0.28} L 0 ${y+d*0.15} L ${w*0.14} ${y+d*0.28}" fill="none" ${ST_THIN}/>`;
+      return s;
+    }
+    case 'uv_pass': {
+      const rcCol = '#dc2626';
+      return rc(x,y,w,d,isEng?'#fef2f2':th.bg) + rc(x+w*0.16,y+d*0.16,w*0.68,d*0.68,'none') +
+        `<path d="M ${x+w*0.18} ${y-d*0.28} L ${x+w*0.82} ${y+d*1.28} M ${x+w*0.82} ${y-d*0.28} L ${x+w*0.18} ${y+d*1.28}" stroke="${rcCol}" stroke-width="1.3" vector-effect="non-scaling-stroke"/>`;
+    }
+    case 'pass_box':
+      return rc(x,y,w,d,fill) + ln(x,y,x+w,y+d) + ln(0,y-d*0.25,0,y+d*1.25,'stroke-dasharray="4 2"');
+    case 'air_shower':
+      return rc(x,y,w,d,isEng?'#e0f2fe':th.bg) + `<circle cx="0" cy="0" r="${m*0.26}" fill="none" ${ST_THIN} stroke-dasharray="3 2"/>` +
+        `<path d="M ${-w*0.25} 0 L ${w*0.25} 0 M ${w*0.12} ${-d*0.12} L ${w*0.25} 0 L ${w*0.12} ${d*0.12}" fill="none" stroke="${th.doorStroke}" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
+    case 'hand_wash': case 'wash_sink': {
+      const n = type === 'wash_sink' ? 3 : 2;
+      let s = rc(x,y,w,d,isEng?'#f0f9ff':th.bg);
+      const bw = (w - 100) / n;
+      for (let i=0;i<n;i++) {
+        const bx = x + 50 + i*bw;
+        s += rc(bx+20, y+55, bw-40, d-110, th.bg, 'rx="20"') + `<circle cx="${bx+bw/2}" cy="${y+d*0.22}" r="18" fill="${stCol}"/>`;
+      }
+      return s;
+    }
+    case 'shoe_cab': case 'locker':
+      return rc(x,y,w,d,fill) + ln(x,0,x+w,0) + ln(x,y,x+w,y+d,'opacity=".4"');
+    case 'hand_san': case 'dryer_hand': case 'ozone_gen':
+      return rc(x,y,w,d,fill,'rx="30"') + `<circle cx="0" cy="0" r="${m*0.2}" fill="${th.bg}" ${ST_THIN}/>`;
+    case 'boot_wash':
+      return rc(x,y,w,d,fill) + rc(x+70,y+70,w-140,d-140,th.bg,'stroke-dasharray="4 2"');
+    case 'fly_trap':
+      return rc(x,y,w,d,fill) + ln(x+40,0,x+w-40,0,'stroke-width="1.4"');
+    case 'air_curtain':
+      return rc(x,y,w,d,fill) + ln(x+50,y+d*0.3,x+w-50,y+d*0.3,'stroke-dasharray="3 2"') + ln(x+50,y+d*0.7,x+w-50,y+d*0.7,'stroke-dasharray="3 2"');
+    case 'rat_board':
+      return `<rect x="${x}" y="${y}" width="${w}" height="${d}" fill="#ef4444" stroke="#b91c1c" stroke-width="0.8" vector-effect="non-scaling-stroke"/>`;
+    case 'drain':
+      return rc(x,y,w,d,th.bg) + `<circle cx="0" cy="0" r="${m*0.36}" fill="none" ${ST_THIN}/>` + ln(-m*0.32,0,m*0.32,0) + ln(0,-m*0.32,0,m*0.32);
+    case 'mixer': case 'crusher':
+      return rc(x,y,w,d,fill,'rx="30"') + `<circle cx="0" cy="0" r="${m*0.34}" fill="${th.bg}" ${ST_THIN}/><circle cx="0" cy="0" r="${m*0.12}" fill="${stCol}"/>`;
+    case 'packer': case 'metal_det':
+      return rc(x,y,w,d,fill) + rc(x+w*0.14,y+d*0.18,w*0.72,d*0.64,th.bg) + ln(x,0,x+w,0,'stroke-dasharray="4 3"');
+    case 'work_table':
+      return `<rect x="${x}" y="${y}" width="${w}" height="${d}" fill="${isEng?'rgba(241,245,249,0.5)':th.bg}" stroke="${stCol}" stroke-width="0.9" stroke-dasharray="6 3" vector-effect="non-scaling-stroke"/>`;
+    case 'rack': {
+      // 专业托盘货架：矩形网格 + 交叉斜线（对标附件 2）
+      const rcS = `stroke="${th.rackStroke}" stroke-width="0.8" vector-effect="non-scaling-stroke"`;
+      const cells = Math.max(2, Math.round(w/750)), cw = w/cells;
+      let s = `<rect x="${x}" y="${y}" width="${w}" height="${d}" fill="${isEng?'rgba(254,249,195,0.45)':'none'}" ${rcS}/>`;
+      for (let i=0;i<cells;i++) {
+        const cx0 = x + i*cw;
+        if (i>0) s += `<line x1="${cx0}" y1="${y}" x2="${cx0}" y2="${y+d}" ${rcS}/>`;
+        s += `<line x1="${cx0}" y1="${y}" x2="${cx0+cw}" y2="${y+d}" ${rcS} opacity=".65"/><line x1="${cx0+cw}" y1="${y}" x2="${cx0}" y2="${y+d}" ${rcS} opacity=".65"/>`;
+      }
+      return s;
+    }
+    case 'additive_cab':
+      return rc(x,y,w,d,isEng?'#fee2e2':th.bg) + ln(x,y,x+w,y+d) + ln(x+w,y,x,y+d) + rc(-m*0.2,-m*0.2,m*0.4,m*0.4,th.bg);
+    default:
+      return rc(x,y,w,d,fill);
+  }
+}
+
+/* =====================================================================
+ * 3. 2D 工程制图渲染引擎（双线空心墙 + 轴线泡泡 + 标高符号）
+ * ===================================================================== */
+function buildDefs() {
+  $('#defs').innerHTML = `
+    <pattern id="grid-eng" patternUnits="userSpaceOnUse" width="1000" height="1000">
+      <path d="M500 0V1000M0 500H1000" stroke="#f1f5f9" stroke-width="6"/>
+      <path d="M0 0V1000M0 0H1000" stroke="#e2e8f0" stroke-width="10"/>
+    </pattern>
+    <pattern id="grid-cad" patternUnits="userSpaceOnUse" width="1000" height="1000">
+      <path d="M0 0V1000M0 0H1000" stroke="#eff6ff" stroke-width="10"/>
+    </pattern>
+    <pattern id="grid-dark" patternUnits="userSpaceOnUse" width="1000" height="1000">
+      <path d="M500 0V1000M0 500H1000" stroke="#172033" stroke-width="6"/>
+      <path d="M0 0V1000M0 0H1000" stroke="#1e293b" stroke-width="10"/>
+    </pattern>
+    <!-- 45° 外墙剖面细斜线图案 -->
+    <pattern id="hatch-ext-eng" patternUnits="userSpaceOnUse" width="160" height="160" patternTransform="rotate(45)">
+      <rect width="160" height="160" fill="#cbd5e1"/>
+      <line x1="0" y1="0" x2="0" y2="160" stroke="#64748b" stroke-width="18"/>
+    </pattern>
+    <pattern id="hatch-ext-cad" patternUnits="userSpaceOnUse" width="160" height="160" patternTransform="rotate(45)">
+      <rect width="160" height="160" fill="#ffffff"/>
+      <line x1="0" y1="0" x2="0" y2="160" stroke="#93c5fd" stroke-width="16"/>
+    </pattern>
+    <pattern id="hatch-ext-dark" patternUnits="userSpaceOnUse" width="160" height="160" patternTransform="rotate(45)">
+      <rect width="160" height="160" fill="#1e293b"/>
+      <line x1="0" y1="0" x2="0" y2="160" stroke="#475569" stroke-width="18"/>
+    </pattern>
+    <marker id="arr-people" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 1L9 5L0 9z" fill="#15803d"/>
+    </marker>
+    <marker id="arr-material" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 1L9 5L0 9z" fill="#1d4ed8"/>
+    </marker>
+    <marker id="arr-waste" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 1L9 5L0 9z" fill="#9a3412"/>
+    </marker>
+  `;
+}
+
+function renderGrid() {
+  const t = state.meta.theme || 'eng';
+  $('#gGrid').innerHTML = `<rect x="-30000" y="-30000" width="90000" height="90000" fill="url(#grid-${t})" data-bg="1"/>`;
+}
+
+function renderTrace() {
+  const t = state.trace;
+  if (!t || !state.meta.showTrace) { $('#gTrace').innerHTML = ''; return; }
+  $('#gTrace').innerHTML = `<image href="${t.dataUrl}" x="${t.x}" y="${t.y}" width="${t.w}" height="${t.h}" opacity="${state.meta.traceOpacity}" preserveAspectRatio="none" pointer-events="none"/>`;
+}
+
+function renderRooms() {
+  const th = curTheme();
+  $('#gRooms').innerHTML = state.rooms.map(r => {
+    const z = ZONES[r.zone] || ZONES.general;
+    const fill = th.showZoneFill ? z.color : 'rgba(255,255,255,0.001)';
+    const stroke = th.showZoneFill && r.zone === 'clean' ? z.border : 'none';
+    return `<polygon class="room" data-room="${r.id}" points="${r.poly.map(p=>p.join(',')).join(' ')}" fill="${fill}" fill-opacity="0.8" stroke="${stroke}" stroke-width="0.9" stroke-dasharray="5 3" vector-effect="non-scaling-stroke"/>`;
+  }).join('');
+}
+
+// 建筑轴线与轴号圆圈 (① ② ③... / A B C...) + 双排链式标注
+function renderAxesAndDims() {
+  const th = curTheme(), W = state.bounds.w, H = state.bounds.h;
+  const axX = state.axesX || [0, W], axY = state.axesY || [0, H];
+  const AC = th.axis, DC = th.dim;
+  const A_LINE = `stroke="${AC}" stroke-width="0.6" stroke-dasharray="10 4 2 4" vector-effect="non-scaling-stroke" opacity=".7"`;
+  const D_LINE = `stroke="${DC}" stroke-width="0.8" vector-effect="non-scaling-stroke"`;
+  const TK = `stroke="${DC}" stroke-width="1.3" vector-effect="non-scaling-stroke"`;
+
+  let axS = '', dimS = '';
+  const bubR = 310;
+
+  // 横向轴号 ① ② ③...
+  axX.forEach((x, idx) => {
+    axS += `<line x1="${x}" y1="-1550" x2="${x}" y2="${H+300}" ${A_LINE}/>`;
+    axS += `<circle cx="${x}" cy="${-1550-bubR}" r="${bubR}" fill="${th.bg}" stroke="${AC}" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
+    axS += `<text x="${x}" y="${-1550-bubR}" font-size="260" font-weight="600" fill="${AC}" text-anchor="middle" dominant-baseline="central">${idx+1}</text>`;
+  });
+  // 纵向轴号 A B C...
+  const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  axY.forEach((y, idx) => {
+    const ch = letters[axY.length - 1 - idx] || (idx+1);
+    axS += `<line x1="-1550" y1="${y}" x2="${W+300}" y2="${y}" ${A_LINE}/>`;
+    axS += `<circle cx="${-1550-bubR}" cy="${y}" r="${bubR}" fill="${th.bg}" stroke="${AC}" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
+    axS += `<text x="${-1550-bubR}" y="${y}" font-size="260" font-weight="600" fill="${AC}" text-anchor="middle" dominant-baseline="central">${ch}</text>`;
+  });
+
+  // 顶部双排尺寸链（分段 + 总长）
+  const drawChainH = (yPos, pts) => {
+    let s = `<line x1="${pts[0]}" y1="${yPos}" x2="${pts[pts.length-1]}" y2="${yPos}" ${D_LINE}/>`;
+    pts.forEach(p => {
+      s += `<line x1="${p}" y1="${yPos-140}" x2="${p}" y2="${yPos+140}" ${D_LINE}/>` +
+           `<line x1="${p-70}" y1="${yPos+70}" x2="${p+70}" y2="${yPos-70}" ${TK}/>`;
+    });
+    for (let i=0;i<pts.length-1;i++) {
+      const len = Math.round(pts[i+1]-pts[i]);
+      if (len < 100) continue;
+      s += `<text x="${(pts[i]+pts[i+1])/2}" y="${yPos-75}" font-size="200" fill="${DC}" text-anchor="middle">${len}</text>`;
+    }
+    return s;
+  };
+  const drawChainV = (xPos, pts) => {
+    let s = `<line x1="${xPos}" y1="${pts[0]}" x2="${xPos}" y2="${pts[pts.length-1]}" ${D_LINE}/>`;
+    pts.forEach(p => {
+      s += `<line x1="${xPos-140}" y1="${p}" x2="${xPos+140}" y2="${p}" ${D_LINE}/>` +
+           `<line x1="${xPos-70}" y1="${p+70}" x2="${xPos+70}" y2="${p-70}" ${TK}/>`;
+    });
+    for (let i=0;i<pts.length-1;i++) {
+      const len = Math.round(pts[i+1]-pts[i]);
+      if (len < 100) continue;
+      const my = (pts[i]+pts[i+1])/2;
+      s += `<text x="${xPos-75}" y="${my}" font-size="200" fill="${DC}" text-anchor="middle" transform="rotate(-90 ${xPos-75} ${my})">${len}</text>`;
+    }
+    return s;
+  };
+
+  dimS += drawChainH(-650, axX) + drawChainH(-1150, [0, W]);
+  dimS += drawChainV(-650, axY) + drawChainV(-1150, [0, H]);
+
+  // 画墙时的动态长度提示
+  if (ui.wallStart && ui.wallCur) {
+    const a = ui.wallStart, b = ui.wallCur, L = Math.hypot(b.x-a.x, b.y-a.y);
+    dimS += `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#2563eb" stroke-width="2" vector-effect="non-scaling-stroke"/>
+      <text x="${(a.x+b.x)/2}" y="${(a.y+b.y)/2-180}" font-size="240" font-weight="700" fill="#2563eb" text-anchor="middle" stroke="${th.bg}" stroke-width="60" paint-order="stroke">${Math.round(L)} mm</text>`;
+  }
+
+  $('#gAxis').innerHTML = axS;
+  $('#gDims').innerHTML = dimS;
+}
+
+function renderFurn() {
+  const th = curTheme();
+  const noTxt = ['pillar','door_a1','door_a2','door_m1','win_fix','drain','fly_trap','rat_board'];
+  $('#gFurn').innerHTML = state.furniture.map(f => {
+    const fs = Math.max(85, Math.min(180, Math.min(f.w,f.d)*0.17));
+    const txt = !noTxt.includes(f.type) && Math.min(f.w,f.d) >= 350
+      ? `<text transform="rotate(${-f.rot})" font-size="${fs}" text-anchor="middle" dominant-baseline="central" fill="${th.text}" font-weight="500" pointer-events="none">${esc(f.name)}</text>` : '';
+    return `<g class="furn" data-fid="${f.id}" transform="translate(${f.cx} ${f.cy}) rotate(${f.rot})">${furnSVG(f.type,f.w,f.d,f.color)}${txt}</g>`;
+  }).join('');
+}
+
+// 专业双线空心工程墙（告别实心粗蓝块）
+function renderWalls() {
+  const th = curTheme();
+  $('#gWalls').innerHTML = state.walls.map(w => {
+    const dem = state.demolished.includes(w.id);
+    const x = Math.min(w.x0,w.x1), y = Math.min(w.y0,w.y1), ww = Math.abs(w.x1-w.x0), hh = Math.abs(w.y1-w.y0);
+    if (dem) {
+      return `<rect class="wall" data-wall="${w.id}" x="${x}" y="${y}" width="${ww}" height="${hh}" fill="rgba(220,38,38,0.1)" stroke="#dc2626" stroke-width="1" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>`;
+    }
+    const isExt = w.type === 'e';
+    const fill = isExt ? th.wallExtFill : th.wallIntFill;
+    const stroke = isExt ? th.wallExtStroke : th.wallIntStroke;
+    const sw = isExt ? '1.3' : '0.95';
+    return `<rect class="wall" data-wall="${w.id}" x="${x}" y="${y}" width="${ww}" height="${hh}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" vector-effect="non-scaling-stroke"/>`;
+  }).join('');
+}
+
+function renderFlows() {
+  const map = { people:{col:'#15803d', dash:''}, material:{col:'#1d4ed8', dash:'10 5'}, waste:{col:'#9a3412', dash:'12 4 3 4'} };
+  let s = '';
+  const drawOne = (fl, tmp=false) => {
+    if (!fl.pts || fl.pts.length < 2) return '';
+    const cfg = map[fl.type] || map.people;
+    const d = fl.pts.map((p,i)=>(i?'L':'M')+p[0]+' '+p[1]).join(' ');
+    return `<path d="${d}" fill="none" stroke="${cfg.col}" stroke-width="${tmp?1.6:1.9}" stroke-dasharray="${cfg.dash}" vector-effect="non-scaling-stroke" marker-end="url(#arr-${fl.type})" opacity="${tmp?0.65:0.88}"/>`;
+  };
+  state.flows.forEach(fl => { s += drawOne(fl); });
+  if (ui.flowDraft) s += drawOne(ui.flowDraft, true);
+  $('#gFlows').innerHTML = s;
+}
+
+// 专业三行房间工程标注（名称 + 面积 + 标高符号 ▽ ±0.000）
+function renderLabels() {
+  const th = curTheme();
+  const halo = `stroke="${th.bg}" stroke-width="45" paint-order="stroke" stroke-linejoin="round"`;
+  $('#gLabels').innerHTML = state.rooms.map(r => {
+    const [cx, cy] = polyCenter(r.poly);
+    const a = area(r.poly);
+    const small = a < 4;
+    const fs1 = small ? 185 : 235, fs2 = small ? 130 : 155;
+    // 标高小三角符号
+    const ey = cy + (small ? 260 : 340);
+    const elevSym = !small
+      ? `<path d="M ${cx-240} ${ey-70} L ${cx-185} ${ey+15} L ${cx-130} ${ey-70} Z M ${cx-260} ${ey+15} L ${cx+210} ${ey+15}" fill="none" stroke="${th.elev}" stroke-width="0.9" vector-effect="non-scaling-stroke"/>
+         <text x="${cx+25}" y="${ey-15}" font-size="135" fill="${th.elev}" text-anchor="middle" ${halo}>±0.000</text>` : '';
+    return `<text x="${cx}" y="${cy-40}" font-size="${fs1}" font-weight="600" text-anchor="middle" fill="${th.text}" ${halo}>${esc(r.name)}</text>
+      <text x="${cx}" y="${cy+(small?140:175)}" font-size="${fs2}" text-anchor="middle" fill="${th.subText}" ${halo}>面积: ${a.toFixed(1)}m²</text>${elevSym}`;
+  }).join('');
+}
+
+function renderMeasure() {
+  const k = 1/view.s, fs = 12*k;
+  const one = (a,b,tmp) => {
+    const L = Math.hypot(b.x-a.x, b.y-a.y); if (L < 5) return '';
+    const mx=(a.x+b.x)/2, my=(a.y+b.y)/2, col = tmp ? '#2563eb' : '#d97706';
+    return `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${col}" stroke-width="1.4" vector-effect="non-scaling-stroke"/>
+      <text x="${mx}" y="${my-6*k}" font-size="${fs}" font-weight="600" fill="${col}" text-anchor="middle" stroke="${curTheme().bg}" stroke-width="${3.5*k}" paint-order="stroke">${Math.round(L)} mm</text>`;
+  };
+  let s = state.measures.map(m=>one(m.a,m.b)).join('');
+  if (ui.mA && ui.mCur) s += one(ui.mA, ui.mCur, true);
+  if (ui.calibA && ui.calibB) s += one(ui.calibA, ui.calibB, true);
+  $('#gMeasure').innerHTML = s;
+}
+
+function renderSel() {
+  const k = 1/view.s; let s = '';
+  if (ui.sel?.kind === 'furn') {
+    const f = getF(ui.sel.id);
+    if (f) {
+      const p = 6*k, ro = 28*k, A = 'stroke="#2563eb" vector-effect="non-scaling-stroke"';
+      const sx = f.w/2+p, sy = f.d/2+p;
+      s += `<g transform="translate(${f.cx} ${f.cy}) rotate(${f.rot})">
+        <rect x="${-f.w/2-p}" y="${-f.d/2-p}" width="${f.w+2*p}" height="${f.d+2*p}" fill="none" ${A} stroke-width="1.4" stroke-dasharray="5 3" pointer-events="none"/>
+        <line x1="0" y1="${-f.d/2-p}" x2="0" y2="${-f.d/2-ro}" ${A} stroke-width="1" pointer-events="none"/>
+        <circle data-handle="rot" cx="0" cy="${-f.d/2-ro}" r="${7*k}" fill="#fff" ${A} stroke-width="1.6" style="cursor:pointer"/>
+        <rect data-handle="size" x="${sx-5*k}" y="${sy-5*k}" width="${10*k}" height="${10*k}" fill="#2563eb" style="cursor:nwse-resize"/>
+      </g>`;
+    }
+  } else if (ui.sel?.kind === 'room') {
+    const r = getR(ui.sel.id);
+    if (r) s += `<polygon points="${r.poly.map(p=>p.join(',')).join(' ')}" fill="rgba(37,99,235,.08)" stroke="#2563eb" stroke-width="2" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
+  }
+  $('#gSel').innerHTML = s;
+}
+
+function renderAll() {
+  const t = state.meta.theme || 'eng';
+  svg.classList.toggle('theme-dark', t === 'dark');
+  document.querySelectorAll('#themeGrp .btn').forEach(b => b.classList.toggle('on', b.dataset.theme === t));
+  $('#tgTrace').classList.toggle('on', !!state.meta.showTrace);
+  renderGrid(); renderTrace(); renderRooms(); renderAxesAndDims(); renderFurn(); renderWalls(); renderFlows(); renderLabels(); renderMeasure(); renderSel();
+  renderPanel(); renderFab();
+  $('#subtitle').textContent = `${state.meta.projectName} · ${state.bounds.w}×${state.bounds.h} mm`;
+  if (window.View3D) window.View3D.sync();
+}
+
+/* =====================================================================
+ * 4. SC 合规体检与右侧属性面板
+ * ===================================================================== */
+function runScAudit() {
+  const names = state.rooms.map(r => r.name);
+  const fTypes = new Set(state.furniture.map(f => f.type));
+  const fNames = state.furniture.map(f => f.name);
+  const checks = [];
+  const has = kw => names.some(n => n.includes(kw)) || fNames.some(n => n.includes(kw));
+
+  checks.push(has('更衣') && (has('手消') || has('洗手'))
+    ? { lv:'ok',   txt:'已设置更衣室与手部清洗消毒区，符合人员卫生进入要求。' }
+    : { lv:'err',  txt:'缺少独立的「更衣室」或「手消/洗手池」缓冲，不符合 GB 14881。' });
+
+  const hasClean = state.rooms.some(r => r.zone === 'clean');
+  const hasPass = fTypes.has('uv_pass') || fTypes.has('pass_box');
+  checks.push(!hasClean || hasPass
+    ? { lv:'ok',   txt:'清洁作业区（内包间）已配置传递窗进行物料物理隔离。' }
+    : { lv:'warn', txt:'存在清洁作业区，建议在隔断墙上布置「紫外线消毒传递窗」。' });
+
+  checks.push(has('添加剂')
+    ? { lv:'ok',   txt:'已规划食品添加剂专仓/双锁专柜，满足专人专柜管理要求。' }
+    : { lv:'warn', txt:'未检测到「食品添加剂仓/专柜」，如使用添加剂请务必增设。' });
+
+  checks.push(has('清洗') || fTypes.has('wash_sink')
+    ? { lv:'ok',   txt:'已设置工具/工器具清洗消毒区域或三联清洗槽。' }
+    : { lv:'warn', txt:'建议设置独立的「工具清洗间」或「三联清洗槽」。' });
+
+  checks.push(fTypes.has('fly_trap') || fTypes.has('air_curtain') || fTypes.has('rat_board')
+    ? { lv:'ok',   txt:'已布置防虫防鼠设施（灭蝇灯/风幕机/挡鼠板）。' }
+    : { lv:'warn', txt:'建议在车间出入口布置「粘捕灭蝇灯」或「防虫风幕机」。' });
+
+  const hasP = state.flows.some(fl => fl.type === 'people');
+  const hasM = state.flows.some(fl => fl.type === 'material');
+  checks.push(hasP && hasM
+    ? { lv:'ok',   txt:'已绘制人流与物流走向线，可用于申报审查说明交叉污染防控。' }
+    : { lv:'warn', txt:'请使用顶部「流线」工具补全人流（绿）与物流（蓝）箭头。' });
+
+  return checks;
+}
+
+function renderPanel() {
+  const p = $('#panel');
+  if (ui.sel?.kind === 'furn') {
+    const f = getF(ui.sel.id);
+    if (f) {
+      p.innerHTML = `<section><h3>设备 / 构件属性</h3>
+        <div class="form">
+          <label class="full">名称<input id="fName" value="${esc(f.name)}"></label>
+          <label>宽 (mm)<input type="number" id="fW" value="${f.w}" step="50" min="50"></label>
+          <label>深 (mm)<input type="number" id="fD" value="${f.d}" step="50" min="50"></label>
+          <label>中心 X<input type="number" id="fX" value="${Math.round(f.cx)}" step="50"></label>
+          <label>中心 Y<input type="number" id="fY" value="${Math.round(f.cy)}" step="50"></label>
+          <label>旋转 (°)<input type="number" id="fR" value="${f.rot}" step="15"></label>
+          <label>颜色<input type="color" id="fC" value="${f.color||'#fef3c7'}"></label>
+        </div>
+        <div class="actions">
+          <button class="btn" id="pRot">旋转 90°</button>
+          <button class="btn" id="pDup">复制</button>
+          <button class="btn danger" id="pDel">删除</button>
+          <button class="btn" id="pBack">← 返回总览</button>
+        </div></section>`;
+      const upd = fn => mutate(() => { const g = getF(f.id); if (g) fn(g); });
+      $('#fName').onchange = e => upd(g => g.name = e.target.value.trim() || g.name);
+      $('#fW').onchange = e => upd(g => g.w = Math.max(50, +e.target.value || g.w));
+      $('#fD').onchange = e => upd(g => g.d = Math.max(50, +e.target.value || g.d));
+      $('#fX').onchange = e => upd(g => g.cx = +e.target.value || 0);
+      $('#fY').onchange = e => upd(g => g.cy = +e.target.value || 0);
+      $('#fR').onchange = e => upd(g => g.rot = norm(+e.target.value || 0));
+      $('#fC').onchange = e => upd(g => g.color = e.target.value);
+      $('#pRot').onclick = () => rotateSel(90);
+      $('#pDup').onclick = dupSel;
+      $('#pDel').onclick = delSel;
+      $('#pBack').onclick = () => select(null);
+      return;
+    }
+  }
+  if (ui.sel?.kind === 'room') {
+    const r = getR(ui.sel.id);
+    if (r) {
+      const zBtns = Object.entries(ZONES).map(([k,z]) =>
+        `<button class="zone-btn ${r.zone===k?'on':''}" data-z="${k}"><i style="background:${z.color};border-color:${z.border}"></i><span>${z.name}</span></button>`).join('');
+      p.innerHTML = `<section><h3>功能间属性</h3>
+        <div class="form"><label class="full">房间名称<input id="rName" value="${esc(r.name)}"></label></div>
+        <div style="margin-top:8px;font-size:12px;color:var(--muted)">净面积：<b>${area(r.poly).toFixed(2)} m²</b></div>
+      </section>
+      <section><h3>SC 洁净区等级</h3><div class="zones">${zBtns}</div>
+        <div class="actions"><button class="btn danger" id="rDel">删除该区域标注</button><button class="btn" id="rBack">← 返回总览</button></div>
+      </section>`;
+      $('#rName').onchange = e => mutate(() => { const rm = getR(r.id); if (rm) rm.name = e.target.value.trim() || rm.name; });
+      p.querySelectorAll('[data-z]').forEach(b => b.onclick = () => mutate(() => { const rm = getR(r.id); if (rm) rm.zone = b.dataset.z; }));
+      $('#rDel').onclick = () => { ui.sel = null; mutate(() => state.rooms = state.rooms.filter(x => x.id !== r.id)); };
+      $('#rBack').onclick = () => select(null);
+      return;
+    }
+  }
+
+  const zoneSum = { clean:0, quasi:0, general:0, aux:0 };
+  state.rooms.forEach(r => { zoneSum[r.zone||'general'] += area(r.poly); });
+  const totA = Object.values(zoneSum).reduce((a,b)=>a+b, 0);
+  const audits = runScAudit();
+
+  p.innerHTML = `
+  <section>
+    <h3>SC 合规体检 <small>GB 14881</small></h3>
+    <div class="audit-list">
+      ${audits.map(a => `<div class="audit-item ${a.lv}"><span>${a.lv==='ok'?'✅':a.lv==='warn'?'⚠️':'❌'}</span><span>${a.txt}</span></div>`).join('')}
+    </div>
+  </section>
+  <section>
+    <h3>洁净分区统计 <small>合计 ${totA.toFixed(1)} m²</small></h3>
+    <table>
+      ${Object.entries(ZONES).map(([k,z])=>`<tr><td><span class="sw" style="background:${z.color};border-color:${z.border}"></span>${z.name}</td><td class="r"><b>${zoneSum[k].toFixed(1)} m²</b></td></tr>`).join('')}
+    </table>
+  </section>
+  <section>
+    <h3>功能间清单 <small>点击高亮/改等级</small></h3>
+    <table>
+      ${state.rooms.map(r => `<tr class="click" data-room="${r.id}"><td><span class="sw" style="background:${(ZONES[r.zone]||ZONES.general).color}"></span>${esc(r.name)}</td><td class="r">${area(r.poly).toFixed(1)} m²</td></tr>`).join('')}
+    </table>
+  </section>
+  <section>
+    <h3>快捷清理</h3>
+    <div class="actions">
+      <button class="btn" id="clrFlows">清空流线 (${state.flows.length})</button>
+      <button class="btn" id="clrMeas">清空测量 (${state.measures.length})</button>
+    </div>
+  </section>`;
+  p.querySelectorAll('tr[data-room]').forEach(tr => tr.onclick = () => {
+    select({kind:'room', id:tr.dataset.room});
+    if (is3D()) window.View3D?.flyToRoom(tr.dataset.room);
+  });
+  $('#clrFlows').onclick = () => state.flows.length && mutate(() => state.flows = []);
+  $('#clrMeas').onclick = () => state.measures.length && mutate(() => state.measures = []);
+}
+
+function renderFab() {
+  const fab = $('#fab'), f = ui.sel?.kind === 'furn' && getF(ui.sel.id);
+  if (!f) { fab.classList.remove('show'); return; }
+  fab.innerHTML = `<span class="name">${esc(f.name)}</span>
+    <button class="btn" data-fa="rot">↻ 旋转90°</button>
+    <button class="btn" data-fa="dup">复制</button>
+    <button class="btn danger" data-fa="del">删除</button>
+    <button class="btn" data-fa="done">完成</button>`;
+  fab.classList.add('show');
+  fab.querySelectorAll('[data-fa]').forEach(b => b.onclick = () => {
+    const a = b.dataset.fa;
+    if (a==='rot') rotateSel(90); else if (a==='dup') dupSel(); else if (a==='del') delSel(); else select(null);
+  });
+}
+
+/* =====================================================================
+ * 5. 交互操作、画墙、流线、标尺校准与素材库拖放
+ * ===================================================================== */
+function select(sel) { ui.sel = sel; renderSel(); renderPanel(); renderFab(); }
+function rotateSel(d) { if (ui.sel?.kind==='furn') mutate(()=>{ const f=getF(ui.sel.id); if(f) f.rot=norm(f.rot+d); }); }
+function delSel() { if (ui.sel?.kind==='furn') { const id=ui.sel.id; ui.sel=null; mutate(()=>state.furniture=state.furniture.filter(f=>f.id!==id)); } }
+function dupSel() {
+  if (ui.sel?.kind!=='furn') return;
+  const f=getF(ui.sel.id), n={...f, id:uid('f'), cx:f.cx+400, cy:f.cy+400};
+  ui.sel={kind:'furn', id:n.id}; mutate(()=>state.furniture.push(n));
+}
+
+function setTool(t) {
+  ui.tool = t; ui.wallStart = ui.wallCur = ui.mA = ui.mCur = ui.flowDraft = null;
+  svg.setAttribute('class', 'tool-' + t + ((state.meta.theme||'eng')==='dark' ? ' theme-dark' : ''));
+  document.querySelectorAll('#tools .btn').forEach(b => b.classList.toggle('on', b.dataset.tool === t));
+  $('#flowTypeGrp').style.display = t === 'flow' ? 'flex' : 'none';
+  const hints = {
+    select:'',
+    wall:'画墙模式：依次点击两点生成彩钢板隔断墙（自动正交吸附），按 Esc 取消',
+    flow:'流线模式：依次点击路径点绘制箭头，双击或右键结束当前流线',
+    measure:'测量模式：依次点击两点测量实际毫米距离',
+    demolish:'拆改模式：点击隔断墙体标记拆除或恢复',
+    calib:'定标尺模式：请点击底图上已知长度线段的第一点'
+  };
+  const h = $('#modehint'); h.textContent = hints[t] || ''; h.classList.toggle('show', !!hints[t]);
+  renderAxesAndDims(); renderMeasure(); renderFlows();
+}
+
+function applyView() {
+  const W = svg.clientWidth, H = svg.clientHeight;
+  if (!W || !H) return;
+  svg.setAttribute('viewBox', `${view.x0} ${view.y0} ${W/view.s} ${H/view.s}`);
+  $('#ratio').textContent = '1:' + Math.round(1/(view.s*PX_MM));
+  const nice = [200,500,1000,2000,5000,10000].find(v => v*view.s >= 55) || 10000;
+  $('#sbBar').style.width = nice*view.s + 'px';
+  $('#sbText').textContent = nice >= 1000 ? `${nice/1000} m` : `${nice} mm`;
+  renderSel(); renderMeasure();
+}
+function fitView() {
+  const W = svg.clientWidth, H = svg.clientHeight;
+  if (!W || !H) return;
+  const bw = state.bounds.w + 3600, bh = state.bounds.h + 3600;
+  view.s = Math.min(W/bw, H/bh);
+  view.x0 = -2300 - (W/view.s - bw)/2;
+  view.y0 = -2300 - (H/view.s - bh)/2;
+  applyView();
+}
+function zoomAt(ns, mx, my) {
+  ns = Math.max(0.004, Math.min(1.5, ns));
+  const px = view.x0 + mx/view.s, py = view.y0 + my/view.s;
+  view.s = ns; view.x0 = px - mx/ns; view.y0 = py - my/ns; applyView();
+}
+function toMM(e) {
+  const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+  return pt.matrixTransform(svg.getScreenCTM().inverse());
+}
+const snapGrid = p => ({ x: Math.round(p.x/50)*50, y: Math.round(p.y/50)*50 });
+function orthoSnap(a, b) {
+  const dx = Math.abs(b.x-a.x), dy = Math.abs(b.y-a.y);
+  return dx > dy ? { x:b.x, y:a.y } : { x:a.x, y:b.y };
+}
+
+let drag = null;
+svg.addEventListener('pointerdown', e => {
+  if (e.button === 1 || e.button === 2) return;
+  const p = toMM(e), t = e.target;
+
+  if (ui.tool === 'calib') {
+    if (!ui.calibA) { ui.calibA = p; $('#modehint').textContent = '定标尺模式：请点击该线段的第二点'; }
+    else { ui.calibB = p; $('#calibModalMask').classList.add('open'); }
+    renderMeasure(); return;
+  }
+  if (ui.tool === 'wall') {
+    const q = snapGrid(p);
+    if (!ui.wallStart) { ui.wallStart = q; ui.wallCur = q; }
+    else {
+      const end = orthoSnap(ui.wallStart, q);
+      if (Math.hypot(end.x-ui.wallStart.x, end.y-ui.wallStart.y) >= 150) {
+        const horiz = Math.abs(end.x-ui.wallStart.x) >= Math.abs(end.y-ui.wallStart.y);
+        const w = horiz
+          ? { id:uid('w'), x0:Math.min(ui.wallStart.x,end.x), y0:ui.wallStart.y-60, x1:Math.max(ui.wallStart.x,end.x), y1:ui.wallStart.y+60, type:'n' }
+          : { id:uid('w'), x0:ui.wallStart.x-60, y0:Math.min(ui.wallStart.y,end.y), x1:ui.wallStart.x+60, y1:Math.max(ui.wallStart.y,end.y), type:'n' };
+        mutate(()=>state.walls.push(w));
+      }
+      ui.wallStart = ui.wallCur = null;
+    }
+    renderAxesAndDims(); return;
+  }
+  if (ui.tool === 'flow') {
+    const q = snapGrid(p);
+    if (!ui.flowDraft) ui.flowDraft = { id:uid('fl'), type:ui.flowType, pts:[[q.x, q.y]] };
+    else ui.flowDraft.pts.push([q.x, q.y]);
+    renderFlows(); return;
+  }
+  if (ui.tool === 'measure') {
+    const q = snapGrid(p);
+    if (!ui.mA) { ui.mA = q; ui.mCur = q; }
+    else { const a = ui.mA; ui.mA = ui.mCur = null; if (Math.hypot(q.x-a.x, q.y-a.y)>50) mutate(()=>state.measures.push({a,b:q})); }
+    renderMeasure(); return;
+  }
+  if (ui.tool === 'demolish' && t.closest('[data-wall]')) {
+    const wid = t.closest('[data-wall]').dataset.wall;
+    const on = state.demolished.includes(wid);
+    mutate(() => state.demolished = on ? state.demolished.filter(x=>x!==wid) : [...state.demolished, wid]);
+    return;
+  }
+
+  const h = t.closest('[data-handle]');
+  if (h && ui.sel?.kind === 'furn') {
+    drag = { kind:h.dataset.handle, id:ui.sel.id, sx:e.clientX, sy:e.clientY, before:snap(), moved:false };
+  } else if (ui.tool === 'select' && t.closest('[data-fid]')) {
+    const f = getF(t.closest('[data-fid]').dataset.fid);
+    if (ui.sel?.id !== f.id) select({kind:'furn', id:f.id});
+    drag = { kind:'move', id:f.id, sx:e.clientX, sy:e.clientY, ox:p.x-f.cx, oy:p.y-f.cy, before:snap(), moved:false };
+  } else {
+    const rm = t.closest('[data-room]');
+    drag = { kind:'pan', sx:e.clientX, sy:e.clientY, x0:view.x0, y0:view.y0, room:rm?.dataset.room, moved:false };
+  }
+  svg.setPointerCapture(e.pointerId);
+});
+
+svg.addEventListener('pointermove', e => {
+  const p = toMM(e);
+  $('#cx').textContent = Math.round(p.x) + ' mm';
+  $('#cy').textContent = Math.round(p.y) + ' mm';
+  if (ui.tool === 'wall' && ui.wallStart) { ui.wallCur = orthoSnap(ui.wallStart, snapGrid(p)); renderAxesAndDims(); return; }
+  if (ui.tool === 'measure' && ui.mA) { ui.mCur = snapGrid(p); renderMeasure(); return; }
+  if (!drag) return;
+  const far = Math.hypot(e.clientX-drag.sx, e.clientY-drag.sy) >= 4;
+  if (drag.kind === 'pan') {
+    if (!drag.moved && !far) return;
+    drag.moved = true; svg.classList.add('panning');
+    view.x0 = drag.x0 - (e.clientX-drag.sx)/view.s; view.y0 = drag.y0 - (e.clientY-drag.sy)/view.s; applyView(); return;
+  }
+  const f = getF(drag.id); if (!f || (!drag.moved && !far)) return;
+  drag.moved = true;
+  if (drag.kind === 'move') { f.cx = Math.round((p.x-drag.ox)/50)*50; f.cy = Math.round((p.y-drag.oy)/50)*50; }
+  else if (drag.kind === 'rot') { f.rot = norm(Math.atan2(p.y-f.cy, p.x-f.cx)*180/Math.PI + 90); f.rot = Math.round(f.rot/15)*15; }
+  else if (drag.kind === 'size') {
+    const a = f.rot*Math.PI/180, c=Math.cos(a), s=Math.sin(a), dx=p.x-f.cx, dy=p.y-f.cy;
+    const lx=dx*c+dy*s, ly=-dx*s+dy*c;
+    f.w = Math.max(150, Math.round((lx+f.w/2)/50)*50);
+    f.d = Math.max(150, Math.round((ly+f.d/2)/50)*50);
+  }
+  renderFurn(); renderSel();
+});
+
+const finishDrag = () => {
+  const d = drag; drag = null; svg.classList.remove('panning');
+  if (!d) return;
+  if (d.kind === 'pan') { if (!d.moved && ui.tool==='select') select(d.room ? {kind:'room', id:d.room} : null); return; }
+  if (d.moved) { commit(d.before); renderAll(); }
+};
+svg.addEventListener('pointerup', finishDrag);
+svg.addEventListener('pointercancel', finishDrag);
+svg.addEventListener('dblclick', () => {
+  if (ui.tool === 'flow' && ui.flowDraft && ui.flowDraft.pts.length >= 2) {
+    const fl = ui.flowDraft; ui.flowDraft = null; mutate(()=>state.flows.push(fl));
+  }
+});
+svg.addEventListener('contextmenu', e => {
+  if (ui.tool === 'flow' && ui.flowDraft) {
+    e.preventDefault();
+    if (ui.flowDraft.pts.length >= 2) { const fl = ui.flowDraft; ui.flowDraft = null; mutate(()=>state.flows.push(fl)); }
+    else { ui.flowDraft = null; renderFlows(); }
+  }
+});
+svg.addEventListener('wheel', e => {
+  e.preventDefault();
+  const r = svg.getBoundingClientRect();
+  zoomAt(view.s * Math.exp(-e.deltaY*0.0015), e.clientX-r.left, e.clientY-r.top);
+}, {passive:false});
+
+function buildLib(filter='') {
+  const kw = filter.trim().toLowerCase();
+  $('#libContent').innerHTML = LIB.map((c, ci) => {
+    const matched = c.items.map((it,ii)=>({it,ii})).filter(({it}) => !kw || it[1].toLowerCase().includes(kw) || c.cat.toLowerCase().includes(kw));
+    if (!matched.length) return '';
+    return `<h4>${c.cat}</h4><div class="lib-grid">` + matched.map(({it,ii}) => {
+      const [t,n,w,d,col] = it, pad = Math.max(w,d)*0.12;
+      return `<div class="item" data-key="${ci}:${ii}">
+        <svg viewBox="${-w/2-pad} ${-d/2-pad} ${w+2*pad} ${d+2*pad}">${furnSVG(t,w,d,col,THEMES.eng)}</svg>
+        <b>${esc(n)}</b><small>${w}×${d}</small></div>`;
+    }).join('') + `</div>`;
+  }).join('');
+
+  $('#libContent').querySelectorAll('.item').forEach(el => {
+    el.addEventListener('pointerdown', e => {
+      if (e.button) return;
+      const [ci, ii] = el.dataset.key.split(':').map(Number);
+      libDrag = { el, id:e.pointerId, sx:e.clientX, sy:e.clientY, it:LIB[ci].items[ii], ghost:null };
+    });
+  });
+}
+let libDrag = null;
+window.addEventListener('pointermove', e => {
+  if (!libDrag || e.pointerId !== libDrag.id) return;
+  const it = libDrag.it;
+  if (!libDrag.ghost) {
+    if (Math.hypot(e.clientX-libDrag.sx, e.clientY-libDrag.sy) < 5) return;
+    const g = libDrag.ghost = document.createElement('div'); g.id = 'ghost';
+    g.innerHTML = `<svg viewBox="${-it[2]/2} ${-it[3]/2} ${it[2]} ${it[3]}">${furnSVG(it[0],it[2],it[3],it[4])}</svg>`;
+    document.body.appendChild(g);
+  }
+  const s = Math.max(view.s, 0.015);
+  Object.assign(libDrag.ghost.style, { width:Math.max(28,it[2]*s)+'px', height:Math.max(22,it[3]*s)+'px', left:e.clientX+'px', top:e.clientY+'px' });
+});
+window.addEventListener('pointerup', e => {
+  if (!libDrag || e.pointerId !== libDrag.id) return;
+  const d = libDrag; libDrag = null;
+  if (d.ghost) {
+    d.ghost.remove();
+    const r = $('#stage').getBoundingClientRect();
+    if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) {
+      const p = toMM(e);
+      addItem(d.it, p.x, p.y);
+    }
+  } else {
+    const cx = view.x0 + svg.clientWidth/2/view.s, cy = view.y0 + svg.clientHeight/2/view.s;
+    addItem(d.it, cx, cy);
+  }
+});
+function addItem(it, x, y) {
+  const f = { id:uid('f'), type:it[0], name:it[1], cx:Math.round(x/50)*50, cy:Math.round(y/50)*50, w:it[2], d:it[3], rot:0, color:it[4] };
+  ui.sel = {kind:'furn', id:f.id};
+  mutate(()=>state.furniture.push(f));
+  toast(`已添加「${f.name}」`);
+}
+
+/* =====================================================================
+ * 6. 3D 实景引擎（彻底修复阴影裁剪破面 + 工业洁净厂房质感 + 浮动标签）
+ * ===================================================================== */
+window.View3D = (() => {
+  let inited=false, active=false, renderer, scene, camera, archG, furnG, cutH=1.4, showLbls=true;
+  let labelItems = [];
+  let orbit = { theta:0.55, phi:0.88, dist:25, target:new THREE.Vector3(0,0,0), drag:null };
+  const OX = () => state.bounds.w/2, OY = () => state.bounds.h/2;
+  const wx = x => (x - OX())/1000, wz = y => (y - OY())/1000, M = v => v/1000;
+
+  function init() {
+    if (inited || typeof THREE === 'undefined') return;
+    inited = true;
+    const host = $('#view3d');
+    renderer = new THREE.WebGLRenderer({ antialias:true, preserveDrawingBuffer:true });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setSize(host.clientWidth, host.clientHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    host.prepend(renderer.domElement);
+
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xdde4ec);
+    camera = new THREE.PerspectiveCamera(42, host.clientWidth/host.clientHeight, 0.2, 220);
+
+    // 柔和工业厂房三点布光 + 修复阴影相机覆盖全厂房 (±24m)
+    const hemi = new THREE.HemisphereLight(0xffffff, 0x94a3b8, 0.78);
+    const dir = new THREE.DirectionalLight(0xfffcf5, 0.85);
+    dir.position.set(16, 28, 16);
+    dir.castShadow = true;
+    dir.shadow.mapSize.set(2048, 2048);
+    dir.shadow.camera.left = -24;
+    dir.shadow.camera.right = 24;
+    dir.shadow.camera.top = 24;
+    dir.shadow.camera.bottom = -24;
+    dir.shadow.camera.near = 2;
+    dir.shadow.camera.far = 75;
+    dir.shadow.bias = -0.0005;
+    dir.shadow.normalBias = 0.03;
+    const fill = new THREE.DirectionalLight(0xdbeafe, 0.3);
+    fill.position.set(-14, 12, -12);
+    scene.add(hemi, dir, fill);
+
+    // 厂房外部混凝土地基 + 网格参考
+    const gnd = new THREE.Mesh(new THREE.PlaneGeometry(180, 180), new THREE.MeshStandardMaterial({color:0xcbd5e1, roughness:0.95}));
+    gnd.rotation.x = -Math.PI/2; gnd.position.y = -0.04; gnd.receiveShadow = true;
+    const gridHelper = new THREE.GridHelper(60, 60, 0x94a3b8, 0xd8e0ea);
+    gridHelper.position.y = -0.035;
+    scene.add(gnd, gridHelper);
+
+    archG = new THREE.Group(); furnG = new THREE.Group();
+    scene.add(archG, furnG);
+
+    const cv = renderer.domElement;
+    cv.addEventListener('pointerdown', e => { orbit.drag = { btn:e.button, x:e.clientX, y:e.clientY }; cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener('pointermove', e => {
+      if (!orbit.drag) return;
+      const dx = e.clientX - orbit.drag.x, dy = e.clientY - orbit.drag.y;
+      orbit.drag.x = e.clientX; orbit.drag.y = e.clientY;
+      if (orbit.drag.btn === 2 || e.shiftKey) {
+        const right = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 0);
+        const fwd = new THREE.Vector3().crossVectors(new THREE.Vector3(0,1,0), right).normalize();
+        orbit.target.addScaledVector(right, -dx*0.025).addScaledVector(fwd, dy*0.025);
+      } else {
+        orbit.theta -= dx*0.007;
+        orbit.phi = Math.max(0.12, Math.min(1.45, orbit.phi - dy*0.007));
+      }
+      updateCam();
+    });
+    cv.addEventListener('pointerup', () => orbit.drag = null);
+    cv.addEventListener('contextmenu', e => e.preventDefault());
+    cv.addEventListener('wheel', e => { e.preventDefault(); orbit.dist = Math.max(4, Math.min(65, orbit.dist * Math.exp(e.deltaY*0.001))); updateCam(); }, {passive:false});
+
+    new ResizeObserver(() => {
+      if (!host.clientWidth) return;
+      renderer.setSize(host.clientWidth, host.clientHeight);
+      camera.aspect = host.clientWidth/host.clientHeight;
+      camera.updateProjectionMatrix();
+    }).observe(host);
+
+    const loop = () => {
+      requestAnimationFrame(loop);
+      if (active) {
+        renderer.render(scene, camera);
+        updateLabels3d();
+      }
+    };
+    loop();
+  }
+
+  function updateCam() {
+    if (!camera) return;
+    const { theta, phi, dist, target } = orbit;
+    camera.position.set(
+      target.x + dist * Math.sin(phi) * Math.sin(theta),
+      target.y + dist * Math.cos(phi),
+      target.z + dist * Math.sin(phi) * Math.cos(theta)
+    );
+    camera.lookAt(target);
+  }
+
+  function updateLabels3d() {
+    const host = $('#view3d'), W = host.clientWidth, H = host.clientHeight;
+    if (!showLbls || !W) { $('#labels3d').style.display = 'none'; return; }
+    $('#labels3d').style.display = 'block';
+    const v = new THREE.Vector3();
+    labelItems.forEach(item => {
+      v.copy(item.pos).project(camera);
+      if (v.z > 1) { item.el.style.display = 'none'; return; }
+      item.el.style.display = 'block';
+      item.el.style.left = ((v.x * 0.5 + 0.5) * W) + 'px';
+      item.el.style.top = ((-v.y * 0.5 + 0.5) * H) + 'px';
+    });
+  }
+
+  const edgeMat = new THREE.LineBasicMaterial({ color:0x64748b, transparent:true, opacity:0.45 });
+  const capMat = new THREE.MeshStandardMaterial({ color:0x334155, roughness:0.85 });
+  const extWallMat = new THREE.MeshStandardMaterial({ color:0xe2e8f0, roughness:0.75 });
+  const intWallMat = new THREE.MeshStandardMaterial({ color:0xf8fafc, roughness:0.65 });
+  const steelMat = new THREE.MeshStandardMaterial({ color:0xcbd5e1, metalness:0.45, roughness:0.35 });
+
+  function box3(w,h,d,matOrCol,x,y,z,edges=false) {
+    const m = typeof matOrCol === 'string'
+      ? new THREE.MeshStandardMaterial({color:matOrCol, roughness:0.6})
+      : matOrCol;
+    const geo = new THREE.BoxGeometry(w,h,d);
+    const mesh = new THREE.Mesh(geo, m);
+    mesh.position.set(x, y+h/2, z);
+    mesh.castShadow = mesh.receiveShadow = true;
+    if (edges) {
+      const ln = new THREE.LineSegments(new THREE.EdgesGeometry(geo), edgeMat);
+      mesh.add(ln);
+    }
+    return mesh;
+  }
+
+  function sync() {
+    if (!inited || !active) return;
+    while(archG.children.length) archG.remove(archG.children[0]);
+    while(furnG.children.length) furnG.remove(furnG.children[0]);
+    $('#labels3d').innerHTML = ''; labelItems = [];
+
+    // 厂房混凝土基础托盘
+    const bw = M(state.bounds.w), bh = M(state.bounds.h);
+    archG.add(box3(bw+0.6, 0.14, bh+0.6, '#94a3b8', 0, -0.14, 0));
+
+    // 各功能间环氧自流平地坪（严格在 y = 0.005，避免与底座 Z-fighting）
+    state.rooms.forEach(r => {
+      const xs = r.poly.map(p=>p[0]), ys = r.poly.map(p=>p[1]);
+      const rw = M(Math.max(...xs)-Math.min(...xs)), rd = M(Math.max(...ys)-Math.min(...ys));
+      const rcx = wx((Math.min(...xs)+Math.max(...xs))/2), rcz = wz((Math.min(...ys)+Math.max(...ys))/2);
+      const z = ZONES[r.zone] || ZONES.general;
+      const fl = new THREE.Mesh(new THREE.BoxGeometry(rw, 0.02, rd), new THREE.MeshStandardMaterial({color:z.floor3d, roughness:0.35}));
+      fl.position.set(rcx, 0.01, rcz); fl.receiveShadow = true;
+      archG.add(fl);
+
+      // 3D 悬浮房间标签
+      const el = document.createElement('div'); el.className = 'lbl3d';
+      el.innerHTML = `${esc(r.name)}<small>${area(r.poly).toFixed(0)}m²</small>`;
+      $('#labels3d').appendChild(el);
+      labelItems.push({ el, pos:new THREE.Vector3(rcx, cutH + 0.35, rcz) });
+    });
+
+    // 彩钢板墙体 + 顶部深色剖切盖帽 + 棱线
+    state.walls.forEach(w => {
+      if (state.demolished.includes(w.id)) return;
+      const ww = M(Math.abs(w.x1-w.x0)), dd = M(Math.abs(w.y1-w.y0));
+      const sideMat = w.type === 'e' ? extWallMat : intWallMat;
+      const mats = [sideMat, sideMat, capMat, sideMat, sideMat, sideMat];
+      archG.add(box3(ww, cutH, dd, mats, wx((w.x0+w.x1)/2), 0.02, wz((w.y0+w.y1)/2), true));
+    });
+
+    // 洁净设备 3D 细化组合造型
+    state.furniture.forEach(f => {
+      const g = new THREE.Group();
+      const w = M(f.w), d = M(f.d);
+      if (f.type === 'pillar') {
+        g.add(box3(w, cutH+0.12, d, [extWallMat,extWallMat,capMat,extWallMat,extWallMat,extWallMat], 0, 0.02, 0, true));
+      } else if (f.type === 'uv_pass' || f.type === 'pass_box') {
+        g.add(box3(w, 0.85, d, steelMat, 0, 0.02, 0, true),
+              box3(w*0.88, 0.65, d+0.06, f.type==='uv_pass'?'#ef4444':'#38bdf8', 0, 0.87, 0));
+      } else if (f.type === 'air_shower') {
+        g.add(box3(w, Math.min(2.15, cutH+0.4), d, '#bae6fd', 0, 0.02, 0, true));
+      } else if (f.type === 'door_a1' || f.type === 'door_a2' || f.type === 'door_m1') {
+        g.add(box3(w, Math.min(2.0, cutH), 0.07, '#0284c7', 0, 0.02, 0));
+      } else if (f.type === 'mixer' || f.type === 'crusher') {
+        g.add(box3(w, 0.4, d, steelMat, 0, 0.02, 0, true));
+        const cyl = new THREE.Mesh(new THREE.CylinderGeometry(Math.min(w,d)*0.38, Math.min(w,d)*0.38, 1.0, 24), steelMat);
+        cyl.position.set(0, 0.92, 0); cyl.castShadow = true; g.add(cyl);
+      } else if (f.type === 'work_table') {
+        g.add(box3(w, 0.06, d, steelMat, 0, 0.82, 0, true));
+        [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx,sz]) => g.add(box3(0.05, 0.8, 0.05, '#64748b', sx*(w/2-0.06), 0.02, sz*(d/2-0.06))));
+      } else if (f.type === 'rack') {
+        g.add(box3(w, 0.05, d, '#d97706', 0, 0.25, 0), box3(w, 0.05, d, '#d97706', 0, 0.85, 0), box3(w, 0.05, d, '#d97706', 0, 1.45, 0));
+        [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx,sz]) => g.add(box3(0.05, 1.55, 0.05, '#475569', sx*(w/2-0.04), 0.02, sz*(d/2-0.04))));
+      } else if (f.type === 'additive_cab' || f.type === 'locker' || f.type === 'sample_cab') {
+        g.add(box3(w, Math.min(1.8, cutH+0.2), d, f.type==='additive_cab'?'#fca5a5':'#cbd5e1', 0, 0.02, 0, true));
+      } else if (f.type === 'packer' || f.type === 'metal_det') {
+        g.add(box3(w, 1.15, d, steelMat, 0, 0.02, 0, true), box3(w*0.5, 0.35, d*0.5, '#f59e0b', 0, 1.17, 0));
+      } else if (f.type === 'elevator' || f.type === 'stairs') {
+        g.add(box3(w, 0.12, d, '#94a3b8', 0, 0.02, 0, true));
+      } else {
+        g.add(box3(w, 0.8, d, steelMat, 0, 0.02, 0, true));
+      }
+      g.position.set(wx(f.cx), 0, wz(f.cy));
+      g.rotation.y = -f.rot * Math.PI/180;
+      furnG.add(g);
+    });
+
+    $('#roomList3d').innerHTML = state.rooms.map(r => `<button data-rid="${r.id}">${esc(r.name)}</button>`).join('');
+    $('#roomList3d').querySelectorAll('button').forEach(b => b.onclick = () => flyToRoom(b.dataset.rid));
+  }
+
+  function flyToRoom(id) {
+    const r = getR(id); if (!r) return;
+    const [cx, cy] = polyCenter(r.poly);
+    orbit.target.set(wx(cx), 0.4, wz(cy)); orbit.dist = 10; orbit.phi = 0.82; updateCam();
+  }
+
+  return {
+    enter() { init(); active = true; sync(); updateCam(); },
+    exit() { active = false; },
+    sync, flyToRoom,
+    setCut(h) { cutH = h; sync(); },
+    setLabels(v) { showLbls = v; updateLabels3d(); },
+    setPose(t) { orbit.target.set(0,0,0); if (t==='top'){ orbit.phi=0.14; orbit.theta=0; orbit.dist=30; } else { orbit.phi=0.88; orbit.theta=0.55; orbit.dist=25; } updateCam(); }
+  };
+})();
+
+/* =====================================================================
+ * 7. 标准 A3 施工图导出（完整对标附件 2：设计说明+洁净表+图例+标题栏）
+ * ===================================================================== */
+function exportA3Drawing() {
+  const clone = svg.cloneNode(true);
+  const W_MM = state.bounds.w, H_MM = state.bounds.h;
+  const padL = 2600, padT = 2600, padR = 9200, padB = 5400;
+  const vw = W_MM + padL + padR, vh = H_MM + padT + padB;
+  const pxW = 3508, pxH = Math.round(pxW * vh / vw);
+
+  clone.setAttribute('viewBox', `${-padL} ${-padT} ${vw} ${vh}`);
+  clone.setAttribute('width', pxW); clone.setAttribute('height', pxH);
+  clone.querySelector('#gSel').innerHTML = '';
+  clone.querySelector('#gGrid').innerHTML = `<rect x="-30000" y="-30000" width="90000" height="90000" fill="${curTheme().bg}"/>`;
+
+  const bx = -padL + 350, by = -padT + 350, bw = vw - 700, bh = vh - 700;
+  const rightX = W_MM + 1200, rightW = padR - 1800;
+  const botY = H_MM + 950, botH = padB - 1550;
+  const tc = curTheme().text, bc = curTheme().wallExtStroke;
+
+  const tb = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  tb.innerHTML = `
+    <!-- 外双线图框 -->
+    <rect x="${bx}" y="${by}" width="${bw}" height="${bh}" fill="none" stroke="${bc}" stroke-width="50"/>
+    <rect x="${bx+120}" y="${by+120}" width="${bw-240}" height="${bh-240}" fill="none" stroke="${bc}" stroke-width="18"/>
+
+    <!-- 指北针 -->
+    <g transform="translate(${rightX-900} ${by+950})">
+      <circle cx="0" cy="0" r="360" fill="none" stroke="${bc}" stroke-width="22"/>
+      <path d="M 0 -320 L 130 160 L 0 40 L -130 160 Z" fill="${bc}"/>
+      <text x="0" y="-430" font-size="280" font-weight="700" text-anchor="middle" fill="${tc}">N</text>
+    </g>
+
+    <!-- 右侧 1：洁净区等级划分表 -->
+    <g transform="translate(${rightX} ${by+350})">
+      <rect x="0" y="0" width="${rightW}" height="4400" fill="${curTheme().bg}" stroke="${bc}" stroke-width="24"/>
+      <line x1="0" y1="620" x2="${rightW}" y2="620" stroke="${bc}" stroke-width="18"/>
+      <text x="${rightW/2}" y="420" font-size="290" font-weight="700" text-anchor="middle" fill="${tc}">洁净区等级划分表</text>
+      <text x="180" y="1020" font-size="210" font-weight="600" fill="${tc}">作业区分类</text>
+      <text x="2750" y="1020" font-size="210" font-weight="600" fill="${tc}">洁净等级</text>
+      <text x="4850" y="1020" font-size="210" font-weight="600" fill="${tc}">换气/压差</text>
+      <line x1="0" y1="1180" x2="${rightW}" y2="1180" stroke="${bc}" stroke-width="14"/>
+      ${Object.values(ZONES).map((z,i)=>`
+        <rect x="180" y="${1380+i*700}" width="240" height="240" fill="${z.color}" stroke="${z.border}" stroke-width="16"/>
+        <text x="520" y="${1580+i*700}" font-size="205" fill="${tc}">${z.name}</text>
+        <text x="2750" y="${1580+i*700}" font-size="195" fill="${tc}">${z.grade}</text>
+        <text x="4850" y="${1580+i*700}" font-size="195" fill="${tc}">${z.ach}次 / ${z.pa}Pa</text>
+        <line x1="0" y1="${1820+i*700}" x2="${rightW}" y2="${1820+i*700}" stroke="${bc}" stroke-width="10" opacity=".4"/>
+      `).join('')}
+    </g>
+
+    <!-- 右侧 2：图例说明表 -->
+    <g transform="translate(${rightX} ${by+5100})">
+      <rect x="0" y="0" width="${rightW}" height="4900" fill="${curTheme().bg}" stroke="${bc}" stroke-width="24"/>
+      <line x1="0" y1="620" x2="${rightW}" y2="620" stroke="${bc}" stroke-width="18"/>
+      <text x="${rightW/2}" y="420" font-size="290" font-weight="700" text-anchor="middle" fill="${tc}">图 例 说 明</text>
+      <text x="240" y="1180" font-size="210" fill="${tc}">A1 / A2 ：车间平开门（人流≥900 / 物流≥1500）</text>
+      <text x="240" y="1760" font-size="210" fill="#dc2626">✖ 传递窗：紫外线消毒传递窗（物理隔离）</text>
+      <text x="240" y="2340" font-size="210" fill="#15803d">━━▶ 绿实线：人员净化流向（换鞋→更衣→手消）</text>
+      <text x="240" y="2920" font-size="210" fill="#1d4ed8">╌╌▶ 蓝虚线：物料工艺流向（防交叉污染）</text>
+      <text x="240" y="3500" font-size="210" fill="${tc}">▽ ±0.000 ：室内相对标高基准符号</text>
+      <text x="240" y="4080" font-size="210" fill="${tc}">☒ 地漏 / 货架：带水封地漏与离墙离地货架</text>
+    </g>
+
+    <!-- 底部左：设计说明 (7条施工规范) -->
+    <g transform="translate(${bx+280} ${botY})">
+      <rect x="0" y="0" width="12800" height="${botH}" fill="${curTheme().bg}" stroke="${bc}" stroke-width="22"/>
+      <text x="260" y="420" font-size="250" font-weight="700" fill="${tc}">设计说明：</text>
+      <text x="260" y="880" font-size="200" fill="${tc}">1. 本图依据 GB 14881-2013《食品生产通用卫生规范》及 SC 审查细则设计。</text>
+      <text x="260" y="1320" font-size="200" fill="${tc}">2. 墙体：外墙 240mm，内隔断 100~120mm 净化彩钢夹芯板，阴阳角均做 R50 圆弧处理。</text>
+      <text x="260" y="1760" font-size="200" fill="${tc}">3. 地面采用防滑耐腐环氧自流平，坡度 1.5% 坡向带水封防臭地漏（水封深度≥50mm）。</text>
+      <text x="260" y="2200" font-size="200" fill="${tc}">4. 人员进入清洁作业区须经换鞋→更衣→非手动洗手消毒→风淋缓冲，物流经紫外线传递窗。</text>
+      <text x="260" y="2640" font-size="200" fill="${tc}">5. 窗台内倾 45° 防积尘，车间出入口均配置粘捕式灭蝇灯、风幕机及防鼠设施。</text>
+      <text x="260" y="3080" font-size="200" fill="${tc}">6. 食品添加剂实行专库/双人双锁专柜管理，原料与成品货架均离墙离地存放。</text>
+    </g>
+
+    <!-- 底部中：图名与黑白分段比例尺 -->
+    <g transform="translate(${bx+13400} ${botY})">
+      <rect x="0" y="0" width="7600" height="${botH}" fill="${curTheme().bg}" stroke="${bc}" stroke-width="22"/>
+      <text x="3800" y="950" font-size="420" font-weight="700" text-anchor="middle" fill="${tc}">平面布置图</text>
+      <text x="3800" y="1550" font-size="240" text-anchor="middle" fill="${tc}">比 例  1 : 100  (单位: mm)</text>
+      <g transform="translate(1300 2050)">
+        <rect x="0" y="0" width="1000" height="220" fill="${bc}"/>
+        <rect x="1000" y="0" width="1000" height="220" fill="${curTheme().bg}" stroke="${bc}" stroke-width="18"/>
+        <rect x="2000" y="0" width="1000" height="220" fill="${bc}"/>
+        <rect x="3000" y="0" width="1000" height="220" fill="${curTheme().bg}" stroke="${bc}" stroke-width="18"/>
+        <rect x="4000" y="0" width="1000" height="220" fill="${bc}"/>
+        <text x="0" y="-100" font-size="200" fill="${tc}">0</text>
+        <text x="1000" y="-100" font-size="200" text-anchor="middle" fill="${tc}">1</text>
+        <text x="2000" y="-100" font-size="200" text-anchor="middle" fill="${tc}">2</text>
+        <text x="3000" y="-100" font-size="200" text-anchor="middle" fill="${tc}">3</text>
+        <text x="4000" y="-100" font-size="200" text-anchor="middle" fill="${tc}">4</text>
+        <text x="5000" y="-100" font-size="200" text-anchor="middle" fill="${tc}">5m</text>
+      </g>
+    </g>
+
+    <!-- 底部右：标准工程标题栏 -->
+    <g transform="translate(${bx+21300} ${botY})">
+      <rect x="0" y="0" width="${bw-21580}" height="${botH}" fill="${curTheme().bg}" stroke="${bc}" stroke-width="26"/>
+      <line x1="0" y1="1050" x2="${bw-21580}" y2="1050" stroke="${bc}" stroke-width="20"/>
+      <line x1="0" y1="1850" x2="${bw-21580}" y2="1850" stroke="${bc}" stroke-width="16"/>
+      <line x1="0" y1="2650" x2="${bw-21580}" y2="2650" stroke="${bc}" stroke-width="16"/>
+      <text x="${(bw-21580)/2}" y="680" font-size="400" font-weight="700" text-anchor="middle" fill="${tc}">食品生产车间平面布置图</text>
+      <text x="260" y="1560" font-size="225" fill="${tc}">项目名称：${esc(state.meta.projectName)}</text>
+      <text x="260" y="2360" font-size="225" fill="${tc}">食品类别：${esc(state.meta.foodCategory)}  |  阶段：SC 施工图</text>
+      <text x="260" y="3160" font-size="225" fill="${tc}">图号：FP-01  |  图幅：A3  |  日期：${new Date().toLocaleDateString('zh-CN')}</text>
+    </g>
+  `;
+  clone.appendChild(tb);
+
+  const img = new Image();
+  img.onload = () => {
+    const cv = document.createElement('canvas'); cv.width = pxW; cv.height = pxH;
+    cv.getContext('2d').drawImage(img, 0, 0, pxW, pxH);
+    cv.toBlob(b => {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(b);
+      a.download = `${state.meta.projectName}_A3施工图.png`; a.click();
+      setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
+      toast('已导出标准 A3 施工图纸 PNG（含说明/洁净表/标题栏）');
+    });
+  };
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(clone));
+}
+
+// 绑定全局 UI
+let toastT;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(()=>t.classList.remove('show'), 2200); }
+
+document.querySelectorAll('#tools .btn').forEach(b => b.addEventListener('click', () => setTool(b.dataset.tool)));
+document.querySelectorAll('#flowTypeGrp .btn').forEach(b => b.addEventListener('click', () => {
+  ui.flowType = b.dataset.ftype;
+  document.querySelectorAll('#flowTypeGrp .btn').forEach(x => x.classList.toggle('on', x === b));
+}));
+document.querySelectorAll('#themeGrp .btn').forEach(b => b.addEventListener('click', () => {
+  mutate(() => state.meta.theme = b.dataset.theme);
+}));
+
+$('#tgLib').addEventListener('click', () => {
+  const root = $('#appRoot');
+  if (window.innerWidth <= 1024) $('#asideLib').classList.toggle('open');
+  else { root.classList.toggle('hide-lib'); $('#tgLib').classList.toggle('on', !root.classList.contains('hide-lib')); }
+});
+$('#tgPanel').addEventListener('click', () => {
+  const root = $('#appRoot');
+  if (window.innerWidth <= 1024) $('#asidePanel').classList.toggle('open');
+  else { root.classList.toggle('hide-panel'); $('#tgPanel').classList.toggle('on', !root.classList.contains('hide-panel')); }
+});
+
+$('#tgTrace').addEventListener('click', () => mutate(() => state.meta.showTrace = !state.meta.showTrace));
+$('#zoomIn').addEventListener('click', () => zoomAt(view.s*1.25, svg.clientWidth/2, svg.clientHeight/2));
+$('#zoomOut').addEventListener('click', () => zoomAt(view.s*0.8, svg.clientWidth/2, svg.clientHeight/2));
+$('#fit').addEventListener('click', fitView);
+$('#undoBtn').addEventListener('click', undo);
+$('#redoBtn').addEventListener('click', redo);
+$('#exportA3').addEventListener('click', exportA3Drawing);
+
+// 2D / 3D 切换
+const is3D = () => document.body.classList.contains('m3d');
+document.querySelectorAll('#viewSeg .btn').forEach(b => b.addEventListener('click', () => {
+  const m = b.dataset.view;
+  if ((m==='3d') === is3D()) return;
+  document.querySelectorAll('#viewSeg .btn').forEach(x => x.classList.toggle('active-seg', x === b));
+  if (m === '3d') { document.body.classList.add('m3d'); $('#stage').classList.add('is3d'); window.View3D.enter(); }
+  else { document.body.classList.remove('m3d'); $('#stage').classList.remove('is3d'); window.View3D.exit(); applyView(); }
+}));
+$('#vIso3d').addEventListener('click', () => window.View3D.setPose('iso'));
+$('#vTop3d').addEventListener('click', () => window.View3D.setPose('top'));
+let cutOn = true, lbl3dOn = true;
+$('#tgCut3d').addEventListener('click', () => { cutOn = !cutOn; $('#tgCut3d').classList.toggle('on', cutOn); window.View3D.setCut(cutOn ? 1.4 : 2.8); });
+$('#tgLbl3d').addEventListener('click', () => { lbl3dOn = !lbl3dOn; $('#tgLbl3d').classList.toggle('on', lbl3dOn); window.View3D.setLabels(lbl3dOn); });
+
+// JSON 导入导出
+$('#exportJson').addEventListener('click', () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(state,null,2)], {type:'application/json'}));
+  a.download = `${state.meta.projectName}.json`; a.click();
+});
+$('#importJson').addEventListener('click', () => $('#jsonFileIn').click());
+$('#jsonFileIn').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  f.text().then(txt => {
+    try { const s = JSON.parse(txt); if (!Array.isArray(s.walls)) throw 0; const b=snap(); state=s; ui.sel=null; commit(b); renderAll(); fitView(); toast('方案已导入'); }
+    catch(err) { toast('JSON 格式无效'); }
+  });
+  e.target.value = '';
+});
+
+$('#libSearch').addEventListener('input', e => buildLib(e.target.value));
+
+// 现场调研 & AI 弹窗
+$('#openAiModal').addEventListener('click', () => {
+  $('#projName').value = state.meta.projectName;
+  $('#foodCat').value = state.meta.foodCategory;
+  $('#projW').value = state.bounds.w;
+  $('#projH').value = state.bounds.h;
+  $('#traceControls').style.display = state.trace ? 'block' : 'none';
+  $('#aiModalMask').classList.add('open');
+});
+$('#closeAiModal').addEventListener('click', () => $('#aiModalMask').classList.remove('open'));
+$('#closeAiModalFoot').addEventListener('click', () => {
+  mutate(() => { state.meta.projectName = $('#projName').value.trim() || state.meta.projectName; state.meta.foodCategory = $('#foodCat').value.trim() || state.meta.foodCategory; });
+  $('#aiModalMask').classList.remove('open');
+});
+document.querySelectorAll('#modalTabs .tab-btn').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#modalTabs .tab-btn').forEach(x=>x.classList.toggle('on', x===b));
+  document.querySelectorAll('.tab-pane').forEach(p=>p.classList.toggle('on', p.id === 'pane-'+b.dataset.tab));
+}));
+
+// 底图与标尺
+$('#traceDrop').addEventListener('click', () => $('#traceFileIn').click());
+$('#traceFileIn').addEventListener('change', e => {
+  const file = e.target.files[0]; if (!file) return;
+  const rd = new FileReader();
+  rd.onload = ev => {
+    const img = new Image();
+    img.onload = () => {
+      const h = state.bounds.w * (img.height / img.width);
+      mutate(() => { state.trace = { dataUrl:ev.target.result, x:0, y:0, w:state.bounds.w, h }; state.meta.showTrace = true; });
+      $('#traceControls').style.display = 'block';
+      toast('现场草图已加载为画布底图');
+    };
+    img.src = ev.target.result;
+  };
+  rd.readAsDataURL(file);
+  e.target.value = '';
+});
+$('#traceOpacity').addEventListener('input', e => { state.meta.traceOpacity = +e.target.value; renderTrace(); saveState(); });
+$('#clearTraceBtn').addEventListener('click', () => { mutate(()=>state.trace=null); $('#traceControls').style.display='none'; });
+$('#startCalibBtn').addEventListener('click', () => {
+  $('#aiModalMask').classList.remove('open');
+  ui.calibA = ui.calibB = null;
+  setTool('calib');
+});
+$('#calibCancel').addEventListener('click', () => { $('#calibModalMask').classList.remove('open'); ui.calibA = ui.calibB = null; setTool('select'); });
+$('#calibApply').addEventListener('click', () => {
+  const realMm = +$('#calibRealMm').value;
+  if (realMm > 0 && ui.calibA && ui.calibB && state.trace) {
+    const curDist = Math.hypot(ui.calibB.x-ui.calibA.x, ui.calibB.y-ui.calibA.y);
+    const k = realMm / Math.max(1, curDist);
+    mutate(() => { state.trace.w *= k; state.trace.h *= k; });
+    toast(`底图已按 ${realMm} mm 完成比例校准`);
+  }
+  $('#calibModalMask').classList.remove('open');
+  ui.calibA = ui.calibB = null; setTool('select');
+});
+
+$('#runGridGen').addEventListener('click', () => {
+  const W = Math.max(3000, +$('#genW').value||24000), H = Math.max(3000, +$('#genH').value||12000);
+  const px = Math.max(2000, +$('#genPx').value||6000), py = Math.max(2000, +$('#genPy').value||6000);
+  const b = snap(); state = emptyGridState(W, H, px, py); ui.sel = null; commit(b); renderAll(); fitView();
+  $('#aiModalMask').classList.remove('open');
+  toast(`已生成 ${W}×${H} mm 空白柱网厂房`);
+});
+$('#loadDemoSc').addEventListener('click', () => {
+  const b = snap(); state = demoScState(); ui.sel = null; commit(b); renderAll(); fitView();
+  $('#aiModalMask').classList.remove('open');
+  toast('已加载 27.8m × 11.6m SC 示范厂房');
+});
+
+function loadAiCfg() {
+  try {
+    const c = JSON.parse(localStorage.getItem(AI_CFG_KEY) || '{}');
+    if (c.baseUrl) $('#aiBaseUrl').value = c.baseUrl;
+    if (c.apiKey) $('#aiApiKey').value = c.apiKey;
+    if (c.model) $('#aiModel').value = c.model;
+    if (c.textModel) $('#aiTextModel').value = c.textModel;
+  } catch(e) {}
+}
+$('#saveAiCfg').addEventListener('click', () => {
+  try {
+    localStorage.setItem(AI_CFG_KEY, JSON.stringify({
+      baseUrl: $('#aiBaseUrl').value.trim(), apiKey: $('#aiApiKey').value.trim(),
+      model: $('#aiModel').value.trim(), textModel: $('#aiTextModel').value.trim()
+    }));
+    toast('AI 接口配置已保存到本地');
+  } catch(e) {}
+});
+
+$('#runAiPlan').addEventListener('click', async () => {
+  const baseUrl = $('#aiBaseUrl').value.trim().replace(/\/$/,'');
+  const apiKey = $('#aiApiKey').value.trim();
+  const model = (state.trace ? $('#aiModel').value : $('#aiTextModel').value).trim();
+  const log = $('#aiStatusLog'); log.style.display = 'block';
+  if (!baseUrl || !apiKey) { log.textContent = '⚠️ 请先填写 Base URL 和 API Key（支持任意 OpenAI 兼容接口）。'; return; }
+
+  log.textContent = `⏳ 正在调用 ${model} 生成符合 GB 14881 的矢量布局 JSON...`;
+  const W = +$('#projW').value || state.bounds.w, H = +$('#projH').value || state.bounds.h;
+  const sysPrompt = `你是食品厂房 SC 工艺总工。请严格返回纯 JSON（不要 markdown 代码块），单位全部为毫米(mm)，坐标范围 x:[0,${W}], y:[0,${H}]：
+{
+  "rooms": [{"name":"内包间","zone":"clean|quasi|general|aux","poly":[[x0,y0],[x1,y0],[x1,y1],[x0,y1]]}],
+  "walls": [{"x0":0,"y0":0,"x1":${W},"y1":240,"type":"e|n"}],
+  "furniture": [{"type":"door_a1|door_a2|uv_pass|shoe_cab|locker|hand_wash|air_shower|packer|mixer|rack|additive_cab|fly_trap|pillar","name":"名称","cx":1000,"cy":1000,"w":900,"d":240,"rot":0}],
+  "flows": [{"type":"people|material","pts":[[x,y],[x,y]]}]
+}`;
+  const userContent = [{ type:'text', text:`项目：${$('#projName').value}，食品类别：${$('#foodCat').value}，尺寸：${W}x${H}mm。要求：${$('#projReq').value}。请确保包含更衣、手消、清洁区传递窗、添加剂专柜等 SC 必备设施。` }];
+  if (state.trace?.dataUrl) userContent.push({ type:'image_url', image_url:{ url:state.trace.dataUrl } });
+
+  try {
+    const res = await fetch(`${baseUrl}/chat/completions`, {
+      method:'POST',
+      headers:{ 'Content-Type':'application/json', 'Authorization':`Bearer ${apiKey}` },
+      body: JSON.stringify({ model, messages:[{role:'system', content:sysPrompt}, {role:'user', content:userContent}] })
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    let raw = data.choices?.[0]?.message?.content || '';
+    raw = raw.replace(/^```json\s*|\s*```$/g, '').trim();
+    const parsed = JSON.parse(raw);
+    const b = snap();
+    state.bounds = { w:W, h:H };
+    state.axesX = [0, W]; state.axesY = [0, H];
+    if (Array.isArray(parsed.rooms)) state.rooms = parsed.rooms.map(r => ({...r, id:uid('rm')}));
+    if (Array.isArray(parsed.walls)) state.walls = parsed.walls.map(w => ({...w, id:uid('w')}));
+    if (Array.isArray(parsed.furniture)) state.furniture = parsed.furniture.map(f => ({...f, id:uid('f'), color:'#fef3c7'}));
+    if (Array.isArray(parsed.flows)) state.flows = parsed.flows.map(fl => ({...fl, id:uid('fl')}));
+    commit(b); renderAll(); fitView();
+    log.textContent = '✅ AI 矢量布局生成成功，已自动渲染至画布！';
+    setTimeout(() => $('#aiModalMask').classList.remove('open'), 700);
+  } catch(err) {
+    log.textContent = `❌ 调用失败 (${err.message})。若本地调试遇到跨域限制，请使用支持浏览器 CORS 的接口或本地代理。`;
+  }
+});
+
+// 快捷键
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input,textarea,select')) return;
+  const k = e.key.toLowerCase();
+  if ((e.metaKey||e.ctrlKey) && k==='z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
+  if (k==='v') setTool('select');
+  else if (k==='w') setTool('wall');
+  else if (k==='l') setTool('flow');
+  else if (k==='m') setTool('measure');
+  else if (k==='x') setTool('demolish');
+  else if (k==='r') rotateSel(90);
+  else if (k==='delete' || k==='backspace') { e.preventDefault(); delSel(); }
+  else if (k==='escape') { setTool('select'); select(null); }
+});
+
+new ResizeObserver(() => applyView()).observe(svg);
+
+// 启动初始化
+buildDefs();
+buildLib();
+loadAiCfg();
+renderAll();
+fitView();
+</script>
+</body>
+</html>

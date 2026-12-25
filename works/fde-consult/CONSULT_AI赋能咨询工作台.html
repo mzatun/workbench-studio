@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 赋能咨询工作台</title>
+<style>
+  :root{
+    --ink:#1f2430; --sub:#5b6472; --line:#e3e0d8; --bg:#f6f5f1; --card:#fff;
+    --accent:#0f766e; --accent-soft:#e6f2ef; --warn:#b45309; --warn-soft:#fdf3e3;
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Segoe UI","Microsoft YaHei",system-ui,sans-serif;font-size:15px;line-height:1.65}
+  a{color:var(--accent)}
+  .wrap{max-width:900px;margin:0 auto;padding:20px 20px 80px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0 18px}
+  .brand{display:flex;flex-direction:column}
+  .brand b{font-size:19px;letter-spacing:.5px}
+  .brand span{font-size:12px;color:var(--sub)}
+  .top-actions{display:flex;gap:8px;flex-wrap:wrap}
+  .ghost{border:1px solid var(--line);background:#fff;color:var(--sub);border-radius:999px;padding:6px 12px;font-size:12px;cursor:pointer}
+  .ghost:hover{border-color:var(--accent);color:var(--accent)}
+  .steps{display:flex;gap:8px;margin:4px 0 22px}
+  .step{flex:1;padding:8px 10px;border-radius:10px;background:#fff;border:1px solid var(--line);font-size:12px;color:var(--sub);display:flex;align-items:center;gap:8px}
+  .step i{width:20px;height:20px;border-radius:50%;background:#ecebe6;color:#8b919c;font-style:normal;display:flex;align-items:center;justify-content:center;font-size:11px}
+  .step.on{border-color:var(--accent);background:var(--accent-soft);color:#0b5f58}
+  .step.on i{background:var(--accent);color:#fff}
+  .step.done i{background:#cfe6e4;color:#0b5f58}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:22px}
+  .panel h2{margin:0 0 6px;font-size:17px}
+  .panel p.lead{margin:0 0 18px;color:var(--sub);font-size:13px}
+  .field{margin-bottom:16px}
+  .field label{display:block;font-size:13px;margin-bottom:6px;font-weight:600}
+  .field .hint{font-weight:400;color:var(--sub);font-size:12px;margin-left:6px}
+  input[type=text],textarea,select{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit;background:#fcfcfa;color:var(--ink)}
+  textarea{resize:vertical;min-height:64px}
+  input:focus,textarea:focus,select:focus{outline:none;border-color:var(--accent);background:#fff}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .primary{background:var(--accent);color:#fff;border:1px solid var(--accent);border-radius:10px;padding:10px 18px;font:inherit;font-weight:600;cursor:pointer}
+  .primary:disabled{opacity:.55;cursor:not-allowed}
+  .secondary{background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:9px 16px;font:inherit;cursor:pointer}
+  .secondary:hover{border-color:var(--accent);color:var(--accent)}
+  .link{background:none;border:none;color:var(--accent);font:inherit;cursor:pointer;padding:0;font-size:13px}
+  .note{font-size:12px;color:var(--sub)}
+  .err{background:var(--warn-soft);color:#7c4a09;border:1px solid #f0ddbe;border-radius:10px;padding:10px 12px;font-size:13px;margin:12px 0}
+  .proc{display:grid;grid-template-columns:28px 1fr;gap:12px;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px;cursor:pointer;background:#fff}
+  .proc:hover{border-color:#b9d6d2}
+  .proc.on{border-color:var(--accent);background:var(--accent-soft)}
+  .proc .idx{width:28px;height:28px;border-radius:50%;background:#eeece6;display:flex;align-items:center;justify-content:center;font-size:12px;color:#6b7280}
+  .proc.on .idx{background:var(--accent);color:#fff}
+  .proc b{font-size:15px}
+  .proc small{display:block;color:var(--sub);font-size:12.5px;margin-top:3px}
+  .proc-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+  .qcard{border:1px solid var(--line);border-radius:12px;margin-bottom:10px;overflow:hidden;background:#fff}
+  .qhead{display:flex;align-items:center;gap:10px;padding:13px 15px;cursor:pointer}
+  .qhead .tag{font-size:11px;color:#0b5f58;background:var(--accent-soft);border-radius:6px;padding:2px 7px;flex:none}
+  .qhead b{font-size:14.5px}
+  .qhead .mini{color:var(--sub);font-size:12px;margin-left:auto;flex:none}
+  .qbody{padding:0 15px 15px;border-top:1px dashed var(--line);display:none}
+  .qcard.open .qbody{display:block}
+  .qbody .q{font-size:13.5px;margin:12px 0 6px;color:#333a46}
+  .qbody .q em{font-style:normal;color:var(--sub);font-size:12px;margin-left:6px}
+  .give{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 4px;font-size:12.5px}
+  .give div{background:#faf8f3;border:1px solid #efece3;border-radius:8px;padding:9px 10px}
+  .give span{display:block;color:var(--sub);font-size:11.5px;margin-bottom:3px}
+  .result{border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:14px;background:#fcfcfa}
+  .result .blocks{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}
+  .blk{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px}
+  .blk h4{margin:0 0 6px;font-size:12.5px;color:var(--sub);font-weight:600;letter-spacing:.5px}
+  .blk p{margin:0;font-size:14px;white-space:pre-wrap}
+  .foot{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+  .cite{font-size:11.5px;color:var(--sub)}
+  details{margin-top:10px}
+  details summary{cursor:pointer;color:var(--sub);font-size:12.5px}
+  details .inner{margin-top:8px;border-top:1px dashed var(--line);padding-top:10px;font-size:13px}
+  .md h3{margin:12px 0 4px;font-size:14px}
+  .md code{background:#f2f1ec;border-radius:4px;padding:1px 4px;font-size:12.5px}
+  .md pre{background:#f2f1ec;border-radius:8px;padding:10px;overflow:auto;white-space:pre-wrap}
+  .drawer{position:fixed;inset:0;background:rgba(24,26,31,.32);display:none;z-index:40}
+  .drawer.on{display:block}
+  .drawer .sheet{position:absolute;right:0;top:0;bottom:0;width:min(520px,94vw);background:#fff;padding:18px 18px 40px;overflow:auto}
+  .drawer h3{margin:0 0 4px;font-size:16px}
+  .drawer .sub{color:var(--sub);font-size:12px;margin-bottom:14px}
+  .pack{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;cursor:pointer}
+  .pack:hover{border-color:var(--accent)}
+  .pack b{font-size:13.5px}
+  .pack small{display:block;color:var(--sub);font-size:11.5px;margin-top:2px}
+  .kbitem{border-bottom:1px solid #f0eee8;padding:9px 0;font-size:12.5px}
+  .kbitem b{font-size:13px;display:block;margin-bottom:2px}
+  .badge{display:inline-block;font-size:10.5px;border-radius:5px;padding:1px 6px;background:#eef1f0;color:#4b5563;margin-right:5px}
+  .badge.b-sta{background:#e3f3ea;color:#1d6b4c}
+  .badge.b-inf{background:#fdf1dc;color:#8a5a12}
+  .badge.b-miss{background:#fde8e6;color:#a33a2c}
+  .saybox{border:1px solid #d9e6e0;background:#f8fbfa;border-radius:12px;padding:12px 14px;margin:0 0 16px}
+  .saybox label{font-size:13.5px;font-weight:600;color:#22303a}
+  .saybox .hint{font-weight:400}
+  .saybox textarea{margin-top:6px}
+  .divider{display:flex;align-items:center;gap:10px;color:var(--sub);font-size:12px;margin:4px 0 12px}
+  .divider:before,.divider:after{content:"";flex:1;height:1px;background:var(--line)}
+  .planitem{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+  .planitem b{font-size:13.5px}
+  .planitem small{display:block;color:var(--sub);font-size:11.5px;margin:2px 0 8px}
+  .stat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 16px}
+  .stat div{background:#faf8f3;border:1px solid #efece3;border-radius:8px;padding:8px;text-align:center}
+  .stat b{display:block;font-size:16px}
+  .stat span{font-size:11px;color:var(--sub)}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1f2430;color:#fff;padding:9px 16px;border-radius:999px;font-size:12.5px;opacity:0;transition:.2s;pointer-events:none;z-index:50}
+  .toast.on{opacity:1}
+  .hide{display:none}
+  @media (max-width:640px){.give{grid-template-columns:1fr}.result .blocks{grid-template-columns:1fr}.proc-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="brand"><b>AI 赋能咨询工作台</b><span id="modeLine">说清一件事，拿到一格能照着做的方案</span></div>
+    <div class="top-actions">
+      <button class="ghost" id="btnPlans">方案库</button>
+      <button class="ghost" id="btnKb">知识库</button>
+      <button class="ghost" id="btnExpert">专业模式</button>
+    </div>
+  </div>
+
+  <div class="steps" id="steps">
+    <div class="step on" data-s="1"><i>1</i>说清业务</div>
+    <div class="step" data-s="2"><i>2</i>选一段</div>
+    <div class="step" data-s="3"><i>3</i>答几问</div>
+    <div class="step" data-s="4"><i>4</i>拿方案</div>
+  </div>
+
+  <div id="alert" class="err hide"></div>
+
+  <!-- 第一屏 -->
+  <section class="panel" id="screen1">
+    <h2>先说清你在做什么</h2>
+    <p class="lead">把这件事整段说一遍，我来整理；不用按表格填。</p>
+    <div class="saybox">
+      <label>把这件事说一遍<span class="hint">可以口述：点「语音输入」，或直接用输入法的语音键</span></label>
+      <textarea id="fSay" rows="5" maxlength="1200" placeholder="例：我在售后做退货判定。客户把货退回来，我要看签收时间、订单号、客户档位，判断收不收、责任在谁、赔多少。最烦的是三个表来回翻，新人经常把档位填错，判错了还要重来。"></textarea>
+      <div class="row" style="margin-top:8px">
+        <button class="primary" id="btnIntake">整理成五格</button>
+        <button class="secondary" id="btnMic">语音输入</button>
+        <span class="note" id="sayTip"></span>
+      </div>
+    </div>
+    <div class="divider">或者自己填</div>
+    <div class="field">
+      <label>你的岗位或角色<span class="hint">例：教务干事、门店店长、项目交付工程师</span></label>
+      <input type="text" id="fRole" placeholder="你平时做什么工作" maxlength="40">
+    </div>
+    <div class="field">
+      <label>这件事叫什么<span class="hint">用你们内部的说法</span></label>
+      <input type="text" id="fBiz" placeholder="例：客户退货判定" maxlength="40">
+    </div>
+    <div class="field">
+      <label>现在最烦的是哪一步<span class="hint">越具体越好</span></label>
+      <textarea id="fPain" rows="2" placeholder="例：每次都要翻三个表核对签收时间，还经常判错责任" maxlength="300"></textarea>
+    </div>
+    <div class="row">
+      <div style="flex:1;min-width:200px">
+        <label class="note" for="fPack">行业参考（可不选）</label>
+        <select id="fPack"><option value="">不限定行业</option></select>
+      </div>
+      <button class="primary" id="btnStart">开始拆</button>
+      <button class="link" id="btnDemo">用示例试一下</button>
+    </div>
+    <p class="note" id="healthLine" style="margin-top:14px"></p>
+  </section>
+
+  <!-- 第二屏 -->
+  <section class="panel hide" id="screen2">
+    <h2>看是不是这几段</h2>
+    <p class="lead">点一段接着往下答。名字不对可以直接改。</p>
+    <div id="procList"></div>
+    <div class="saybox" style="margin-top:14px">
+      <label>用一段话说这一段怎么干<span class="hint">只说这一段，比填 15 个格子省事</span></label>
+      <textarea id="fProcSay" rows="4" maxlength="800" placeholder="例：这一段我先看客户签收时间有没有超过七天，再看订单号和客户档位；档位拿不准就问售后主管，不能自己定；最后出一张判定单给财务。"></textarea>
+      <div class="row" style="margin-top:8px">
+        <button class="primary" id="btnProcIntake">整理成这一段的五格</button>
+        <button class="secondary" id="btnMic2">语音输入</button>
+        <button class="link" id="btnSkipIntake">跳过，直接答</button>
+        <span class="note" id="procSayTip"></span>
+      </div>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <input type="text" id="fNewProc" placeholder="还有一段没列出来？写在这里" maxlength="24" style="flex:1;min-width:180px">
+      <button class="secondary" id="btnAddProc">加上</button>
+      <button class="primary" id="btnToCells">就选这段</button>
+      <button class="link" id="btnBack1">上一步</button>
+    </div>
+  </section>
+
+  <!-- 第三屏 -->
+  <section class="panel hide" id="screen3">
+    <h2 id="cellTitle">这段怎么干</h2>
+    <p class="lead" id="cellLead">五个问题，答不上来的点「帮我起草」，我按你们的业务给一版草稿。</p>
+    <div class="row" style="margin:0 0 10px">
+      <label class="note" style="display:flex;align-items:center;gap:6px;cursor:pointer">
+        <input type="checkbox" id="cbGapsOnly" style="width:auto"> 只看要我补的
+      </label>
+      <span class="note" id="cellGapLine"></span>
+    </div>
+    <div id="cellList"></div>
+    <div class="row" style="margin-top:14px">
+      <button class="primary" id="btnBrief">生成一页纸</button>
+      <button class="secondary" id="btnSavePlan2">先存下来</button>
+      <button class="secondary" id="btnExpertAll">看全部五个问题</button>
+      <button class="link" id="btnBack2">换一段</button>
+    </div>
+  </section>
+
+  <!-- 第四屏 -->
+  <section class="panel hide" id="screen4">
+    <h2>这一格，照着做</h2>
+    <p class="lead" id="resultLead"></p>
+    <div id="resultBox"></div>
+    <div class="row" style="margin-top:16px">
+      <button class="primary" id="btnExport">导出方案</button>
+      <button class="secondary" id="btnSavePlan">存为方案</button>
+      <button class="secondary" id="btnCase">存为案例</button>
+      <button class="secondary" id="btnNextCell">下一格</button>
+      <button class="link" id="btnBack3">回去改</button>
+    </div>
+  </section>
+</div>
+
+<div class="drawer" id="drawer">
+  <div class="sheet">
+    <h3>知识库</h3>
+    <div class="sub">领域参考、检索条目与过程日志。这里的数据决定上面回答的底气。</div>
+    <div id="kbPacks"></div>
+    <div class="stat" id="kbStat"></div>
+    <div id="kbGrow"></div>
+    <div class="field">
+      <label>查一条<span class="hint">用业务里的说法查</span></label>
+      <div class="row">
+        <input type="text" id="qKb" placeholder="例：退货 责任判定 人工拍板" style="flex:1;min-width:160px">
+        <button class="secondary" id="btnKbSearch">查</button>
+      </div>
+    </div>
+    <div id="kbHits"></div>
+    <div class="field" style="margin-top:16px">
+      <label>新增领域参考目录<span class="hint">命令行执行一次即可</span></label>
+      <p class="note" id="kbAddHelp"></p>
+    </div>
+  </div>
+</div>
+
+<div class="drawer" id="planDrawer">
+  <div class="sheet">
+    <h3>方案库</h3>
+    <div class="sub">存过的方案可以重新打开，接着改，或再导出。</div>
+    <div id="planList"></div>
+    <div class="field" style="margin-top:16px">
+      <label>回存目录<span class="hint">可选；存方案时同时写一份 .md 到这里</span></label>
+      <input type="text" id="fArchiveDir" placeholder="例：F:\网易龙虾\成果\咨询方案" maxlength="200">
+      <p class="note">目录必须已存在。留空则只存在工作台的方案库里。</p>
+    </div>
+    <p class="note" id="planMsg"></p>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  var LS='fde_workbench_v3';
+  var API='';
+  var CELLS=[
+    {id:'IN',  tag:'开始', title:'开始与材料', goal:'这件事什么时候开始，开始前要拿到什么',
+      qs:[['什么时候算开始？','触发这件事的那一下，比如客户提交、系统提醒、领导交办'],
+          ['开始前必须先拿到哪几样东西？','比如订单号、签收单、客户原话；写具体的'],
+          ['缺了其中一样，你一般怎么补？','补不到又怎么办，这一步最容易卡住']],
+      give:['这件事的触发条件','你手头已有的材料清单','缺材料时你们的惯例'], get:['一张输入清单','哪几项缺了必须先补']},
+    {id:'ORG', tag:'整理', title:'资料怎么放', goal:'资料放在哪、谁整理、格式统不统一',
+      qs:[['资料现在放在哪？','纸、Excel、业务系统、聊天记录，都写'],
+          ['谁负责整理？多久整理一次？','写岗位，不写人名'],
+          ['两个人整理出来会不一样吗？','哪里最容易不一致']],
+      give:['资料的位置和形态','整理的责任人','已知的格式问题'], get:['统一的命名与字段','整理频次和责任人','不一致时的处理办法']},
+    {id:'AN',  tag:'判断', title:'怎么判断', goal:'按什么规矩判断、哪一步必须人拍板',
+      qs:[['你按什么规矩判断？','这条规矩写在哪，是文件还是老同事口口相传'],
+          ['哪一步必须你或别人拍板？','不能让系统直接定的那一步'],
+          ['判断错了，一般错在哪？','举一个上次判错的例子']],
+      give:['判断依据和它所在的位置','必须人工确认的节点','一个判错的真实例子'], get:['可执行的判定顺序','硬拦截与人工闸口','错判的兜底办法']},
+    {id:'OUT', tag:'交付', title:'交什么给谁', goal:'最后交出什么、给谁、怎么算能用',
+      qs:[['最后交出什么？','一份表、一段话、一个签字，写形态'],
+          ['交给谁？他拿去干什么？','下一个环节的人会怎么用'],
+          ['他怎么算这份东西能用？','他退回的最常见理由']],
+      give:['交付物形态','接收人和用途','被退回的常见原因'], get:['交付物模板','交付前自检清单','验收口径']},
+    {id:'LOOP',tag:'留痕', title:'做完留什么', goal:'做完记不记、记在哪、下次怎么用',
+      qs:[['做完这件事，有没有记一笔？记在哪？','没有也算答案'],
+          ['下次遇到同类事，你会翻什么来看？','你实际会打开的那个文件或系统'],
+          ['什么情况下你会改上面定的规矩？','比如政策变了、客户变了']],
+      give:['现在的记录方式','你实际会翻的材料','规则变更的触发'], get:['要留的字段','记在哪、谁维护','什么时候回来改规矩']}
+  ];
+  var DEMO={
+    biz:'客户退货判定', pain:'每次都要翻三个表核对签收时间和责任，经常判错',
+    procs:[
+      {id:'P1',title:'收到退货申请',artifact:'退货申请单',owner:'客服'},
+      {id:'P2',title:'核对订单与签收',artifact:'核对结果',owner:'客服'},
+      {id:'P3',title:'判定责任与退款',artifact:'责任判定单',owner:'售后主管'},
+      {id:'P4',title:'退款执行',artifact:'退款记录',owner:'财务'},
+      {id:'P5',title:'归档与复盘',artifact:'月度退货台账',owner:'售后主管'}
+    ]
+  };
+  var S=load();
+  S.cellMeta=S.cellMeta||{}; S.say=S.say||''; S.archiveDir=S.archiveDir||''; S.planId=S.planId||'';
+  function load(){
+    try{
+      var o=JSON.parse(localStorage.getItem(LS)||'null');
+      if(o&&o.step) return o;
+    }catch(e){}
+    return {step:1, role:'', biz:'', pain:'', pack:'', packName:'', plain:true, expert:false,
+      say:'', cellMeta:{}, archiveDir:'', planId:'',
+      procs:[], curProc:0, cells:{}, result:null, history:[]};
+  }
+  function save(){ try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){} }
+  function $(id){return document.getElementById(id)}
+  function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+  function toast(t){var el=$('toast');el.textContent=t;el.classList.add('on');setTimeout(function(){el.classList.remove('on')},2200)}
+  function alertMsg(t){var a=$('alert');if(!t){a.classList.add('hide');a.textContent='';return}a.textContent=t;a.classList.remove('hide')}
+
+  /* 轻量 Markdown：先转义再渲染，避免模型输出里的标签生效 */
+  function md(s){
+    s=esc(s||'');
+    var codes=[];
+    s=s.replace(/```[a-zA-Z]*\n?([\s\S]*?)```/g,function(_,c){codes.push(c);return '\u0000C'+(codes.length-1)+'\u0000'});
+    s=s.replace(/^###\s+(.+)$/gm,'<h3>$1</h3>')
+       .replace(/^##\s+(.+)$/gm,'<h3>$1</h3>')
+       .replace(/^#\s+(.+)$/gm,'<h3>$1</h3>')
+       .replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')
+       .replace(/`([^`]+)`/g,'<code>$1</code>')
+       .replace(/^\s*[-*]\s+(.+)$/gm,'· $1')
+       .replace(/\n{2,}/g,'</p><p>')
+       .replace(/\n/g,'<br>');
+    s='<p>'+s+'</p>';
+    s=s.replace(/\u0000C(\d+)\u0000/g,function(_,i){return '</p><pre>'+codes[+i]+'</pre><p>'});
+    return s.replace(/<p><\/p>/g,'');
+  }
+
+  /* ---------- 服务探测 ---------- */
+  function health(){
+    var bases=[location.origin,'http://localhost:3100'];
+    var i=0;
+    function tryNext(){
+      if(i>=bases.length){ $('healthLine').textContent='离线示例模式：没有连上本地服务，回答用模板代替。'; return; }
+      var b=bases[i++];
+      fetch(b+'/api/health',{cache:'no-store'}).then(function(r){return r.json()}).then(function(d){
+        if(!d||!d.ok) throw new Error('bad');
+        API=b.replace(/\/$/,'');
+        $('healthLine').textContent='已连上本地服务，知识库 '+d.kb+' 条；行业参考 '+((d.packs||[]).length)+' 个。';
+        loadPacks();
+      }).catch(function(){ tryNext(); });
+    }
+    tryNext();
+  }
+  function loadPacks(){
+    if(!API) return;
+    fetch(API+'/api/packs').then(function(r){return r.json()}).then(function(d){
+      var sel=$('fPack'); sel.innerHTML='<option value="">不限定行业</option>';
+      (d.packs||[]).forEach(function(p){
+        var o=document.createElement('option'); o.value=p.id; o.textContent=p.name+'（'+(p.domain||'')+'）';
+        sel.appendChild(o);
+      });
+      if(S.pack) sel.value=S.pack;
+      renderKbPacks(d.packs||[]);
+    }).catch(function(){});
+    fetch(API+'/api/trace').then(function(r){return r.json()}).then(function(t){renderStat(t)}).catch(function(){});
+    fetch(API+'/api/cases').then(function(r){return r.json()}).then(function(d){renderGrow(d.items||[])}).catch(function(){});
+  }
+  function renderGrow(cases){
+    fetch(API+'/api/patterns').then(function(r){return r.json()}).then(function(p){
+      var items=(p.items||[]).map(function(x){
+        return '<div class="kbitem"><b>'+esc(x.pattern)+'</b><span class="badge">'+(x.status==='promoted'?'模式':'收集中')+'</span>'+
+          '<div>案例 '+x.caseCount+' 个 · 跨 '+x.projectCount+' 个项目</div></div>';
+      }).join('');
+      $('kbGrow').innerHTML='<div class="note" style="margin:4px 0 6px">案例 '+cases.length+' 个；同一做法满 3 个案例、跨 2 个项目才升为模式。'+
+        (items?'':'<br>还没有案例。答完一格后点「存为案例」，写清适用条件与不适用情形。')+'</div>'+items;
+    }).catch(function(){});
+  }
+  function renderStat(t){
+    $('kbStat').innerHTML='<div><b>'+(t.total||0)+'</b><span>过程日志</span></div>'+
+      '<div><b>'+(t.answered||0)+'</b><span>已答次数</span></div>'+
+      '<div><b>'+(t.adoptionRate||0)+'%</b><span>采纳率</span></div>';
+  }
+  function renderKbPacks(list){
+    $('kbPacks').innerHTML='<div class="note" style="margin-bottom:6px">点一个设为当前行业参考</div>'+list.map(function(p){
+      return '<div class="pack" data-id="'+esc(p.id)+'"><b>'+esc(p.name)+'</b><small>'+esc(p.domain||'')+
+        ' · 条目 '+(p.kbCount||0)+' · 源文档 '+(p.docCount||p.sourceCount||0)+
+        (p.hasContext?' · 含上下文资产':'')+'</small></div>';
+    }).join('');
+    Array.prototype.forEach.call($('kbPacks').querySelectorAll('.pack'),function(el){
+      el.onclick=function(){ S.pack=el.getAttribute('data-id'); S.packName=el.querySelector('b').textContent; save(); $('fPack').value=S.pack; toast('已切换到 '+S.packName); };
+    });
+  }
+
+  /* ---------- 通用请求 ---------- */
+  function consult(payload){
+    if(!API) return Promise.resolve({text:'（离线示例）这里会给出这一格的判断、分工、动作和验收。连上本地服务后换成真实回答。',citations:[]});
+    payload.model='agnes-2.5-flash';
+    return fetch(API+'/api/consult',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
+      .then(function(r){return r.json()}).then(function(d){
+        if(d.error) throw new Error(d.error);
+        return {text:d.text||'',citations:d.citations||[],raw:d};
+      });
+  }
+  function trace(o){
+    if(!API) return;
+    fetch(API+'/api/trace',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(o)}).catch(function(){});
+  }
+  function kbPayload(stage){
+    return {pack:S.pack||'',contextPack:S.pack||'',contextName:S.packName||'',stage:stage||'',
+      query:[S.biz,S.pain].filter(Boolean).join(' ')};
+  }
+
+  /* ---------- 步骤切换 ---------- */
+  function go(step){
+    S.step=step; save();
+    ['1','2','3','4'].forEach(function(n,i){
+      var el=document.querySelector('.step[data-s="'+n+'"]');
+      el.className='step'+(Number(n)===step?' on':(Number(n)<step?' done':''));
+    });
+    $('screen1').classList.toggle('hide',step!==1);
+    $('screen2').classList.toggle('hide',step!==2);
+    $('screen3').classList.toggle('hide',step!==3);
+    $('screen4').classList.toggle('hide',step!==4);
+    if(step===2) renderProcs();
+    if(step===3) renderCells();
+    if(step===4) renderResult();
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+
+  /* ---------- 第 1 屏 ---------- */
+  $('btnStart').onclick=function(){
+    var role=$('fRole').value.trim(), biz=$('fBiz').value.trim(), pain=$('fPain').value.trim();
+    if(!biz){ alertMsg('先写这件事叫什么，一句话就行。'); return; }
+    alertMsg('');
+    S.role=role; S.biz=biz; S.pain=pain; S.pack=$('fPack').value;
+    S.packName=S.pack?$('fPack').options[$('fPack').selectedIndex].textContent:'';
+    S.procs=[]; S.cells={}; S.curProc=0; S.result=null; save();
+    $('btnStart').disabled=true; $('btnStart').textContent='正在拆…';
+    consult({mode:'decompose', plain:true,
+      input:'业务：'+biz+'\n最烦的一步：'+pain+'\n岗位：'+role,
+      profile:{role:role, industry:'', scene:biz, goal:'把 '+biz+' 拆成可逐段处理的流程', constraints:''},
+      kb:kbPayload('')})
+    .then(function(res){
+      var ps=parseProcs(res.text);
+      if(!ps.length) ps=DEMO.procs.slice();
+      S.procs=ps; save(); go(2);
+      trace({event:'decompose',pack:S.pack,query:biz,answer:res.text.slice(0,400)});
+    }).catch(function(e){ alertMsg('没拆成功：'+e.message+'。可以直接手写几段，或用示例。'); })
+    .then(function(){ $('btnStart').disabled=false; $('btnStart').textContent='开始拆'; });
+  };
+  function parseProcs(text){
+    var out=[];
+    String(text||'').split('\n').forEach(function(L){
+      var p=L.trim().split('|').map(function(x){return x.trim()});
+      if(p.length>=2 && /^P\d+$/i.test(p[0]) && p[1]) out.push({id:p[0].toUpperCase(),title:p[1].slice(0,24),artifact:p[2]||'',owner:p[3]||''});
+    });
+    return out.slice(0,6);
+  }
+  $('btnDemo').onclick=function(){
+    $('fRole').value='售后客服'; $('fBiz').value=DEMO.biz; $('fPain').value=DEMO.pain;
+    $('fSay').value='我在售后做退货判定。客户把货退回来，我得看签收时间、订单号、客户档位，判断收不收、责任在谁、赔多少。最烦的是三个表来回翻，新人经常把档位填错。';
+    S.procs=DEMO.procs.slice(); S.biz=DEMO.biz; S.pain=DEMO.pain; S.role='售后客服'; S.cells={}; S.cellMeta={}; save(); go(2);
+  };
+  $('btnBack1').onclick=function(){go(1)};
+
+  /* ---------- 口述整理 ---------- */
+  function questionsPayload(){
+    var o={}; CELLS.forEach(function(c){ o[c.id]=c.qs.map(function(q){return q[0]}) }); return o;
+  }
+  function fillProcs(list){
+    return (list||[]).filter(function(p){return p&&p.title}).slice(0,6).map(function(p,i){
+      return {id:/^P\d+$/i.test(p.id||'')?p.id.toUpperCase():'P'+(i+1),
+        title:String(p.title).slice(0,24), artifact:String(p.artifact||'').slice(0,40), owner:String(p.owner||'').slice(0,20)};
+    });
+  }
+  function intakeBusiness(btn){
+    var say=$('fSay').value.trim();
+    if(say.length<20){ alertMsg('再多说两句：你在什么岗位、这件事从哪开始、最烦哪一步。'); return; }
+    alertMsg(''); btn.disabled=true; btn.textContent='整理中…'; $('sayTip').textContent='正在按五格归类';
+    consult({mode:'intake', plain:true, intake:{scope:'business'},
+      input:'scope=business\n用户原话：'+say,
+      profile:{role:$('fRole').value.trim(), scene:'', goal:'把这件事拆成几段'},
+      kb:kbPayload('')})
+    .then(function(res){
+      var it=res.raw&&res.raw.intake;
+      if(!it){ throw new Error('这次没整理出来，再试一次或直接自己填'); }
+      var ps=fillProcs(it.processes);
+      if(!ps.length) ps=parseProcs(res.text);
+      if(!ps.length) throw new Error('没识别出过程，直接手写几段');
+      S.biz=String(it.biz||$('fBiz').value||say.slice(0,12)).slice(0,40);
+      S.pain=$('fPain').value.trim()||say.slice(0,200);
+      S.role=$('fRole').value.trim();
+      S.say=say; S.procs=ps; S.cells={}; S.cellMeta={}; S.curProc=0; save();
+      $('fBiz').value=S.biz; $('fPain').value=S.pain;
+      trace({event:'intake',pack:S.pack,query:S.biz,answer:res.text.slice(0,400)});
+      toast('整理好了，看下面这几段');
+      go(2);
+    }).catch(function(e){ alertMsg(e.message); })
+    .then(function(){ btn.disabled=false; btn.textContent='整理成五格'; $('sayTip').textContent=''; });
+  }
+  $('btnIntake').onclick=function(){ intakeBusiness(this) };
+  $('btnProcIntake').onclick=function(){ intakeProcess(this) };
+  $('btnSkipIntake').onclick=function(){ alertMsg(''); go(3) };
+  function intakeProcess(btn){
+    var say=$('fProcSay').value.trim();
+    if(say.length<15){ toast('再多说两句这一段怎么做，或点「跳过，直接答」'); return; }
+    btn.disabled=true; btn.textContent='整理中…'; $('procSayTip').textContent='正在按五格归类';
+    var c=proc();
+    consult({mode:'intake', plain:true,
+      intake:{scope:'process', questions:questionsPayload(), process:c.title},
+      input:'scope=process\n这一段：'+c.title+'（交出：'+(c.artifact||'待补')+'）\n用户原话：'+say,
+      profile:{role:S.role, scene:S.biz, goal:'整理 '+c.title+' 这一段'}, kb:kbPayload('')})
+    .then(function(res){
+      var it=res.raw&&res.raw.intake;
+      if(!it||!it.answers) throw new Error('这次没整理出来，可以直接答或再试一次');
+      var status=it.status||{}, ans=it.answers||{};
+      CELLS.forEach(function(cc){
+        var st=cellState(cc.id), vals=ans[cc.id]||[], sts=status[cc.id]||[];
+        vals.forEach(function(v,i){
+          if(v && (!sts[i] || sts[i]!=='missing')) st.answers[i]=String(v).slice(0,200);
+        });
+      });
+      S.cellMeta[c.id]={status:status, gaps:it.gaps||[]}; save();
+      var miss=0; CELLS.forEach(function(cc){ (status[cc.id]||[]).forEach(function(s){ if(s==='missing') miss++ }) });
+      toast(miss?('整理好了，还差 '+miss+' 句要你补'):'整理好了，五格都填上了，可以生成');
+      go(3);
+    }).catch(function(e){ toast('没整理成：'+e.message+'；可以直接答，不用等'); setTimeout(function(){go(3)},600); })
+    .then(function(){ btn.disabled=false; btn.textContent='整理成这一段的五格'; $('procSayTip').textContent=''; });
+  }
+  /* 浏览器语音识别：Chrome 可用；不可用时提示用输入法语音键 */
+  var rec=null;
+  function toggleMic(btn){
+    var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(!SR){ toast('这个浏览器不支持语音识别，用输入法的语音键更快'); return; }
+    if(rec){ try{rec.stop()}catch(e){} return; }
+    var target=$(S.step===2?'fProcSay':'fSay');
+    rec=new SR(); rec.lang='zh-CN'; rec.continuous=false; rec.interimResults=false;
+    rec.onresult=function(e){
+      var t=e.results[0][0].transcript||'';
+      target.value=(target.value?target.value+'。':'')+t;
+      if(S.step===1){ S.say=target.value; save(); } else { S.procSay=target.value; save(); }
+    };
+    rec.onerror=function(){ toast('没听清，再点一次或改用输入法语音键'); };
+    rec.onend=function(){ rec=null; $('btnMic').textContent='语音输入'; $('btnMic2').textContent='语音输入'; };
+    try{ rec.start(); btn.textContent='正在听，点一下停'; }
+    catch(e){ rec=null; toast('语音启动失败，用输入法语音键'); }
+  }
+  $('btnMic').onclick=function(){ toggleMic(this) };
+  $('btnMic2').onclick=function(){ toggleMic(this) };
+
+  /* ---------- 第 2 屏 ---------- */
+  function renderProcs(){
+    $('procList').innerHTML=S.procs.map(function(p,i){
+      return '<div class="proc'+(i===S.curProc?' on':'')+'" data-i="'+i+'"><div class="idx">'+(i+1)+'</div><div>'+
+        '<b>'+esc(p.title)+'</b><small>交出：'+(esc(p.artifact)||'待补')+'　谁做：'+(esc(p.owner)||'待补')+'</small></div></div>';
+    }).join('')||'<p class="note">还没有流程，直接写一段也行。</p>';
+    Array.prototype.forEach.call($('procList').querySelectorAll('.proc'),function(el){
+      el.onclick=function(){
+        S.curProc=Number(el.getAttribute('data-i')); save();
+        Array.prototype.forEach.call($('procList').querySelectorAll('.proc'),function(x){x.classList.remove('on')});
+        el.classList.add('on');
+      };
+    });
+  }
+  $('btnAddProc').onclick=function(){
+    var v=$('fNewProc').value.trim(); if(!v) return;
+    S.procs.push({id:'P'+((S.procs[S.procs.length-1]&&parseInt(S.procs[S.procs.length-1].id.slice(1),10)||0)+1),title:v.slice(0,24),artifact:'',owner:''});
+    $('fNewProc').value=''; save(); renderProcs();
+  };
+  $('btnToCells').onclick=function(){ if(!S.procs.length){alertMsg('先选一段，或写一段。');return} alertMsg(''); go(3); };
+
+  /* ---------- 第 3 屏 ---------- */
+  function proc(){ return S.procs[S.curProc]||{id:'P1',title:S.biz,artifact:'',owner:''}; }
+  function cellState(cid){
+    var key=proc().id+'.'+cid;
+    S.cells[key]=S.cells[key]||{answers:{},card:'',citations:[],adopted:0,full:''};
+    return S.cells[key];
+  }
+  function renderCells(){
+    $('cellTitle').textContent='「'+proc().title+'」这段怎么干';
+    $('cellLead').textContent='五个问题，答不上来的点「帮我起草」。答完一格就生成这一格的方案。';
+    var meta=S.cellMeta[proc().id]||{}, status=meta.status||{};
+    var gapsOnly=!!($('cbGapsOnly')&&$('cbGapsOnly').checked);
+    var totalMiss=0;
+    $('cellList').innerHTML=CELLS.map(function(c){
+      var st=cellState(c.id), sts=status[c.id]||[];
+      var miss=sts.filter(function(s){return s==='missing'}).length; totalMiss+=miss;
+      var done=st.card?' · 已有方案':(miss?(' · 还差 '+miss+' 句'):(sts.length?' · 已整理':''));
+      return '<div class="qcard'+(st.open?' open':'')+'" data-c="'+c.id+'">'+
+        '<div class="qhead"><span class="tag">'+c.tag+'</span><b>'+c.title+'</b><span class="mini">'+done+'</span></div>'+
+        '<div class="qbody">'+
+          c.qs.map(function(q,i){
+            var badge = sts[i]==='missing'?'<span class="badge b-miss">要你补</span>':
+              (sts[i]==='inferred'?'<span class="badge b-inf">我猜的</span>':
+              (sts[i]==='stated'?'<span class="badge b-sta">你说的</span>':''));
+            if(gapsOnly && sts[i] && sts[i]!=='missing') return '';
+            return '<div class="q">'+badge+esc(q[0])+'<em>'+esc(q[1])+'</em></div>'+
+              '<textarea data-a="'+c.id+'.'+i+'" rows="2" maxlength="200" placeholder="用你们平时的话写">'+esc(st.answers[i]||'')+'</textarea>';
+          }).join('')+
+          '<div class="give"><div><span>你需要给我</span>'+c.give.join('；')+'</div><div><span>我会给你</span>'+c.get.join('；')+'</div></div>'+
+          '<div class="row" style="margin-top:10px">'+
+            '<button class="secondary" data-draft="'+c.id+'">帮我起草</button>'+
+            '<button class="primary" data-card="'+c.id+'">生成这一格</button>'+
+            '<span class="note" data-tip="'+c.id+'"></span>'+
+          '</div>'+
+          '<div data-out="'+c.id+'"></div>'+
+        '</div></div>';
+    }).join('');
+    $('cellGapLine').textContent = totalMiss?('共 '+totalMiss+' 句待补；补完再生成，方案里不会替你编。'):
+      (meta.status?('这一段已整理，'+(gapsOnly?'没有待补项':'可直接生成或改一改')):'');
+
+    Array.prototype.forEach.call($('cellList').querySelectorAll('.qhead'),function(h){
+      h.onclick=function(){
+        var card=h.parentNode;
+        Array.prototype.forEach.call($('cellList').querySelectorAll('.qcard'),function(x){x.classList.remove('open')});
+        card.classList.add('open');
+        S.cells[proc().id+'.'+card.getAttribute('data-c')]=(S.cells[proc().id+'.'+card.getAttribute('data-c')]||{answers:{}});
+        S.cells[proc().id+'.'+card.getAttribute('data-c')].open=true; save();
+      };
+    });
+    Array.prototype.forEach.call($('cellList').querySelectorAll('textarea'),function(t){
+      t.oninput=function(){
+        var k=t.getAttribute('data-a').split('.'), cid=k[0], i=Number(k[1]);
+        cellState(cid).answers[i]=t.value; save();
+      };
+    });
+    Array.prototype.forEach.call($('cellList').querySelectorAll('[data-draft]'),function(b){
+      b.onclick=function(){ draft(b.getAttribute('data-draft'),b) };
+    });
+    Array.prototype.forEach.call($('cellList').querySelectorAll('[data-card]'),function(b){
+      b.onclick=function(){ makeCard(b.getAttribute('data-card'),b) };
+    });
+    $('cbGapsOnly').onchange=function(){ renderCells() };
+    // 恢复最近一次打开的卡
+    var open=CELLS.filter(function(c){return cellState(c.id).open})[0];
+    if(open){ var el=$('cellList').querySelector('.qcard[data-c="'+open.id+'"]'); if(el) el.classList.add('open'); }
+    else { var first=$('cellList').querySelector('.qcard'); if(first) first.classList.add('open'); }
+  }
+  function answersText(cid){
+    var c=CELLS.filter(function(x){return x.id===cid})[0];
+    var st=cellState(cid), out=[];
+    c.qs.forEach(function(q,i){ if(st.answers[i]) out.push(q[0]+'：'+st.answers[i]); });
+    return out.join('\n');
+  }
+  function basePayload(cid, mode){
+    var c=CELLS.filter(function(x){return x.id===cid})[0];
+    var st=cellState(cid);
+    var gaps=c.qs.map(function(q,i){ return st.answers[i]?'':q[0] }).filter(Boolean);
+    return {mode:mode, plain:true,
+      input:'当前这一段：'+proc().title+'\n这一段交出：'+(proc().artifact||'待补')+'\n当前问题：'+c.title+'\n'+answersText(cid),
+      profile:{role:S.role, industry:'', scene:S.biz, goal:'改进 '+proc().title+' 这一段', constraints:''},
+      process:{id:proc().id,title:proc().title,artifact:proc().artifact,owner:proc().owner},
+      cell:{id:c.id,title:c.title,goal:c.goal},
+      notes:answersText(cid)+(gaps.length?'\n用户没回答的问题（方案里标「待确认」，不要替他编）：'+gaps.join('；'):''),
+      answers:{'这段在做什么':proc().title,'开始前有什么':answersText(cid)},
+      kb:kbPayload(c.id)};
+  }
+  function draft(cid,btn){
+    var c=CELLS.filter(function(x){return x.id===cid})[0];
+    var qs=c.qs.map(function(q,i){return q[0]}).join('；');
+    btn.disabled=true; btn.textContent='起草中…';
+    consult({mode:'draft',plain:true,
+      input:'这一格的问题是：'+qs+'\n已知：'+(answersText(cid)||'（还没有填）')+'\n业务：'+S.biz+'，这一段：'+proc().title,
+      profile:{role:S.role,scene:S.biz},cell:{id:c.id,title:c.title,goal:c.goal},kb:kbPayload(c.id)})
+    .then(function(res){
+      var st=cellState(cid);
+      if(res.text){ st.answers[0]=res.text.replace(/\s+/g,' ').slice(0,200); }
+      renderCells();
+      toast('草稿已填进第一个问题，可继续改');
+    }).catch(function(e){ toast('起草失败：'+e.message) })
+    .then(function(){ btn.disabled=false; btn.textContent='帮我起草'; });
+  }
+  function makeCard(cid,btn){
+    var c=CELLS.filter(function(x){return x.id===cid})[0];
+    if(!answersText(cid)){ toast('先答一两句，或者说一句「不知道」'); }
+    btn.disabled=true; btn.textContent='生成中…';
+    var tip=document.querySelector('[data-tip="'+cid+'"]'); if(tip) tip.textContent='正在结合知识库…';
+    consult(basePayload(cid,'card')).then(function(res){
+      var st=cellState(cid);
+      st.full=res.text; st.citations=res.citations||[]; st.open=true; save();
+      S.lastCell=cid; save();
+      var blocks=parseBlocks(res.text);
+      st.card=blocks; save();
+      var out=document.querySelector('[data-out="'+cid+'"]');
+      if(out){ out.innerHTML=renderCard(blocks,cid,res.citations); bindCard(out,cid); }
+      trace({event:'answer',pack:S.pack,cell:cid,query:S.biz+' '+c.title,answer:res.text,citations:res.citations||[]});
+      if(tip) tip.textContent='已生成';
+      toast('这一格的方案好了');
+    }).catch(function(e){ toast('生成失败：'+e.message); if(tip) tip.textContent=''; })
+    .then(function(){ btn.disabled=false; btn.textContent='生成这一格'; });
+  }
+  function parseBlocks(text){
+    var out={judge:'',split:'',do:'',check:'',full:text||''};
+    var secs=String(text||'').split(/^###\s*/m);
+    secs.forEach(function(s){
+      var title=s.split('\n')[0].trim(), body=s.slice(title.length).trim();
+      if(/判断/.test(title)) out.judge=body;
+      else if(/分工/.test(title)) out.split=body;
+      else if(/照着做|动作/.test(title)) out.do=body;
+      else if(/怎么验|验收/.test(title)) out.check=body;
+    });
+    if(!out.judge&&!out.do){ out.do=String(text||'').slice(0,300); }
+    return out;
+  }
+  function renderCard(b,cid,cites){
+    var rows=[['判断',b.judge],['分工',b.split],['照着做',b.do],['怎么验',b.check]].filter(function(x){return x[1]});
+    if(!rows.length) rows=[['判断','（模型没有按四块返回，展开专业细节看原文）'],['照着做',b.full.slice(0,300)]];
+    return '<div class="result"><div class="note">这一格的结论，正文控制在 300 字内</div>'+
+      '<div class="blocks">'+rows.map(function(x){
+        return '<div class="blk"><h4>'+x[0]+'</h4><p>'+esc(x[1])+'</p></div>';
+      }).join('')+'</div>'+
+      '<div class="foot">'+
+        '<button class="secondary" data-adopt="'+cid+'">采纳，记进方案</button>'+
+        '<button class="secondary" data-reject="'+cid+'">先不采纳</button>'+
+        (cites&&cites.length?'<span class="cite">引用了 '+cites.length+' 条知识：'+cites.map(function(c){return '['+c.n+']'+esc(c.title)}).join('；')+'</span>':'')+
+      '</div>'+
+      '<details><summary>展开专业细节（提示词模板、手段选型、风险）</summary><div class="inner md">'+md(b.full)+'</div></details>'+
+      '</div>';
+  }
+  function bindCard(scope,cid){
+    var a=scope.querySelector('[data-adopt]');
+    if(a) a.onclick=function(){
+      cellState(cid).adopted=1; save();
+      trace({event:'adopt',pack:S.pack,cell:cid,query:S.biz,adopted:true});
+      a.textContent='已记入方案'; a.disabled=true; toast('已记入方案，导出时会带上');
+    };
+    var r=scope.querySelector('[data-reject]');
+    if(r) r.onclick=function(){ trace({event:'adopt',pack:S.pack,cell:cid,adopted:false}); r.textContent='已标记不采纳'; r.disabled=true; };
+  }
+
+  /* ---------- 第 4 屏 ---------- */
+  function currentCell(){
+    if(S.lastCell){ var lc=CELLS.filter(function(c){return c.id===S.lastCell})[0]; if(lc&&cellState(lc.id).card) return lc; }
+    return CELLS.filter(function(c){return cellState(c.id).card})[0]||CELLS[0];
+  }
+  function renderResult(){
+    var c=currentCell(), st=cellState(c.id), card=st.card||{};
+    $('resultLead').textContent='这一段：'+proc().title+' · 这一格：'+c.title;
+    if(!st.card){ $('resultBox').innerHTML='<p class="note">这一格还没有生成方案，先回去答几问。</p>'; return; }
+    $('resultBox').innerHTML=renderCard(card,c.id,st.citations);
+    bindCard($('resultBox'),c.id);
+  }
+  $('btnBack2').onclick=function(){go(2)};
+  $('btnBack3').onclick=function(){go(3)};
+  $('btnNextCell').onclick=function(){
+    var idx=CELLS.findIndex(function(c){return c.id===currentCell().id});
+    var next=CELLS[(idx+1)%CELLS.length];
+    CELLS.forEach(function(c){cellState(c.id).open=false});
+    cellState(next.id).open=true; save(); go(3);
+    var el=$('cellList').querySelector('.qcard[data-c="'+next.id+'"]'); if(el) el.classList.add('open');
+  };
+  $('btnExport').onclick=function(){ exportAll(); };
+
+  /* ---------- 导出 ---------- */
+  function collect(){
+    var lines=['# '+(S.biz||'业务')+' · AI 赋能方案','',
+      '岗位：'+(S.role||'待补'),'最烦的一步：'+(S.pain||'待补'),'行业参考：'+(S.packName||'未限定'),'',
+      '## 一、业务分段'];
+    S.procs.forEach(function(p,i){ lines.push((i+1)+'. '+p.title+'（交出：'+(p.artifact||'待补')+'；谁做：'+(p.owner||'待补')+'）'); });
+    lines.push('','## 二、逐格结论');
+    var cites=[];
+    S.procs.forEach(function(p){
+      CELLS.forEach(function(c){
+        var st=S.cells[p.id+'.'+c.id];
+        if(!st||!st.card) return;
+        lines.push('','### '+p.title+' · '+c.title+(st.adopted?'（已采纳）':''));
+        [['判断',st.card.judge],['分工',st.card.split],['照着做',st.card.do],['怎么验',st.card.check]].forEach(function(x){ if(x[1]) lines.push('- '+x[0]+'：'+x[1]); });
+        (st.citations||[]).forEach(function(ci){ cites.push('['+(cites.length+1)+'] '+ci.title+'（'+ci.type+'）'); });
+      });
+    });
+    if(cites.length){ lines.push('','## 三、引用清单'); cites.forEach(function(x){lines.push(x)}); }
+    lines.push('','## 四、说明','本方案由工作台按用户填写内容生成；标记「待补」的字段需人工补齐。未标记采纳的格子仅作参考。');
+    return lines.join('\n');
+  }
+  function exportAll(){
+    var text=collect();
+    download((S.biz||'业务')+'_AI赋能方案.md',text,'text/markdown');
+    var json={savedAt:new Date().toISOString(),role:S.role,biz:S.biz,pain:S.pain,pack:S.pack,packsName:S.packName,
+      processes:S.procs,cells:S.cells,adoptedCases:[]};
+    download((S.biz||'business')+'_workbench.json',JSON.stringify(json,null,2),'application/json');
+    toast('已导出 Markdown 与 JSON');
+  }
+  function download(name,text,mime){
+    var b=new Blob([text],{type:mime+';charset=utf-8'});
+    var a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=name;
+    document.body.appendChild(a); a.click(); setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500);
+  }
+
+  /* ---------- 方案库：存、列、重新打开 ---------- */
+  $('btnSavePlan').onclick=function(){ savePlan() };
+  if($('btnSavePlan2')) $('btnSavePlan2').onclick=function(){ savePlan() };
+  function savePlan(){
+    if(!API){ toast('离线模式不能存'); return; }
+    var def=(S.biz||'业务')+' · '+proc().title+' 方案';
+    var title=prompt('给这个方案起个名字：',def); if(!title) return;
+    var dir=$('fArchiveDir').value.trim()||S.archiveDir||'';
+    fetch(API+'/api/plans',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+      id:S.planId||'', title:title, biz:S.biz, markdown:collect(), state:S, dir:dir
+    })}).then(function(r){return r.json()}).then(function(d){
+      if(d.error){ toast('没存成：'+d.error); return; }
+      S.planId=d.id; S.archiveDir=dir; save();
+      $('planMsg').textContent='已存：'+(d.file||d.id)+(d.dirFile?'；同时写到 '+d.dirFile:'');
+      toast(d.dirFile?'已存方案，并在回存目录留了一份':'已存进方案库，可随时重新打开');
+    }).catch(function(){ toast('没存成，检查本地服务') });
+  };
+  $('btnPlans').onclick=function(){
+    var d=$('planDrawer'); d.classList.add('on');
+    d.onclick=function(e){ if(e.target===d) d.classList.remove('on'); };
+    $('fArchiveDir').value=S.archiveDir||'';
+    $('planMsg').textContent='';
+    loadPlans();
+  };
+  function loadPlans(){
+    if(!API){ $('planList').innerHTML='<p class="note">离线模式看不到方案库。</p>'; return; }
+    fetch(API+'/api/plans').then(function(r){return r.json()}).then(function(d){
+      var items=d.items||[];
+      $('planList').innerHTML=items.length?items.map(function(p){
+        return '<div class="planitem" data-id="'+esc(p.id)+'"><b>'+esc(p.title)+'</b>'+
+          '<small>'+esc(p.biz||'')+' · '+esc(String(p.updatedAt||'').slice(0,16).replace('T',' '))+' · '+p.cells+' 格有内容</small>'+
+          '<div class="row"><button class="secondary" data-open="'+esc(p.id)+'">重新打开</button>'+
+          '<button class="link" data-del="'+esc(p.id)+'">删除</button></div></div>';
+      }).join(''):'<p class="note">还没有存过的方案。生成一格的方案后，点「存为方案」。</p>';
+      Array.prototype.forEach.call($('planList').querySelectorAll('[data-open]'),function(b){
+        b.onclick=function(){ openPlan(b.getAttribute('data-open')) };
+      });
+      Array.prototype.forEach.call($('planList').querySelectorAll('[data-del]'),function(b){
+        b.onclick=function(){
+          if(!confirm('删除这个方案？')) return;
+          fetch(API+'/api/plan?id='+encodeURIComponent(b.getAttribute('data-del')),{method:'DELETE'})
+            .then(function(){ toast('已删除'); loadPlans(); });
+        };
+      });
+    }).catch(function(){ $('planList').innerHTML='<p class="note">读方案库失败。</p>' });
+  }
+  function openPlan(id){
+    fetch(API+'/api/plan?id='+encodeURIComponent(id)).then(function(r){return r.json()}).then(function(o){
+      if(o.error){ toast('打不开：'+o.error); return; }
+      var st=o.state||{};
+      st.cellMeta=st.cellMeta||{}; st.say=st.say||''; st.archiveDir=st.archiveDir||''; st.planId=o.id;
+      S=st; save();
+      $('fRole').value=S.role||''; $('fBiz').value=S.biz||''; $('fPain').value=S.pain||'';
+      $('fSay').value=S.say||'';
+      $('planDrawer').classList.remove('on');
+      go(S.step&&S.step>1&&S.procs&&S.procs.length?S.step:4);
+      toast('已重新打开：'+o.title);
+    }).catch(function(){ toast('打不开，检查本地服务') });
+  }
+
+  /* ---------- 一页纸 ---------- */
+  $('btnBrief').onclick=function(){
+    var done=collect();
+    consult({mode:'brief',plain:true,input:done,profile:{role:S.role,scene:S.biz},kb:kbPayload('')})
+    .then(function(res){ showSheet('客户一页纸',md(res.text),res.text); })
+    .catch(function(e){ toast('生成失败：'+e.message) });
+  };
+  function showSheet(title,html,raw){
+    var d=$('drawer'); d.classList.add('on');
+    d.querySelector('.sheet').innerHTML='<h3>'+esc(title)+'</h3><div class="md" style="margin:12px 0 18px">'+html+'</div>'+
+      '<div class="row"><button class="secondary" id="copySheet">复制</button><button class="secondary" id="dlSheet">下载 .md</button></div>'+
+      '<div class="note" style="margin-top:14px">关闭后回到原页面</div>';
+    $('copySheet').onclick=function(){ navigator.clipboard.writeText(raw||'').then(function(){toast('已复制')}) };
+    $('dlSheet').onclick=function(){ download(title+'.md',raw||'','text/markdown') };
+    d.onclick=function(e){ if(e.target===d){ d.classList.remove('on'); d.onclick=null; } };
+  }
+
+  /* ---------- 案例卡 ---------- */
+  $('btnCase').onclick=function(){
+    var c=currentCell(), st=cellState(c.id);
+    if(!API){ toast('离线模式不能入库'); return; }
+    var scene=prompt('场景（一句话）：',S.biz+' · '+proc().title);
+    if(!scene) return;
+    var action=prompt('你们的做法（一句话）：',(st.answers[0]||st.card&&st.card.do||'').slice(0,100));
+    if(!action) return;
+    var pattern=prompt('如果以后再遇到同类事，这条经验的适用条件是什么？','同类业务、同样的人工确认点');
+    var counter=prompt('什么情况下这条经验不适用？（必须写）','规则或客户类型变化时');
+    fetch(API+'/api/cases',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+      pack:S.pack, project:S.biz, scene:scene, action:action, pattern:pattern||'', counter:counter||'',
+      cells:{cell:c.id, answers:st.answers}, outcome:st.card&&st.card.judge||'', identityRemoved:true
+    })}).then(function(r){return r.json()}).then(function(d){
+      toast(d.ok?'已存为案例，等同类案例够 3 条就能升级为模式':'入库失败');
+    }).catch(function(){toast('入库失败')});
+  };
+
+  /* ---------- 知识库面板 ---------- */
+  $('btnKb').onclick=function(){ var d=$('drawer'); d.classList.add('on');
+    d.onclick=function(e){ if(e.target===d) d.classList.remove('on'); };
+    loadPacks();
+    $('kbAddHelp').textContent='在项目目录执行：node scripts/extract_v2.js --auto="F:/你的成果目录" --id=my_pack --name="我的领域"。脚本会先盘点、去重、选核心文档，再萃取条目与上下文资产，并自动并入知识库。'; };
+  $('drawer').onclick=function(e){ if(e.target===$('drawer')) $('drawer').classList.remove('on'); };
+  $('btnKbSearch').onclick=function(){
+    var q=$('qKb').value.trim(); if(!q) return;
+    if(!API){ $('kbHits').innerHTML='<p class="note">离线模式不能检索。</p>'; return; }
+    fetch(API+'/api/kb/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query:q,pack:S.pack,topK:6,contextPack:S.pack})})
+    .then(function(r){return r.json()}).then(function(d){
+      $('kbHits').innerHTML=(d.hits||[]).map(function(h,i){
+        return '<div class="kbitem"><b>['+(i+1)+'] '+esc(h.title)+'</b><span class="badge">'+esc(h.type)+'</span>'+
+          (h.stage?'<span class="badge">'+esc(h.stage)+'</span>':'')+(h.docType?'<span class="badge">'+esc(h.docType)+'</span>':'')+
+          '<div>'+esc(h.snippet)+'</div></div>';
+      }).join('')||'<p class="note">没有命中，换业务里的词再试。</p>';
+    }).catch(function(){ $('kbHits').innerHTML='<p class="note">检索失败。</p>'; });
+  };
+
+  /* ---------- 专业模式 ---------- */
+  $('btnExpert').onclick=function(){ S.expert=!S.expert; save(); applyExpert(); };
+  function applyExpert(){
+    $('btnExpert').textContent=S.expert?'白话模式':'专业模式';
+    $('modeLine').textContent=S.expert?'专业模式：五格术语与完整契约':'说清一件事，拿到一格能照着做的方案';
+    CELLS.forEach(function(c){ /* 专业模式只影响标题用词 */ });
+    if(S.step===3) renderCells();
+  }
+  $('btnExpertAll').onclick=function(){
+    if(!API){ toast('离线模式只有模板'); return; }
+    var rows=CELLS.map(function(c){
+      var st=cellState(c.id);
+      return '<div class="kbitem"><b>'+c.title+'</b><div>'+esc((st.card&&st.card.judge)||'（这一格还没有方案）')+'</div></div>';
+    }).join('');
+    showSheet('五格现状',rows,'');
+  };
+
+  /* ---------- 启动 ---------- */
+  $('fRole').value=S.role||''; $('fBiz').value=S.biz||''; $('fPain').value=S.pain||'';
+  $('fSay').value=S.say||''; $('fArchiveDir').value=S.archiveDir||'';
+  applyExpert();
+  if(S.step>1 && S.procs.length) go(S.step); else go(1);
+  health();
+})();
+</script>
+</body>
+</html>
